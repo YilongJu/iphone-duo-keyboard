@@ -543,7 +543,9 @@ final class KeyboardTextControllerTests: XCTestCase {
         XCTAssertEqual(
             KeyboardTextLogic.finishedSentence(before: "\u{4ECA}\u{5929}\u{5929}\u{6C14}\u{597D}\u{FF0C}"),
             "\u{4ECA}\u{5929}\u{5929}\u{6C14}\u{597D}\u{FF0C}")
-        XCTAssertNil(KeyboardTextLogic.finishedSentence(before: "Two three."))
+        // Two words are enough, and one word is too short.
+        XCTAssertEqual(KeyboardTextLogic.finishedSentence(before: "Two three."), "Two three.")
+        XCTAssertNil(KeyboardTextLogic.finishedSentence(before: "One. Two."))
         XCTAssertEqual(
             KeyboardTextLogic.finishedSentence(before: "\u{4F60}\u{597D}\u{3002}\u{4ECA}\u{5929}\u{5929}\u{6C14}\u{597D}\u{3002}"),
             "\u{4ECA}\u{5929}\u{5929}\u{6C14}\u{597D}\u{3002}")
@@ -1318,7 +1320,8 @@ final class KeyboardTextLogicTests: XCTestCase {
         XCTAssertEqual(KeyboardTextLogic.unfinishedSentence(before: "Hi,\nI will sent it "), "I will sent it")
         // A word in progress, a sentence too short, and a sentence that ends in a mark are not read.
         XCTAssertNil(KeyboardTextLogic.unfinishedSentence(before: "I will sent it too yo"))
-        XCTAssertNil(KeyboardTextLogic.unfinishedSentence(before: "hi there "))
+        XCTAssertNil(KeyboardTextLogic.unfinishedSentence(before: "hi "))
+        XCTAssertEqual(KeyboardTextLogic.unfinishedSentence(before: "hi there "), "hi there")
         XCTAssertNil(KeyboardTextLogic.unfinishedSentence(before: "I will sent it, "))
         XCTAssertNil(KeyboardTextLogic.unfinishedSentence(before: "I will sent it. "))
         XCTAssertNil(KeyboardTextLogic.unfinishedSentence(before: ""))

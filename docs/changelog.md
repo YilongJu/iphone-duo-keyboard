@@ -22,6 +22,8 @@ build holds its own entry. The line with the commit and the upload time follows 
 - The app has a section "Typing" with the switch "Backspace takes back a correction". It is on
   by default. Off, a backspace right after an autocorrection deletes one character, and the
   Backward key takes the correction back. The keyboard reads the switch at each backspace.
+- The proofreader of whole sentences (Apple's on-device model) reads English sentences of two
+  words or more, where it needed three before. Chinese text still needs four characters.
 
 ## Build 80
 

@@ -616,8 +616,8 @@ enum KeyboardTextLogic {
     /// The text from the start of the current sentence to the mark right before the cursor, or
     /// nil. The mark is one that ends a sentence or a clause, so a comma also gives a result:
     /// the sentence as far as it is typed. Spaces after the mark do not count. The text needs
-    /// three words, or four characters when it holds Chinese text, because a shorter one does
-    /// not give a proofreader enough to read.
+    /// two words, or four characters when it holds Chinese text, because a shorter one does not
+    /// give a proofreader enough to read.
     static func finishedSentence(before text: String) -> String? {
         var body = Substring(text)
         while body.last == " " { body = body.dropLast() }
@@ -633,7 +633,7 @@ enum KeyboardTextLogic {
         while sentence.first == " " { sentence = sentence.dropFirst() }
         guard sentence.count <= 300 else { return nil }
         let holdsChinese = sentence.unicodeScalars.contains { $0.value >= 0x4E00 && $0.value <= 0x9FFF }
-        let longEnough = holdsChinese ? sentence.count >= 4 : sentence.split(separator: " ").count >= 3
+        let longEnough = holdsChinese ? sentence.count >= 4 : sentence.split(separator: " ").count >= 2
         return longEnough ? String(sentence) : nil
     }
 
@@ -660,7 +660,7 @@ enum KeyboardTextLogic {
         while sentence.first == " " { sentence = sentence.dropFirst() }
         guard sentence.count <= 300 else { return nil }
         let holdsChinese = sentence.unicodeScalars.contains { $0.value >= 0x4E00 && $0.value <= 0x9FFF }
-        let longEnough = holdsChinese ? sentence.count >= 4 : sentence.split(separator: " ").count >= 3
+        let longEnough = holdsChinese ? sentence.count >= 4 : sentence.split(separator: " ").count >= 2
         return longEnough ? String(sentence) : nil
     }
 
