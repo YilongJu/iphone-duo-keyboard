@@ -9,6 +9,8 @@ build holds its own entry. The line with the commit and the upload time follows 
 
 ## Build 78
 
+Commit `b9bcdfd`, uploaded 2026-11-30 03:22 UTC.
+
 **What you notice**
 
 - In Chinese mode, the prediction strip shows 10 characters that the Chinese model finds most
