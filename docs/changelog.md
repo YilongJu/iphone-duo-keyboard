@@ -9,6 +9,8 @@ build holds its own entry. The line with the commit and the upload time follows 
 
 ## Build 80
 
+Commit `b6cc405`, uploaded 2026-11-30 06:26 UTC.
+
 **What you notice**
 
 - In Chinese mode the space bar types a space again while no Pinyin letters wait. Only a tap
