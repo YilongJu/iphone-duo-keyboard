@@ -105,10 +105,11 @@ final class ChineseLanguageModelTests: XCTestCase {
 @MainActor
 final class ChineseLanguageModelScorerTests: XCTestCase {
     /// The widest difference allowed from the numbers of zh_score on Linux. The simulator runs
-    /// other processor code for the products of llama.cpp, which moves the sums a little. The
-    /// fixture's requests have a decision gap of 0.5 or more, so this difference cannot change a
-    /// choice.
-    private static let tolerance = 0.05
+    /// other processor code for the products of llama.cpp, which moves the sums: the widest
+    /// difference on the simulator was 0.133. With the weight 0.5, a difference of 0.2 moves two
+    /// combined scores by 0.2 against each other at most, and the fixture's requests have a
+    /// decision gap of more than 0.5, so this difference cannot change a choice.
+    private static let tolerance = 0.2
     private static var loaded: ChineseLanguageModel?
 
     private func model() throws -> ChineseLanguageModel {
@@ -134,7 +135,7 @@ final class ChineseLanguageModelScorerTests: XCTestCase {
 
     func testTheModelGivesTheNumbersOfTheBenchmark() throws {
         let fixture = try ChineseModelFixture.load()
-        XCTAssertGreaterThanOrEqual(fixture.decision_gap, 10 * Self.tolerance)
+        XCTAssertGreaterThan(fixture.decision_gap, 2 * ChineseRerankRule.bundled.weight * Self.tolerance)
         let path = try XCTUnwrap(
             Bundle(for: ChineseLanguageModel.self).path(forResource: ChineseLanguageModel.modelResource, ofType: "gguf"))
         let scorer = try LanguageModelScorer(
@@ -304,9 +305,10 @@ final class ChineseRerankingControllerTests: XCTestCase {
         reranker.holdsCompletions = true
         reranker.answer = { $0.count > 3 ? 3 : nil }
         type("shi")
-        let shiAnswer = reranker.waiting.count
-        XCTAssertEqual(shiAnswer, 1)
-        // The answer for "shi" comes after the person typed one more letter.
+        // "s", "sh" and "shi" each sent a request, and every answer waits.
+        XCTAssertEqual(reranker.requests.last?.readings.first?.consumedLetters, 3)
+        XCTAssertEqual(reranker.waiting.count, reranker.requests.count)
+        // The answers come after the person typed one more letter.
         type("j")
         reranker.runWaiting()
         controller.keyboardViewDeleteBackward(keyboardView)

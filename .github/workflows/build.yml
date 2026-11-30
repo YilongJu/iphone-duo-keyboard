@@ -55,7 +55,8 @@ jobs:
   tests:
     name: Layout check and unit tests
     runs-on: xcode-27
-    timeout-minutes: 60
+    # The speed test's suite alone takes about 11 minutes, and the whole run passed 60 minutes.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - name: Check the layout file against the layout rules
