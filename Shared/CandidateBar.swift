@@ -73,8 +73,8 @@ final class CandidateBar: UIView {
                 attributes.font = .systemFont(ofSize: 20)
                 return attributes
             }
-            // The first word is the one the space bar types, so it carries the accent color.
-            configuration.baseForegroundColor = index == 0 ? .tintColor : .label
+            // Every word has the color of the text. The space bar types the first word.
+            configuration.baseForegroundColor = .label
             let button = UIButton(configuration: configuration)
             button.tag = index
             button.addTarget(self, action: #selector(candidatePressed(_:event:)), for: .touchDown)

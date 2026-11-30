@@ -152,7 +152,11 @@ final class KeyboardView: UIView {
 
     /// Shows the candidate words with the caption `composition` at their left, or hides the bar
     /// when `composition` is nil. The Chinese candidates have an empty caption.
+    /// The words of the candidate row, or none while the row is hidden. The unit tests read it.
+    private(set) var candidateWords: [String] = []
+
     func showCandidates(composition: String?, words: [String]) {
+        candidateWords = composition == nil ? [] : words
         if let composition {
             candidateBar.show(composition: composition, words: words)
             candidateBar.isHidden = false

@@ -476,7 +476,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// The letters and the text before them of the last request to the Chinese model, so the
     /// same request goes out once.
     private var lastModelRequest: (letters: String, context: String)?
-    /// The Chinese model's predictions for the strip, and the text before the cursor they are for.
+    /// The Chinese model's predictions for the candidate row, and the text before the cursor they are for.
     private var chinesePrediction: (context: String, characters: [String])?
     /// The text of the last request for predictions, so the same request goes out once.
     private var lastPredictionRequest: String?
@@ -556,6 +556,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         case pinyin(Int)
         /// An emoji of the English word before the cursor, or of the first Pinyin candidate.
         case emoji(String)
+        /// A prediction of the Chinese model while no Pinyin letters wait (`chinesePredictions`).
+        case prediction(String)
     }
 
     /// The entries of the candidate row, from left to right. A tap on the row gives an index here.
@@ -1484,6 +1486,19 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             // The row does not show the typed letters, so the candidates have its whole width.
             // The return key types the letters as they are.
             composition = ""
+        } else if chineseMode {
+            // The Chinese predictions show in the candidate row, in the look of the Pinyin
+            // candidates, and the space bar types the first of them. The proofreader's fix
+            // comes first while it waits.
+            keyboardView.showPredictionStrip(emoji: [], words: [])
+            if proofreadSuggestion == nil {
+                let predictions = predictedWords()
+                items = predictions.map { RowItem.prediction($0) }
+                composition = predictions.isEmpty ? nil : ""
+            } else {
+                items = [.proofread]
+                composition = proofreadCaption
+            }
         } else {
             let emoji = englishEmoji()
             keyboardView.showPredictionStrip(emoji: emoji, words: predictedWords())
@@ -1501,6 +1516,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             case .proofread: return proofreadSuggestion?.corrected ?? ""
             case .pinyin(let index): return pinyinCandidates[index].word
             case .emoji(let emoji): return emoji
+            case .prediction(let characters): return characters
             }
         }
         // Most key presses leave the row as it is, and a new row would scroll back to its start.
@@ -1560,8 +1576,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     }
 
     /// The Chinese model's predictions for the text before the cursor, while no Pinyin letters
-    /// wait (`ChinesePredictionRule`). The strip stays empty until the model answers for this
-    /// text, and then it shows again. The benchmark of docs/zh-prediction-benchmark-results.md
+    /// wait (`ChinesePredictionRule`). The candidate row shows them. It stays hidden until the
+    /// model answers for this text, and then it shows again. The benchmark of docs/zh-prediction-benchmark-results.md
     /// chose the rule, also for a field without text before the cursor.
     private func chinesePredictions() -> [String] {
         guard pinyinBuffer.isEmpty, let chineseReranker else { return [] }
@@ -1571,7 +1587,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             lastPredictionRequest = context
             chineseReranker.predictions(after: context) { [weak self] characters in
                 guard let self else { return }
-                // Without an answer the next showing of the strip asks again.
+                // Without an answer the next showing of the row asks again.
                 guard let characters else {
                     if self.lastPredictionRequest == context { self.lastPredictionRequest = nil }
                     return
@@ -1586,7 +1602,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         return []
     }
 
-    /// Types a Chinese prediction of the strip at the cursor. The strip showed the prediction for
+    /// Types a Chinese prediction of the candidate row at the cursor. The row showed it for
     /// the text before the cursor, so other text there means that the text changed under the
     /// finger, and the tap then types nothing. The prediction goes in as a picked candidate does.
     private func insertChinesePrediction(_ characters: String) {
@@ -1750,6 +1766,12 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
                 selectCandidate(at: 0)
             }
             commitPinyinLetters()
+        }
+        // While no Pinyin letters wait, the space bar types the first prediction of the row, as it
+        // types the first candidate while letters wait. Without a prediction it types a space.
+        if text == " ", case .prediction(let first)? = rowItems.first {
+            insertChinesePrediction(first)
+            return true
         }
         // The keys show the same marks, by the same rule (`KeyboardView.label(_:)`).
         let mark = KeyboardTextLogic.chineseMark(
@@ -2200,6 +2222,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             selectCandidate(at: candidate)
         case .emoji(let emoji):
             insertEmoji(emoji)
+        case .prediction(let characters):
+            insertChinesePrediction(characters)
         }
     }
 

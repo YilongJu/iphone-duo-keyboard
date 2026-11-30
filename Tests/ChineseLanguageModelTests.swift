@@ -438,51 +438,72 @@ final class ChineseRerankingControllerTests: XCTestCase {
         XCTAssertEqual(document.text, "duolm")
     }
 
-    func testTheStripShowsTheModelsCharactersAndATapTypesOne() {
+    func testTheRowShowsTheModelsCharactersAndATapTypesOne() {
         makeController(before: "\u{6211}") { $0.predicted = ["\u{4EEC}", "\u{7684}", "\u{662F}"] }
-        // The switch to Chinese shows the strip of the text before the cursor.
+        // The switch to Chinese shows the predictions after the text before the cursor, in the
+        // candidate row. The prediction strip stays empty in Chinese mode.
         XCTAssertEqual(reranker.predictionContexts, ["\u{6211}"])
-        XCTAssertEqual(keyboardView.predictedWords, ["\u{4EEC}", "\u{7684}", "\u{662F}"])
-        reranker.predicted = ["\u{5728}"]
-        controller.keyboardView(keyboardView, didSelectPredictedWord: "\u{7684}")
-        XCTAssertEqual(document.text, "\u{6211}\u{7684}")
-        // The strip shows the predictions after the new text.
-        XCTAssertEqual(reranker.predictionContexts.last, "\u{6211}\u{7684}")
-        XCTAssertEqual(keyboardView.predictedWords, ["\u{5728}"])
-    }
-
-    func testTheStripShowsNoPredictionsWhileLettersWait() {
-        makeController(before: "\u{6211}")
-        XCTAssertFalse(keyboardView.predictedWords.isEmpty)
-        type("ni")
+        XCTAssertEqual(keyboardView.candidateWords, ["\u{4EEC}", "\u{7684}", "\u{662F}"])
         XCTAssertEqual(keyboardView.predictedWords, [])
-        // A tap that arrives while letters wait types nothing.
-        controller.keyboardView(keyboardView, didSelectPredictedWord: "\u{7684}")
-        XCTAssertEqual(document.text, "\u{6211}ni")
+        reranker.predicted = ["\u{5728}"]
+        controller.keyboardView(keyboardView, didSelectCandidateAt: 1)
+        XCTAssertEqual(document.text, "\u{6211}\u{7684}")
+        // The row shows the predictions after the new text.
+        XCTAssertEqual(reranker.predictionContexts.last, "\u{6211}\u{7684}")
+        XCTAssertEqual(keyboardView.candidateWords, ["\u{5728}"])
     }
 
-    func testALateAnswerForOtherTextShowsNothingAndATapOfItTypesNothing() {
+    func testTheSpaceBarTypesTheFirstPrediction() {
+        makeController(before: "\u{6211}") { $0.predicted = ["\u{4EEC}", "\u{7684}"] }
+        reranker.predicted = ["\u{5728}"]
+        type(" ")
+        XCTAssertEqual(document.text, "\u{6211}\u{4EEC}")
+        type(" ")
+        XCTAssertEqual(document.text, "\u{6211}\u{4EEC}\u{5728}")
+    }
+
+    func testTheSpaceBarTypesASpaceWithoutAPrediction() {
+        makeController(before: "\u{6211}") { $0.predicted = nil }
+        XCTAssertEqual(keyboardView.candidateWords, [])
+        type(" ")
+        XCTAssertEqual(document.text, "\u{6211} ")
+    }
+
+    func testTheRowShowsTheCandidatesWhileLettersWait() {
+        makeController(before: "\u{6211}")
+        XCTAssertEqual(keyboardView.candidateWords, ["\u{7684}", "\u{4E86}"])
+        type("ni")
+        let candidates = engine().candidates(for: "ni")
+        XCTAssertEqual(keyboardView.candidateWords.first, candidates.first?.word)
+        XCTAssertFalse(keyboardView.candidateWords.contains("\u{4E86}"))
+        // The space bar types the first candidate, as before.
+        type(" ")
+        XCTAssertEqual(document.text, "\u{6211}" + (candidates.first?.word ?? ""))
+    }
+
+    func testALateAnswerForOtherTextShowsNothing() {
         makeController(before: "\u{6211}") { $0.holdsCompletions = true }
         XCTAssertEqual(reranker.waitingPredictions.count, 1)
-        XCTAssertEqual(keyboardView.predictedWords, [])
+        XCTAssertEqual(keyboardView.candidateWords, [])
         // The text changed before the answer for the text "\u{6211}" came.
         type("ni ")
         XCTAssertEqual(reranker.predictionContexts.count, 2)
         reranker.runFirstWaitingPrediction()
-        XCTAssertEqual(keyboardView.predictedWords, [])
+        XCTAssertEqual(keyboardView.candidateWords, [])
+        // A space types a space, because the row shows no prediction for this text.
         let text = document.text
-        controller.keyboardView(keyboardView, didSelectPredictedWord: "\u{7684}")
-        XCTAssertEqual(document.text, text)
+        type(" ")
+        XCTAssertEqual(document.text, text + " ")
     }
 
-    func testTheStripAsksAgainAfterAnAnswerWithoutCharacters() {
-        // The model was not ready at the first showing of the strip.
+    func testTheRowAsksAgainAfterAnAnswerWithoutCharacters() {
+        // The model was not ready at the first showing of the row.
         makeController(before: "\u{6211}") { $0.predicted = nil }
-        XCTAssertEqual(keyboardView.predictedWords, [])
+        XCTAssertEqual(keyboardView.candidateWords, [])
         reranker.predicted = ["\u{4EEC}"]
         controller.showChineseModel(.ready)
         XCTAssertEqual(reranker.predictionContexts, ["\u{6211}", "\u{6211}"])
-        XCTAssertEqual(keyboardView.predictedWords, ["\u{4EEC}"])
+        XCTAssertEqual(keyboardView.candidateWords, ["\u{4EEC}"])
     }
 
     func testTheModelReadsTheTextBeforeTheMarkedLetters() {

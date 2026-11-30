@@ -7,6 +7,19 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 79
+
+**What you notice**
+
+- In Chinese mode the predictions show in the candidate row, in the same look as the Pinyin
+  candidates: the same row, font and spacing, without lines between the characters.
+- The space bar types the first prediction, as it types the first candidate while Pinyin
+  letters wait. The space bar types a space only while the row shows no prediction, as while
+  the model loads.
+- No candidate is blue any more, neither a Pinyin candidate nor a prediction. All of them have
+  the color of the text.
+- The English prediction strip stays as it was.
+
 ## Build 78
 
 Commit `b9bcdfd`, uploaded 2026-11-30 03:22 UTC.
