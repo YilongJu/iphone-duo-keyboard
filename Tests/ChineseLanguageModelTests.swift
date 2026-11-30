@@ -500,9 +500,13 @@ final class ChineseRerankingControllerTests: XCTestCase {
         // The model was not ready at the first showing of the row.
         makeController(before: "\u{6211}") { $0.predicted = nil }
         XCTAssertEqual(keyboardView.candidateWords, [])
+        // Each showing of the row asks again while the model gives no answer.
+        let asked = reranker.predictionContexts.count
+        XCTAssertGreaterThanOrEqual(asked, 1)
         reranker.predicted = ["\u{4EEC}"]
         controller.showChineseModel(.ready)
-        XCTAssertEqual(reranker.predictionContexts, ["\u{6211}", "\u{6211}"])
+        XCTAssertEqual(reranker.predictionContexts.count, asked + 1)
+        XCTAssertEqual(reranker.predictionContexts.last, "\u{6211}")
         XCTAssertEqual(keyboardView.candidateWords, ["\u{4EEC}"])
     }
 

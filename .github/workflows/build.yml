@@ -114,12 +114,14 @@ jobs:
             cat build/language-model-test/simulator.txt
           fi
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && (inputs.suites == '' || contains(inputs.suites, 'LanguageModelTestTests'))
         with:
           name: language-model-test-simulator
           path: build/language-model-test/simulator.txt
           if-no-files-found: error
       - name: Score the shipping keyboard on the typing test cases
+        # A run of chosen suites without TypingEvaluationTests writes no typing outputs.
+        if: inputs.suites == '' || contains(inputs.suites, 'TypingEvaluationTests')
         run: |
           set -euo pipefail
           cases=scripts/typing-evaluation/cases
@@ -144,7 +146,7 @@ jobs:
               --json "$outputs/english-comma-slip.$half.summary.json"
           done
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && (inputs.suites == '' || contains(inputs.suites, 'TypingEvaluationTests'))
         with:
           name: typing-evaluation-shipping-keyboard
           path: build/typing-evaluation/shipping-keyboard
