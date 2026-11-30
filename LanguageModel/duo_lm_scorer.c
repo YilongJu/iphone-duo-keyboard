@@ -148,6 +148,8 @@ struct duo_lm_scorer {
     unsigned char *space_first;
     duo_lm_reuse reuse;
     duo_lm_device device;
+    /* 1 for a scorer of duo_lm_scorer_open_ids, whose requests come as token ids. */
+    int reads_ids;
     struct slot slots[DUO_LM_MAX_SLOTS];
     /* The second state of the check, or NULL without the check. */
     struct llama_context *check_context;
@@ -352,8 +354,10 @@ duo_lm_scorer *duo_lm_scorer_open(const char *model_path, int threads, duo_lm_re
     return duo_lm_scorer_open_on(model_path, threads, reuse, DUO_LM_DEVICE_CPU, error, error_size);
 }
 
-duo_lm_scorer *duo_lm_scorer_open_on(const char *model_path, int threads, duo_lm_reuse reuse, duo_lm_device device,
-                                     char *error, size_t error_size) {
+/* The open of duo_lm_scorer_open_on and duo_lm_scorer_open_ids. A `start_token` of -1 takes the
+   model's own start token and asks for the tokens that start with a space. */
+static duo_lm_scorer *open_scorer(const char *model_path, int threads, duo_lm_reuse reuse, duo_lm_device device,
+                                  int start_token, char *error, size_t error_size) {
     if (device != DUO_LM_DEVICE_CPU && device != DUO_LM_DEVICE_GPU) {
         set_error(error, error_size, "the device %d is not known", (int)device);
         return NULL;
@@ -424,7 +428,14 @@ duo_lm_scorer *duo_lm_scorer_open_on(const char *model_path, int threads, duo_lm
     scorer->vocabulary = llama_vocab_n_tokens(scorer->vocab);
     scorer->info.vocabulary = scorer->vocabulary;
 
-    scorer->start = llama_vocab_bos(scorer->vocab);
+    scorer->reads_ids = start_token >= 0;
+    if (scorer->reads_ids && start_token >= scorer->vocabulary) {
+        set_error(error, error_size, "the start token %d is outside the vocabulary of %d tokens", start_token,
+                  scorer->vocabulary);
+        duo_lm_scorer_close(scorer);
+        return NULL;
+    }
+    scorer->start = scorer->reads_ids ? (llama_token)start_token : llama_vocab_bos(scorer->vocab);
     if (scorer->start == LLAMA_TOKEN_NULL) scorer->start = llama_vocab_eos(scorer->vocab);
     if (scorer->start == LLAMA_TOKEN_NULL) {
         set_error(error, error_size, "the vocabulary has neither a start token nor an end token");
@@ -456,7 +467,8 @@ duo_lm_scorer *duo_lm_scorer_open_on(const char *model_path, int threads, duo_lm
             scorer->line_break_token = token;
         }
     }
-    if (space_tokens == 0) {
+    /* A scorer of token ids gives no space_after, so its vocabulary needs no such token. */
+    if (space_tokens == 0 && !scorer->reads_ids) {
         set_error(error, error_size, "no token of the vocabulary starts with a space");
         duo_lm_scorer_close(scorer);
         return NULL;
@@ -482,6 +494,20 @@ duo_lm_scorer *duo_lm_scorer_open_on(const char *model_path, int threads, duo_lm
     }
     scorer->batch = llama_batch_init(CALL_TOKENS, 0, 1);
     return scorer;
+}
+
+duo_lm_scorer *duo_lm_scorer_open_on(const char *model_path, int threads, duo_lm_reuse reuse, duo_lm_device device,
+                                     char *error, size_t error_size) {
+    return open_scorer(model_path, threads, reuse, device, -1, error, error_size);
+}
+
+duo_lm_scorer *duo_lm_scorer_open_ids(const char *model_path, int threads, duo_lm_reuse reuse, duo_lm_device device,
+                                      int start_token, char *error, size_t error_size) {
+    if (start_token < 0) {
+        set_error(error, error_size, "the start token must be 0 or more, got %d", start_token);
+        return NULL;
+    }
+    return open_scorer(model_path, threads, reuse, device, start_token, error, error_size);
 }
 
 int duo_lm_scorer_set_check(duo_lm_scorer *scorer, double tolerance, char *error, size_t error_size) {
@@ -619,7 +645,7 @@ static int read_window_and_candidates(duo_lm_scorer *scorer, struct llama_contex
             double all = log_of_sum(row_scores, scorer->vocabulary);
             if (at + 1 < candidates->lengths[owner]) {
                 scores[owner].log_probability += (double)row_scores[candidates->tokens[owner][at + 1]] - all;
-            } else {
+            } else if (!scorer->reads_ids) {
                 scores[owner].space_after = log_of_marked(row_scores, scorer->vocabulary, scorer->space_first, all);
             }
         }
@@ -776,6 +802,10 @@ static int check_scores(duo_lm_scorer *scorer, const llama_token *window, int wi
 /* One request: the scores of `count` candidates after `context`, or with `next` and no candidate
    the log probability of every token right after `context`. The callers checked the pointers
    and the counts. */
+static int answer_tokens(duo_lm_scorer *scorer, llama_token *context_tokens, int context_count,
+                         const struct candidate_tokens *candidate_tokens, duo_lm_score *scores, float *next,
+                         char *error, size_t error_size);
+
 static int answer_request(duo_lm_scorer *scorer, const char *context, const char *const *candidates, int count,
                           duo_lm_score *scores, float *next, char *error, size_t error_size) {
     scorer->info.requests++;
@@ -822,7 +852,14 @@ static int answer_request(duo_lm_scorer *scorer, const char *context, const char
         free(tokens);
     }
     scorer->info.tokenize_milliseconds += now_milliseconds() - tokenize_started;
+    return answer_tokens(scorer, context_tokens, context_count, &candidate_tokens, scores, next, error, error_size);
+}
 
+/* The part of a request after the tokenizer. Takes over `context_tokens`, a buffer from malloc
+   that holds every token of the context, and frees it. */
+static int answer_tokens(duo_lm_scorer *scorer, llama_token *context_tokens, int context_count,
+                         const struct candidate_tokens *candidate_tokens, duo_lm_score *scores, float *next,
+                         char *error, size_t error_size) {
     /* The slot that keeps the most tokens of the cache. When no slot keeps more than the start
        token, the slot that waited longest takes the request, an empty slot first. */
     struct plan plan = plan_for_slot(scorer, &scorer->slots[0], context_tokens, context_count);
@@ -880,7 +917,7 @@ static int answer_request(duo_lm_scorer *scorer, const char *context, const char
     }
     slot->count = 0;
     int result = read_window_and_candidates(scorer, scorer->context, 0, window, window_count, kept,
-                                            &candidate_tokens, scores, next, error, error_size);
+                                            candidate_tokens, scores, next, error, error_size);
     if (result != 1) {
         free(context_tokens);
         forget_cache(scorer);
@@ -903,12 +940,19 @@ static int answer_request(duo_lm_scorer *scorer, const char *context, const char
         return -1;
     }
     if (scorer->check_context != NULL
-        && check_scores(scorer, window, window_count, &candidate_tokens, scores, next, error, error_size) != 1) {
+        && check_scores(scorer, window, window_count, candidate_tokens, scores, next, error, error_size) != 1) {
         /* The cache gave other numbers than a fresh read, or the fresh read failed, so no later
            request may build on it. */
         forget_cache(scorer);
         return -1;
     }
+    return 1;
+}
+
+/* Refuses a text request to a scorer of token ids. */
+static int refuses_text(const duo_lm_scorer *scorer, char *error, size_t error_size) {
+    if (!scorer->reads_ids) return 0;
+    set_error(error, error_size, "this scorer reads token ids only (duo_lm_scorer_score_ids)");
     return 1;
 }
 
@@ -918,6 +962,7 @@ int duo_lm_scorer_score(duo_lm_scorer *scorer, const char *context, const char *
         set_error(error, error_size, "a pointer of the request is NULL");
         return -1;
     }
+    if (refuses_text(scorer, error, error_size)) return -1;
     if (count < 1 || count > DUO_LM_MAX_CANDIDATES) {
         set_error(error, error_size, "a request holds %d candidates, and the limit is 1 to %d", count,
                   DUO_LM_MAX_CANDIDATES);
@@ -932,6 +977,7 @@ int duo_lm_scorer_next(duo_lm_scorer *scorer, const char *context, float *log_pr
         set_error(error, error_size, "a pointer of the request is NULL");
         return -1;
     }
+    if (refuses_text(scorer, error, error_size)) return -1;
     if (capacity != scorer->vocabulary) {
         set_error(error, error_size, "the request has room for %d numbers, and the vocabulary holds %d tokens",
                   capacity, scorer->vocabulary);
@@ -946,6 +992,7 @@ int duo_lm_scorer_tokenize(duo_lm_scorer *scorer, const char *text, int *tokens,
         set_error(error, error_size, "the tokenizer needs a scorer, a text and room for the tokens");
         return -1;
     }
+    if (refuses_text(scorer, error, error_size)) return -1;
     if (text[0] == 0) return 0;
     llama_token *found;
     int count = tokenize(scorer, text, &found, error, error_size);
@@ -958,6 +1005,71 @@ int duo_lm_scorer_tokenize(duo_lm_scorer *scorer, const char *text, int *tokens,
     for (int index = 0; index < count; index++) tokens[index] = (int)found[index];
     free(found);
     return count;
+}
+
+int duo_lm_scorer_score_ids(duo_lm_scorer *scorer, const int *context, int context_count,
+                            const int *const *candidates, const int *candidate_counts, int count,
+                            duo_lm_score *scores, char *error, size_t error_size) {
+    if (scorer == NULL || (context == NULL && context_count > 0) || candidates == NULL || candidate_counts == NULL
+        || scores == NULL) {
+        set_error(error, error_size, "a pointer of the request is NULL");
+        return -1;
+    }
+    if (!scorer->reads_ids) {
+        set_error(error, error_size, "this scorer reads text (duo_lm_scorer_score); open it with duo_lm_scorer_open_ids");
+        return -1;
+    }
+    if (context_count < 0) {
+        set_error(error, error_size, "the context holds %d ids", context_count);
+        return -1;
+    }
+    if (count < 1 || count > DUO_LM_MAX_CANDIDATES) {
+        set_error(error, error_size, "a request holds %d candidates, and the limit is 1 to %d", count,
+                  DUO_LM_MAX_CANDIDATES);
+        return 0;
+    }
+    struct candidate_tokens candidate_tokens;
+    candidate_tokens.count = count;
+    for (int candidate = 0; candidate < count; candidate++) {
+        int found = candidate_counts[candidate];
+        if (candidates[candidate] == NULL) {
+            set_error(error, error_size, "candidate %d is NULL", candidate);
+            return -1;
+        }
+        if (found < 1 || found > DUO_LM_MAX_CANDIDATE_TOKENS) {
+            set_error(error, error_size, "candidate %d gives %d tokens, and the limit is 1 to %d", candidate, found,
+                      DUO_LM_MAX_CANDIDATE_TOKENS);
+            return 0;
+        }
+        for (int index = 0; index < found; index++) {
+            int id = candidates[candidate][index];
+            if (id < 0 || id >= scorer->vocabulary) {
+                set_error(error, error_size, "id %d of candidate %d is outside the vocabulary of %d tokens", id,
+                          candidate, scorer->vocabulary);
+                return -1;
+            }
+            candidate_tokens.tokens[candidate][index] = (llama_token)id;
+        }
+        candidate_tokens.lengths[candidate] = found;
+    }
+    /* answer_tokens frees the buffer. An empty context still gets one, as in answer_request. */
+    llama_token *context_tokens =
+        (llama_token *)malloc(sizeof(llama_token) * (size_t)(context_count > 0 ? context_count : 1));
+    if (context_tokens == NULL) {
+        set_error(error, error_size, "out of memory for the tokens");
+        return -1;
+    }
+    for (int index = 0; index < context_count; index++) {
+        if (context[index] < 0 || context[index] >= scorer->vocabulary) {
+            set_error(error, error_size, "id %d at place %d of the context is outside the vocabulary of %d tokens",
+                      context[index], index, scorer->vocabulary);
+            free(context_tokens);
+            return -1;
+        }
+        context_tokens[index] = (llama_token)context[index];
+    }
+    scorer->info.requests++;
+    return answer_tokens(scorer, context_tokens, context_count, &candidate_tokens, scores, NULL, error, error_size);
 }
 
 int duo_lm_scorer_start_token(const duo_lm_scorer *scorer) { return scorer != NULL ? (int)scorer->start : -1; }

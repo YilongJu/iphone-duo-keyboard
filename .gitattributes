@@ -1,0 +1,2 @@
+# The Chinese model's vocabulary: the tokenizer reads line numbers, so git must keep the bytes as they are.
+Shared/wenzhong2-vocab.txt -text

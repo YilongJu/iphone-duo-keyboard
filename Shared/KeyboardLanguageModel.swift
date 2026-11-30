@@ -49,9 +49,58 @@ final class LanguageModelScorer: @unchecked Sendable {
         Self.live.change(by: 1)
     }
 
+    /// Loads a model whose requests come as token ids (`duo_lm_scorer_open_ids`), such as the
+    /// Chinese model. Every window starts with `startToken`. The error holds the reason when the
+    /// model does not load.
+    init(idsModelPath: String, threads: Int, reuse: duo_lm_reuse, device: duo_lm_device, startToken: Int32) throws {
+        let errorSize = Int(DUO_LM_ERROR_SIZE)
+        var error = [CChar](repeating: 0, count: errorSize)
+        guard let opened = duo_lm_scorer_open_ids(idsModelPath, Int32(threads), reuse, device, startToken, &error, errorSize)
+        else {
+            throw LanguageModelError(reason: String(cString: error))
+        }
+        handle = opened
+        Self.live.change(by: 1)
+    }
+
     deinit {
         duo_lm_scorer_close(handle)
         Self.live.change(by: -1)
+    }
+
+    /// Scores the candidates after the context, all given as token ids, as
+    /// `duo_lm_scorer_score_ids` describes. Only a scorer of `init(idsModelPath:...)` takes ids.
+    func scores(contextIDs: [Int32], candidateIDs: [[Int32]]) -> CandidateScoringResult {
+        let copies = candidateIDs.map { ids -> UnsafeMutablePointer<Int32> in
+            let copy = UnsafeMutablePointer<Int32>.allocate(capacity: max(ids.count, 1))
+            copy.initialize(from: ids, count: ids.count)
+            return copy
+        }
+        defer { copies.forEach { $0.deallocate() } }
+        let pointers: [UnsafePointer<Int32>?] = copies.map { UnsafePointer($0) }
+        let counts = candidateIDs.map { Int32($0.count) }
+        var scores = [duo_lm_score](repeating: duo_lm_score(), count: candidateIDs.count)
+        let errorSize = Int(DUO_LM_ERROR_SIZE)
+        var error = [CChar](repeating: 0, count: errorSize)
+        let result = contextIDs.withUnsafeBufferPointer { contextBuffer in
+            pointers.withUnsafeBufferPointer { pointerBuffer in
+                counts.withUnsafeBufferPointer { countBuffer in
+                    scores.withUnsafeMutableBufferPointer { scoreBuffer in
+                        duo_lm_scorer_score_ids(
+                            handle, contextBuffer.baseAddress, Int32(contextIDs.count), pointerBuffer.baseAddress,
+                            countBuffer.baseAddress, Int32(candidateIDs.count), scoreBuffer.baseAddress, &error, errorSize)
+                    }
+                }
+            }
+        }
+        switch result {
+        case 1:
+            return .scores(scores.map { CandidateScore(logProbability: $0.log_probability, spaceAfter: $0.space_after) })
+        case 0:
+            return .refused(String(cString: error))
+        default:
+            return .failed(String(cString: error))
+        }
     }
 
     /// Scores the candidates after the context, as `duo_lm_scorer_score` describes.
@@ -258,6 +307,8 @@ struct LanguageModelLoadOutcome: Sendable {
 protocol LanguageModelLoading: AnyObject {
     /// Starts a load on a thread of its own, unless the model is loaded or loading.
     func loadInBackground()
+    /// Frees the model without a notice on the space bar, because the person switched to Chinese.
+    func unloadForOtherLanguage()
 }
 
 /// The language model of the English corrections: the SmolLM2-135M fine-tune of the bundle,
@@ -495,9 +546,13 @@ final class KeyboardLanguageModel: CandidateScoring, LanguageModelLoading, NextT
         }
     }
 
+    func unloadForOtherLanguage() {
+        unload(reason: "the keyboard types Chinese", announced: false)
+    }
+
     /// Frees the model, as on a memory warning. The next load starts over. The call returns after
-    /// the worker thread let go of the model.
-    func unload(reason: String) {
+    /// the worker thread let go of the model. With `announced` the space bar names the reason.
+    func unload(reason: String, announced: Bool = true) {
         switch state {
         case .ready, .loading:
             generation += 1
@@ -514,7 +569,7 @@ final class KeyboardLanguageModel: CandidateScoring, LanguageModelLoading, NextT
                 nextRequest.lock.unlock()
             }
             state = .freed(reason)
-            onEvent(.freed(reason))
+            if announced { onEvent(.freed(reason)) }
         case .notLoaded, .loadFailed, .freed:
             return
         }

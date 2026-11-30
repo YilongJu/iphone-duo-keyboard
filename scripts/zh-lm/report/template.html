@@ -1,0 +1,263 @@
+<title>Chinese Re-ranker Benchmark</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&family=Archivo:wght@600;700&display=swap">
+<style>
+/* Layout: one reading column, wide tables scroll inside their own frame; summary chart and options first. */
+:root {
+  --paper: #f7f8f6;
+  --surface: #fcfcfb;
+  --ink: #15191c;
+  --ink-2: #4c5459;
+  --rule: #dfe3e1;
+  --accent: #2a78d6;
+  --s-ft: #2a78d6;
+  --s-base: #1baf7a;
+  --s-shipped: #eb6834;
+  --s-ref: #9aa1a6;
+  --band: rgba(235, 104, 52, 0.14);
+  --tip-bg: #15191c;
+  --tip-fg: #f4f6f5;
+  --font-display: "Archivo", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Noto Sans SC", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1112; --surface: #1a1a19; --ink: #eef0ee; --ink-2: #b4bbb8; --rule: #30353a;
+    --accent: #3987e5; --s-ft: #3987e5; --s-base: #199e70; --s-shipped: #d95926; --s-ref: #6f777c;
+    --band: rgba(217, 89, 38, 0.20); --tip-bg: #eef0ee; --tip-fg: #15191c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1112; --surface: #1a1a19; --ink: #eef0ee; --ink-2: #b4bbb8; --rule: #30353a;
+  --accent: #3987e5; --s-ft: #3987e5; --s-base: #199e70; --s-shipped: #d95926; --s-ref: #6f777c;
+  --band: rgba(217, 89, 38, 0.20); --tip-bg: #eef0ee; --tip-fg: #15191c; color-scheme: dark;
+}
+body {
+  background: var(--paper); color: var(--ink); font: 400 15px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+main { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.01em; }
+h2 { font-size: 22px; padding-top: 8px; border-top: 1px solid var(--rule); }
+h3 { font-size: 16px; }
+p { margin: 0; max-width: 70ch; }
+.eyebrow { font: 500 12px/1 var(--font-data); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.lede { font-size: 17px; max-width: 68ch; }
+.takeaway { font-weight: 500; }
+.note { color: var(--ink-2); font-size: 13.5px; }
+.figure { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.figure svg { width: 100%; height: auto; display: block; overflow: visible; }
+.caption { color: var(--ink-2); font-size: 13.5px; max-width: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; border: 1px solid var(--rule); border-radius: 4px; padding: 8px 12px; font-size: 13px; align-self: flex-start; }
+.legend strong { font: 500 11px/1.8 var(--font-data); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); width: 100%; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.sw.line { height: 0; border-top: 2px dashed var(--ink-2); border-radius: 0; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.option { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.opt-head { display: flex; gap: 12px; align-items: flex-start; }
+.opt-letter { font: 700 18px/1 var(--font-display); color: var(--surface); background: var(--accent); border-radius: 4px; width: 30px; height: 30px; display: grid; place-items: center; flex: 0 0 auto; }
+.opt-tag { color: var(--ink-2); font-size: 13px; }
+.option ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.tablewrap { overflow: auto; max-height: 70vh; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+.tablewrap.task { max-height: none; }
+table { border-collapse: collapse; font-size: 13px; width: 100%; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+td { font-variant-numeric: tabular-nums; }
+td:not(:first-child) { font-family: var(--font-data); font-size: 12.5px; }
+.task td:not(:first-child) { font-family: var(--font-body); font-size: 13.5px; }
+th { position: sticky; top: 0; background: var(--surface); font-weight: 600; z-index: 1; box-shadow: 0 1px 0 var(--rule); }
+td:first-child, th:first-child { min-width: 170px; }
+.term { border-bottom: 1px dotted var(--ink-2); cursor: help; position: relative; }
+.term:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tip { visibility: hidden; opacity: 0; position: absolute; left: 0; top: calc(100% + 6px); width: min(300px, 80vw); background: var(--tip-bg); color: var(--tip-fg); font-size: 13px; line-height: 1.45; padding: 8px 10px; border-radius: 4px; z-index: 5; font-weight: 400; transition: opacity 0.12s; }
+.term:hover .tip, .term:focus .tip { visibility: visible; opacity: 1; }
+#charttip { position: fixed; pointer-events: none; background: var(--tip-bg); color: var(--tip-fg); font: 12.5px/1.45 var(--font-data); padding: 7px 9px; border-radius: 4px; z-index: 20; display: none; max-width: 280px; }
+.axis text, .lbl { fill: var(--ink-2); font: 11.5px var(--font-data); }
+.lbl.name { fill: var(--ink); font: 12.5px var(--font-body); }
+.grid { stroke: var(--rule); stroke-width: 1; }
+.open li { margin-bottom: 6px; max-width: 75ch; }
+.open { margin: 0; padding-left: 20px; }
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+@media (max-width: 560px) { h1 { font-size: 27px; } }
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">Pinyin keyboard · Chinese re-ranker · branch lm/chinese-reranker · 2026-11-29</span>
+  <h1>Chinese Re-ranker Benchmark</h1>
+  <p class="lede">{{SUMMARY}}</p>
+</header>
+
+<section>
+  <div class="figure">
+    <svg id="bars" viewBox="0 0 1000 420" role="img" aria-label="Top-1 on both test sets for each model"></svg>
+    <div class="legend" aria-label="Legend">
+      <strong>Legend</strong>
+      <span><i class="sw" style="background:var(--s-ft)"></i>Chinese model, fine-tuned here</span>
+      <span><i class="sw" style="background:var(--s-base)"></i>Chinese model, as released</span>
+      <span><i class="sw" style="background:var(--s-shipped)"></i>English model family in the keyboard today</span>
+      <span><i class="sw" style="background:var(--s-ref)"></i>Reference, too large to ship</span>
+      <span><i class="sw line"></i>Engine alone</span>
+    </div>
+    <p class="caption">Top-1 on both test sets together (21,040 cases), with the 95% interval of the gain over the engine. The engine alone gets 0.5103. Hover a bar for its gain.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Three models to choose from</h2>
+  <p>Each option is a model file ready for the phone, or a released model. The choice is between accuracy, license and app work.</p>
+  <div class="options">{{OPTIONS}}</div>
+</section>
+
+<section>
+  <h2>Re-ranking task</h2>
+  <pre class="mermaid">
+flowchart LR
+  P["Typed pinyin"] --> E["Keyboard engine"]
+  E --> L["Candidate list: 8 readings with engine scores"]
+  X["Text before the cursor"] --> M["Chinese language model"]
+  L --> M
+  M --> S["Score = engine score + w x log-probability"]
+  S --> D{"Beats the first reading by more than m?"}
+  D -->|yes| R1["Show the best reading"]
+  D -->|no| R2["Show the engine's first reading"]
+  </pre>
+  {{TASK}}
+</section>
+
+<section>
+  <h2>Accuracy on the test sets</h2>
+  <p class="takeaway">{{ACC_TAKEAWAY}}</p>
+  {{ACC_TABLE}}
+  <p class="note">{{ACC_NOTE}}</p>
+</section>
+
+<section>
+  <h2>Short readings and missing context</h2>
+  <p class="takeaway">{{WEAK_TAKEAWAY}}</p>
+  {{WEAK_TABLE}}
+</section>
+
+<section>
+  <h2>Fine-tuning runs</h2>
+  <p class="takeaway">{{FT_TAKEAWAY}}</p>
+  {{FT_TABLE}}
+  <p class="note">{{FT_NOTE}}</p>
+</section>
+
+<section>
+  <h2>Size, speed and app work</h2>
+  <p class="takeaway">{{COST_TAKEAWAY}}</p>
+  {{COST_TABLE}}
+  <p class="note">{{COST_NOTE}}</p>
+</section>
+
+<section>
+  <h2>Machine load during fine-tuning</h2>
+  <p class="takeaway">{{LOAD_TAKEAWAY}}</p>
+  <div class="figure">
+    <svg id="load" viewBox="0 0 1000 300" role="img" aria-label="Whole-machine CPU load per minute"></svg>
+    <div class="legend" aria-label="Legend">
+      <strong>Legend</strong>
+      <span><i class="sw" style="background:var(--s-ft)"></i>Highest load in the minute</span>
+      <span><i class="sw" style="background:var(--s-base)"></i>Mean load in the minute</span>
+      <span><i class="sw" style="background:var(--band)"></i>Governor pause (our jobs stopped)</span>
+      <span><i class="sw line"></i>85% ceiling</span>
+    </div>
+    <p class="caption">{{LOAD_NOTE}}</p>
+  </div>
+</section>
+
+<section>
+  <h2>Method</h2>
+  {{METHOD}}
+</section>
+
+<section>
+  <h2>Not measured</h2>
+  <ul class="open">{{OPEN}}</ul>
+  <p class="note">An on-phone run of the chosen model would measure its speed, memory and load time.</p>
+</section>
+</main>
+<div id="charttip" role="tooltip"></div>
+
+<script>
+const DATA = {{DATA}};
+const NS = "http://www.w3.org/2000/svg";
+const tip = document.getElementById("charttip");
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+function showTip(ev, text) { tip.textContent = text; tip.style.display = "block"; const x = Math.min(ev.clientX + 14, window.innerWidth - 290); tip.style.left = x + "px"; tip.style.top = (ev.clientY + 14) + "px"; }
+function hideTip() { tip.style.display = "none"; }
+const KIND = { ft: "var(--s-ft)", base: "var(--s-base)", shipped: "var(--s-shipped)", ref: "var(--s-ref)" };
+
+(function bars() {
+  const svg = document.getElementById("bars");
+  const left = 300, right = 930, top = 14, rowH = 36, n = DATA.bars.length;
+  const h = top + n * rowH + 40; svg.setAttribute("viewBox", `0 0 1000 ${h}`);
+  const lo = 0.50, hi = 0.63, x = v => left + (v - lo) / (hi - lo) * (right - left);
+  const axis = el("g", { class: "axis" }, svg);
+  for (let v = 0.50; v <= 0.6301; v += 0.02) {
+    el("line", { x1: x(v), x2: x(v), y1: top - 4, y2: top + n * rowH, class: "grid" }, axis);
+    const t = el("text", { x: x(v), y: top + n * rowH + 18, "text-anchor": "middle" }, axis); t.textContent = v.toFixed(2);
+  }
+  const at = el("text", { x: (left + right) / 2, y: top + n * rowH + 36, "text-anchor": "middle" }, axis); at.textContent = "Top-1 on both test sets (share of 21,040 cases)";
+  DATA.bars.forEach((b, i) => {
+    const y = top + i * rowH, cy = y + rowH / 2;
+    const name = el("text", { x: left - 10, y: cy + 4, "text-anchor": "end", class: "lbl name" }, svg); name.textContent = b.label;
+    const r = el("rect", { x: x(lo), y: y + 8, width: Math.max(2, x(b.top1) - x(lo)), height: rowH - 16, rx: 3, fill: KIND[b.kind] }, svg);
+    if (b.kind === "ref") { r.setAttribute("fill-opacity", "0.55"); }
+    el("line", { x1: x(b.lo), x2: x(b.hi), y1: cy, y2: cy, stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+    el("line", { x1: x(b.lo), x2: x(b.lo), y1: cy - 5, y2: cy + 5, stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+    el("line", { x1: x(b.hi), x2: x(b.hi), y1: cy - 5, y2: cy + 5, stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+    const v = el("text", { x: x(b.hi) + 8, y: cy + 4, class: "lbl" }, svg); v.textContent = b.top1.toFixed(4);
+    const hit = el("rect", { x: 0, y: y, width: 1000, height: rowH, fill: "transparent" }, svg);
+    const text = `${b.label}\ntop-1 ${b.top1.toFixed(4)}\ngain over engine ${b.gain >= 0 ? "+" : ""}${b.gain.toFixed(4)}\n95% interval of top-1 ${b.lo.toFixed(4)} to ${b.hi.toFixed(4)}`;
+    hit.addEventListener("mousemove", e => showTip(e, text)); hit.addEventListener("mouseleave", hideTip);
+  });
+  el("line", { x1: x(DATA.engine), x2: x(DATA.engine), y1: top - 8, y2: top + n * rowH, stroke: "var(--ink-2)", "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
+  const et = el("text", { x: x(DATA.engine) + 6, y: top + n * rowH - 6, class: "lbl" }, svg); et.textContent = "engine 0.5103";
+})();
+
+(function load() {
+  const svg = document.getElementById("load");
+  const L = DATA.load, mins = L.minutes, last = mins[mins.length - 1][0];
+  const left = 56, right = 980, top = 12, bottom = 250;
+  const x = m => left + m / last * (right - left), y = v => bottom - v / 100 * (bottom - top);
+  const start = new Date(L.start);
+  L.pauses.forEach(p => el("rect", { x: x(p[0]), y: top, width: Math.max(2, x(p[1]) - x(p[0])), height: bottom - top, fill: "var(--band)" }, svg));
+  const axis = el("g", { class: "axis" }, svg);
+  for (let v = 0; v <= 100; v += 25) {
+    el("line", { x1: left, x2: right, y1: y(v), y2: y(v), class: "grid" }, axis);
+    const t = el("text", { x: left - 8, y: y(v) + 4, "text-anchor": "end" }, axis); t.textContent = v + "%";
+  }
+  for (let m = 0; m <= last; m += 60) {
+    const d = new Date(start.getTime() + m * 60000);
+    const t = el("text", { x: x(m), y: bottom + 18, "text-anchor": "middle" }, axis);
+    t.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  const xt = el("text", { x: (left + right) / 2, y: bottom + 40, "text-anchor": "middle" }, axis); xt.textContent = "Local time, 2026-11-28 to 2026-11-29";
+  const yt = el("text", { x: 14, y: (top + bottom) / 2, "text-anchor": "middle", transform: `rotate(-90 14 ${(top + bottom) / 2})` }, axis); yt.textContent = "CPU load, all 32 cores";
+  const path = (k) => mins.map((r, i) => (i ? "L" : "M") + x(r[0]).toFixed(1) + " " + y(r[k]).toFixed(1)).join(" ");
+  el("path", { d: path(2), fill: "none", stroke: "var(--s-ft)", "stroke-width": 1.5 }, svg);
+  el("path", { d: path(1), fill: "none", stroke: "var(--s-base)", "stroke-width": 2 }, svg);
+  el("line", { x1: left, x2: right, y1: y(85), y2: y(85), stroke: "var(--ink-2)", "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
+  const ct = el("text", { x: right - 4, y: y(85) - 6, "text-anchor": "end", class: "lbl" }, svg); ct.textContent = "85% ceiling";
+  const hit = el("rect", { x: left, y: top, width: right - left, height: bottom - top, fill: "transparent" }, svg);
+  hit.addEventListener("mousemove", e => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const m = (p.x - left) / (right - left) * last; let best = mins[0];
+    for (const r of mins) if (Math.abs(r[0] - m) < Math.abs(best[0] - m)) best = r;
+    const d = new Date(start.getTime() + best[0] * 60000);
+    const paused = L.pauses.some(q => best[0] + 1 >= q[0] && best[0] <= q[1]);
+    showTip(e, `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}\nhighest ${best[2]}%\nmean ${best[1]}%` + (paused ? "\ngovernor pause" : ""));
+  });
+  hit.addEventListener("mouseleave", hideTip);
+})();
+tip.style.whiteSpace = "pre-line";
+</script>

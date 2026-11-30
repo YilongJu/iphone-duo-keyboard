@@ -34,9 +34,14 @@ final class FakeScorer: CandidateScoring {
 @MainActor
 final class FakeLoader: LanguageModelLoading {
     private(set) var loads = 0
+    private(set) var unloads = 0
 
     func loadInBackground() {
         loads += 1
+    }
+
+    func unloadForOtherLanguage() {
+        unloads += 1
     }
 }
 

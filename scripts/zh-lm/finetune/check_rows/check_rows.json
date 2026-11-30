@@ -1,0 +1,44 @@
+{
+ "gpt2-zh-21k": {
+  "zh-context.dev": {
+   "requests": 200,
+   "rows": 1600,
+   "different": 0,
+   "first_different": []
+  },
+  "tatoeba.dev": {
+   "requests": 200,
+   "rows": 1600,
+   "different": 0,
+   "first_different": []
+  }
+ },
+ "vimeml-tiny-zh-v1": {
+  "zh-context.dev": {
+   "requests": 200,
+   "rows": 1600,
+   "different": 0,
+   "first_different": []
+  },
+  "tatoeba.dev": {
+   "requests": 200,
+   "rows": 1600,
+   "different": 0,
+   "first_different": []
+  }
+ },
+ "wenzhong2-gpt2-110m": {
+  "zh-context.dev": {
+   "requests": 200,
+   "rows": 1600,
+   "different": 0,
+   "first_different": []
+  },
+  "tatoeba.dev": {
+   "requests": 200,
+   "rows": 1600,
+   "different": 0,
+   "first_different": []
+  }
+ }
+}

@@ -340,6 +340,34 @@ int duo_convert_pinyin(
     const duo_lexicon *lexicon, const duo_params *params,
     const char *typed, duo_result *results, int capacity);
 
+/* The highest `keep_per_end` of duo_pinyin_readings. */
+#define DUO_MAX_KEEP_PER_END 16
+
+/* Reads typed Pinyin letters and writes up to `capacity` different readings of all the letters
+   into `results`, best score first. A language model can then choose among them with the text
+   before the cursor.
+
+   The search is the search of duo_convert_pinyin, with the same beam and the same states at
+   each position. A state stands for the readings that end in the same word, and in the same
+   pair of words when a later word depends on that pair. duo_convert_pinyin keeps the best
+   reading of each state. This function also keeps the next best readings of each state, up to
+   `keep_per_end` readings in all, so readings that differ before the last word stay in the
+   list. The readings of a state each have a different text. Two ways to one text, such as two
+   splits into words, keep the better score.
+
+   The first result has the text and the score of the first result of duo_convert_pinyin for
+   the same input. Every `score` is on that scale: the log probability of the reading, slips
+   included, plus the chance of the sentence end after the last word. `consumed` is the count of
+   typed letters. With `keep_per_end` 1 the list holds at most one reading per state of the last
+   position, so at most `beam` readings.
+
+   `keep_per_end` runs from 1 to DUO_MAX_KEEP_PER_END, and the parameters must have
+   spaces_between_words 0. Returns the count written, or 0 for bad input and when the search
+   finds no reading of all the letters. */
+int duo_pinyin_readings(
+    const duo_lexicon *lexicon, const duo_params *params,
+    const char *typed, duo_result *results, int capacity, int keep_per_end);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,0 +1,20 @@
+zh-context.dev.jsonl and zh-context.test.jsonl
+
+  Built by scripts/zh-lm/data/build_context_cases.py. Each case names its source in the field
+  `source`. zh-context-ATTRIBUTION.tsv gives, for each source, its address and its licence.
+
+  - A source that starts with "lccc:" is a message of a Weibo dialogue of LCCC-base, with the file
+    and the line number of the Hub mirror huggingface.co/datasets/silver/lccc. LCCC is under the
+    MIT license, github.com/thu-coai/CDial-GPT.
+  - A source that starts with "kdconv:" or "crosswoz:" is a message of a crowd-written dialogue of
+    KdConv or CrossWOZ, both under the Apache License 2.0, github.com/thu-coai.
+  - A source that starts with "wikipedia:" is a paragraph of a Chinese Wikipedia article, with its
+    page id, from the dump of 2023-11-01. The text is under CC BY-SA 4.0, by the Wikipedia
+    contributors.
+  - A source that starts with "fineweb2:" is a paragraph of a web page of FineWeb-2 or of its subset
+    FineWeb2-HQ, with the page id. The table gives the address of the page. The collections are
+    under ODC-BY 1.0, and the text of a page belongs to its site.
+
+  The text was changed: a case keeps at most 60 characters before the clause and the clause, and
+  the clause is turned into Pinyin letters with or without a slip. The two files are under
+  CC BY-SA 4.0.

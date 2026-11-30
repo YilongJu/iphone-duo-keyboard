@@ -1,7 +1,41 @@
-The English corrections and the language model test of Duo Keyboard use one model file and one
-framework, built on the work of other projects.
-The repository does not hold either file. scripts/ci/fetch_language_model.sh downloads both
-before a build, each from a fixed address, and checks each against a fixed SHA-256 value.
+The English corrections and the language model test of Duo Keyboard use one model file, the first
+Pinyin candidate uses a second model file with its vocabulary, and both models run in one
+framework. All of them are built on the work of other projects.
+The repository does not hold the model files or the framework. scripts/ci/fetch_language_model.sh
+downloads them before a build, each from a fixed address, and checks each against a fixed SHA-256
+value.
+
+wenzhong2-gpt2-110m-ft.Q4_K_M.gguf and wenzhong2-vocab.txt
+
+  Wenzhong2.0-GPT2-110M-BertTokenizer-chinese by IDEA-CCNL (Fengshenbang),
+  https://huggingface.co/IDEA-CCNL/Wenzhong2.0-GPT2-110M-BertTokenizer-chinese at commit
+  245305aab8d49db4d112882eb4d64b33377138bb, a Chinese language model with 110 million weights,
+  under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
+  wenzhong2-vocab.txt is the file vocab.txt of that commit, unchanged.
+
+  Changes: this project trained a full fine-tune of the model to re-rank the readings of the
+  Pinyin typing engine (scripts/zh-lm/finetune, the model of step 5000 of the run
+  wenzhong2-gpt2-110m-full-8k, option B of docs/zh-lm-benchmark.md), converted it to the GGUF
+  file format of llama.cpp and stored its weights with about 4 bits each (the setting Q4_K_M).
+  The file comes from the release zh-lm-candidate-1 of https://github.com/YilongJu/iphone-duo-keyboard:
+  https://github.com/YilongJu/iphone-duo-keyboard/releases/download/zh-lm-candidate-1/wenzhong2-gpt2-110m-ft.Q4_K_M.gguf
+  80,520,032 bytes, SHA-256: a534daab1bb85f74e1ed83def25d67ab1a7587cda0b4931f40ca56f87a4d3d8e
+
+  The project generated typing slips from the training text. The training text has these parts.
+  - Sentences of the Tatoeba Mandarin export, https://tatoeba.org, by the Tatoeba contributors,
+    under CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/).
+  - Messages of the Weibo dialogues of LCCC-base, https://github.com/thu-coai/CDial-GPT, under the
+    MIT license.
+  - Messages of KdConv and CrossWOZ, https://github.com/thu-coai, under the Apache License 2.0.
+  - Paragraphs of Chinese Wikipedia articles (dump of 2023-11-01), by the Wikipedia contributors,
+    under CC BY-SA 4.0.
+  - Paragraphs of web pages of FineWeb-2 and FineWeb2-HQ, under ODC-BY 1.0. The text of a page
+    belongs to its site.
+  Traditional characters were converted to Simplified with OpenCC. The file train-ATTRIBUTION.tsv
+  gives the source, the address and the licence of each clause. The release zh-lm-candidate-1
+  holds that file:
+  https://github.com/YilongJu/iphone-duo-keyboard/releases/download/zh-lm-candidate-1/train-ATTRIBUTION.tsv
+  SHA-256: f86a506c1ade5b45a28a15262db395736923db21b33a24d37628e53ee8d7d111
 
 smollm2-lora-domain-s100-seed1.Q4_K_M.gguf
 

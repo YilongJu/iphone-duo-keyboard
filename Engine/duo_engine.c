@@ -1183,6 +1183,245 @@ static void pool_add(reading_pool_t *pool, const char *text, float score, float 
     slot->chosen = 0;
 }
 
+/* ---- Several readings per state, for duo_pinyin_readings ---- */
+
+/* One reading of a state. Every search keeps the best reading of each state in the state itself.
+   A search for several readings (the n best readings) also keeps, beside each state, its next
+   best readings: they end in the same word and pair and differ in the words before. The first
+   reading of a state is always the reading of the state itself. */
+typedef struct {
+    float score;
+    int from_position;    /* where the reading stood before its last word, or -1 at the start */
+    int from_state;       /* the state there */
+    int from_rank;        /* the place of the reading among the readings of that state, best first */
+    uint64_t text_hash;   /* FNV-1a over the text of the reading */
+} state_reading_t;
+
+/* A search that keeps up to `keep` readings per state, and its output: the best `capacity`
+   readings of the whole text, each text once, in `results`. decode fills the fields from
+   `lexicon` on. */
+typedef struct {
+    int keep;
+    duo_result *results;
+    int capacity;
+    int count;
+    const duo_lexicon *lexicon;
+    const char *typed;
+    cell_t *cells;
+    int beam;
+    state_reading_t *readings;   /* `keep` places for each state of each cell */
+    int *reading_counts;         /* the count of readings that each state of each cell holds */
+} nbest_t;
+
+#define TEXT_HASH_START 0xcbf29ce484222325ull
+#define TEXT_HASH_PRIME 0x00000100000001b3ull
+
+/* Goes on with FNV-1a over more bytes. Two texts that end in the same bytes after two
+   different hashes keep two different hashes. */
+static uint64_t hash_text(uint64_t hash, const char *text, size_t length) {
+    for (size_t index = 0; index < length; index++) {
+        hash ^= (uint8_t)text[index];
+        hash *= TEXT_HASH_PRIME;
+    }
+    return hash;
+}
+
+static state_reading_t *readings_of(const nbest_t *nbest, int position, int state) {
+    return nbest->readings + ((size_t)position * (size_t)nbest->beam + (size_t)state) * (size_t)nbest->keep;
+}
+
+static int *reading_count_of(const nbest_t *nbest, int position, int state) {
+    return nbest->reading_counts + (size_t)position * (size_t)nbest->beam + (size_t)state;
+}
+
+/* The text that a state adds to the reading before it: its word, or the typed text it keeps. */
+static const char *state_piece(const duo_lexicon *lexicon, const char *typed, const state_t *state, size_t *length) {
+    if (state->kept_start >= 0) {
+        *length = (size_t)(state->kept_end - state->kept_start);
+        return typed + state->kept_start;
+    }
+    const char *text = in_supplement(state->word)
+        ? word_text(lexicon->supplement, state->word & ~SUPPLEMENT_BIT) : word_text(lexicon, state->word);
+    *length = strlen(text);
+    return text;
+}
+
+/* add_state for a search that keeps several readings per state. The cell keeps the same states
+   as with add_state, and the function returns the same value. `*slot` receives the state whose
+   readings the new reading may join, or -1 when no state of the cell can take it. `*fresh` is 1
+   when that state is new in the cell, so it holds no reading yet. A reading that the cell does
+   not take as a state can still join the state of its end word as a later reading. */
+static int nbest_place_state(nbest_t *nbest, int position, const state_t *state, int *slot, int *fresh) {
+    cell_t *cell = &nbest->cells[position];
+    int full = cell->count >= nbest->beam;
+    int found = -1;
+    for (int index = 0; index < cell->count; index++) {
+        const state_t *existing = &cell->states[index];
+        if (existing->word == state->word && existing->pair == state->pair
+            && existing->kept_start == state->kept_start && existing->kept_end == state->kept_end) {
+            found = index;
+            break;
+        }
+    }
+    *fresh = 0;
+    *slot = found;
+    if (full && state->score <= cell->states[cell->weakest].score) return 0;
+    if (found >= 0) {
+        state_t *existing = &cell->states[found];
+        if (state->score > existing->score) {
+            *existing = *state;
+            if (full) find_weakest(cell);
+        }
+        return 1;
+    }
+    *slot = full ? cell->weakest : cell->count++;
+    *fresh = 1;
+    cell->states[*slot] = *state;
+    if (cell->count >= nbest->beam) find_weakest(cell);
+    return 1;
+}
+
+/* Fills `steps` with the readings of state `from_state` at `from_position`, each one gone on
+   with the piece of `state`, and returns their count. Each score is still the score before the
+   step: the caller adds the step, and gives the first one the score of `state` itself. */
+static int nbest_steps(const nbest_t *nbest, int from_position, int from_state, const state_t *state, state_reading_t *steps) {
+    const state_reading_t *from = readings_of(nbest, from_position, from_state);
+    int count = *reading_count_of(nbest, from_position, from_state);
+    size_t piece_length;
+    const char *piece = state_piece(nbest->lexicon, nbest->typed, state, &piece_length);
+    for (int rank = 0; rank < count; rank++) {
+        steps[rank].score = from[rank].score;
+        steps[rank].from_position = from_position;
+        steps[rank].from_state = from_state;
+        steps[rank].from_rank = rank;
+        steps[rank].text_hash = hash_text(from[rank].text_hash, piece, piece_length);
+    }
+    return count;
+}
+
+/* Merges `steps`, best first, into the readings of state `slot` at `position`, which are best
+   first too. On equal scores the reading that the state held first stays first, as in add_state.
+   A text that the state already holds keeps its better reading. `fresh` says that the state
+   holds no reading yet. */
+static void nbest_merge(nbest_t *nbest, int position, int slot, int fresh, state_reading_t *steps, int step_count) {
+    /* Each step adds the same amount to every reading, so the steps stay in order. Rounding in
+       the last bit can still lift a later step over the one before it, and the merge needs the
+       order. */
+    for (int rank = 1; rank < step_count; rank++) {
+        if (steps[rank].score > steps[rank - 1].score) steps[rank].score = steps[rank - 1].score;
+    }
+    state_reading_t *kept = readings_of(nbest, position, slot);
+    int *count = reading_count_of(nbest, position, slot);
+    state_reading_t old[DUO_MAX_KEEP_PER_END];
+    int old_count = fresh ? 0 : *count;
+    memcpy(old, kept, sizeof(state_reading_t) * (size_t)old_count);
+    int from_old = 0, from_steps = 0, written = 0;
+    while (written < nbest->keep && (from_old < old_count || from_steps < step_count)) {
+        const state_reading_t *next;
+        if (from_steps >= step_count || (from_old < old_count && old[from_old].score >= steps[from_steps].score)) {
+            next = &old[from_old++];
+        } else {
+            next = &steps[from_steps++];
+        }
+        int seen = 0;
+        for (int index = 0; index < written && !seen; index++) seen = kept[index].text_hash == next->text_hash;
+        if (!seen) kept[written++] = *next;
+    }
+    *count = written;
+    /* The first reading of a state is the reading of the state itself. */
+    const state_t *state = &nbest->cells[position].states[slot];
+    if (written < 1 || kept[0].score != state->score || kept[0].from_position != state->from_position
+        || kept[0].from_state != state->from_state) {
+        abort();
+    }
+}
+
+/* Writes the reading `rank` of state `state_index` in the last cell into `text`. Returns 0 when
+   the text does not fit. Only text without spaces between words comes here. */
+static int nbest_write_text(const nbest_t *nbest, int length, int state_index, int rank, char *text) {
+    int positions[DUO_MAX_TYPED + 2];
+    int states[DUO_MAX_TYPED + 2];
+    int count = 0;
+    int position = length;
+    while (position >= 0) {
+        const state_reading_t *reading = readings_of(nbest, position, state_index) + rank;
+        if (reading->from_position < 0) break;
+        positions[count] = position;
+        states[count] = state_index;
+        count++;
+        position = reading->from_position;
+        state_index = reading->from_state;
+        rank = reading->from_rank;
+    }
+    size_t used = 0;
+    text[0] = 0;
+    for (int index = count - 1; index >= 0; index--) {
+        size_t piece_length;
+        const char *piece = state_piece(
+            nbest->lexicon, nbest->typed, &nbest->cells[positions[index]].states[states[index]], &piece_length);
+        if (used + piece_length + 1 > DUO_TEXT_SIZE) return 0;
+        memcpy(text + used, piece, piece_length);
+        used += piece_length;
+        text[used] = 0;
+    }
+    return 1;
+}
+
+typedef struct {
+    float score;
+    int state;
+    int rank;
+} nbest_ending_t;
+
+/* Best score first. On equal scores the earlier state comes first, as in the choice of decode,
+   and then the better reading of the state. */
+static int compare_endings(const void *first, const void *second) {
+    const nbest_ending_t *a = (const nbest_ending_t *)first;
+    const nbest_ending_t *b = (const nbest_ending_t *)second;
+    if (a->score > b->score) return -1;
+    if (a->score < b->score) return 1;
+    if (a->state != b->state) return a->state - b->state;
+    return a->rank - b->rank;
+}
+
+/* Writes the best readings of the whole text into the results, each text once, with the score
+   that decode gives its choice: the chance of the sentence end after the last word included. */
+static void nbest_finish(nbest_t *nbest, const duo_params *params, int length, uint32_t end_mark) {
+    const cell_t *last = &nbest->cells[length];
+    nbest_ending_t endings[MAX_BEAM * DUO_MAX_KEEP_PER_END];
+    int ending_count = 0;
+    for (int index = 0; index < last->count; index++) {
+        const state_t *state = &last->states[index];
+        const state_reading_t *readings = readings_of(nbest, length, index);
+        int count = *reading_count_of(nbest, length, index);
+        float after = 0.0f;
+        int with_end = end_mark != NO_WORD && state->word != NO_WORD;
+        if (with_end) after = word_after(nbest->lexicon, params, state->word, state->pair, end_mark);
+        for (int rank = 0; rank < count; rank++) {
+            float score = readings[rank].score;
+            if (with_end) score += params->sentence_end_weight * after;
+            endings[ending_count].score = score;
+            endings[ending_count].state = index;
+            endings[ending_count].rank = rank;
+            ending_count++;
+        }
+    }
+    qsort(endings, (size_t)ending_count, sizeof(nbest_ending_t), compare_endings);
+    nbest->count = 0;
+    for (int index = 0; index < ending_count && nbest->count < nbest->capacity; index++) {
+        duo_result *result = &nbest->results[nbest->count];
+        if (!nbest_write_text(nbest, length, endings[index].state, endings[index].rank, result->text)) continue;
+        int seen = 0;
+        for (int earlier = 0; earlier < nbest->count && !seen; earlier++) {
+            seen = strcmp(nbest->results[earlier].text, result->text) == 0;
+        }
+        if (seen) continue;
+        result->score = endings[index].score;
+        result->consumed = length;
+        nbest->count++;
+    }
+}
+
 /* A cell that a reading reaches with its next word, and the cost of reaching it. */
 typedef struct {
     cell_t *cell;
@@ -1190,10 +1429,12 @@ typedef struct {
 } target_t;
 
 /* Adds the reading that goes on from `from` with one word over `edge` to each target cell.
-   `index` is the place of `from` in the cell at `start`. Returns 1 when a cell took it. */
+   `index` is the place of `from` in the cell at `start`. Returns 1 when a cell took it.
+   With `nbest`, the later readings of `from` go on the same way. */
 static int reach_targets(
     const duo_params *params, const state_t *from, int start, int index, const edge_t *edge,
-    uint32_t word, uint32_t pair, float log_probability, const target_t *targets, int target_count, int beam) {
+    uint32_t word, uint32_t pair, float log_probability, const target_t *targets, int target_count, int beam,
+    nbest_t *nbest) {
     state_t state;
     state.score = from->score + log_probability - edge->cost - (edge->cost > 0.0f ? params->slipped_word : 0.0f);
     state.word = word;
@@ -1210,7 +1451,23 @@ static int reach_targets(
             reached.score -= targets[target].cost;
             reached.slips += targets[target].cost;
         }
-        added |= add_state(targets[target].cell, beam, reached);
+        if (nbest == NULL) {
+            added |= add_state(targets[target].cell, beam, reached);
+            continue;
+        }
+        int position = (int)(targets[target].cell - nbest->cells);
+        int slot, fresh;
+        added |= nbest_place_state(nbest, position, &reached, &slot, &fresh);
+        if (slot < 0) continue;
+        state_reading_t steps[DUO_MAX_KEEP_PER_END];
+        int step_count = nbest_steps(nbest, start, index, &reached, steps);
+        steps[0].score = reached.score;
+        for (int rank = 1; rank < step_count; rank++) {
+            float score = steps[rank].score + log_probability - edge->cost - (edge->cost > 0.0f ? params->slipped_word : 0.0f);
+            if (targets[target].cost != 0.0f) score -= targets[target].cost;
+            steps[rank].score = score;
+        }
+        nbest_merge(nbest, position, slot, fresh, steps, step_count);
     }
     return added;
 }
@@ -1235,11 +1492,17 @@ static int reads_last_word_as_typed(
    a lexicon word exactly as typed, and fails when it has none. `slips`, when not NULL, receives
    the slip cost of the result.
    A `pool` that is not NULL also receives every reading that the search keeps at the end of
-   the text, one per last word. The pool does not change the result. */
+   the text, one per last word. The pool does not change the result.
+   An `nbest` that is not NULL makes the search keep up to nbest->keep readings per state, and
+   receives the best readings of the whole text in its results. It does not change the states
+   that the search keeps, so it does not change the result. It needs text without spaces
+   between words, and the search fails for other parameters. */
 static int decode(
     const duo_lexicon *lexicon, const duo_params *params, const char *typed, const char *original, int length,
-    uint32_t previous_word, int last_word_start, duo_result *result, float *slips, reading_pool_t *pool) {
+    uint32_t previous_word, int last_word_start, duo_result *result, float *slips, reading_pool_t *pool,
+    nbest_t *nbest) {
     int beam = params->beam < 1 ? 1 : (params->beam > MAX_BEAM ? MAX_BEAM : params->beam);
+    if (nbest != NULL && (params->spaces_between_words || nbest->keep < 1 || nbest->keep > DUO_MAX_KEEP_PER_END)) return 0;
     cell_t *cells = (cell_t *)calloc((size_t)length + 1, sizeof(cell_t));
     edge_t *edges = (edge_t *)malloc(sizeof(edge_t) * MAX_EDGES);
     if (cells == NULL || edges == NULL) {
@@ -1247,12 +1510,34 @@ static int decode(
         free(edges);
         return 0;
     }
+    if (nbest != NULL) {
+        nbest->lexicon = lexicon;
+        nbest->typed = typed;
+        nbest->cells = cells;
+        nbest->beam = beam;
+        nbest->count = 0;
+        nbest->readings = (state_reading_t *)calloc(
+            ((size_t)length + 1) * (size_t)beam * (size_t)nbest->keep, sizeof(state_reading_t));
+        nbest->reading_counts = (int *)calloc(((size_t)length + 1) * (size_t)beam, sizeof(int));
+        if (nbest->readings == NULL || nbest->reading_counts == NULL) {
+            free(nbest->readings);
+            free(nbest->reading_counts);
+            free(cells);
+            free(edges);
+            return 0;
+        }
+    }
     /* Without a word before the typed text, the text opens a sentence. */
     if (previous_word == NO_WORD) previous_word = find_mark(lexicon, SENTENCE_START_MARK);
     uint32_t end_mark = params->sentence_end_weight > 0.0f ? find_mark(lexicon, SENTENCE_END_MARK) : NO_WORD;
     state_t first = { 0.0f, previous_word, NO_PAIR, -1, -1, -1, -1, 0.0f };
     cells[0].states[0] = first;
     cells[0].count = 1;
+    if (nbest != NULL) {
+        state_reading_t start_reading = { 0.0f, -1, -1, -1, TEXT_HASH_START };
+        *readings_of(nbest, 0, 0) = start_reading;
+        *reading_count_of(nbest, 0, 0) = 1;
+    }
 
     for (int start = 0; start < length; start++) {
         cell_t *cell = &cells[start];
@@ -1295,7 +1580,24 @@ static int decode(
                 state.kept_start = start;
                 state.kept_end = kept_end;
                 state.slips = cell->states[index].slips;
-                add_state(&cells[next > length ? length : next], beam, state);
+                if (nbest == NULL) {
+                    add_state(&cells[next > length ? length : next], beam, state);
+                    continue;
+                }
+                /* Text without spaces between words has no symbol keys beside a word, so the
+                   step is the price of unknown text. */
+                int position = next > length ? length : next;
+                int slot, fresh;
+                nbest_place_state(nbest, position, &state, &slot, &fresh);
+                if (slot < 0) continue;
+                state_reading_t steps[DUO_MAX_KEEP_PER_END];
+                int step_count = nbest_steps(nbest, start, index, &state, steps);
+                steps[0].score = state.score;
+                for (int rank = 1; rank < step_count; rank++) {
+                    steps[rank].score = steps[rank].score + params->unknown_word
+                        + params->unknown_letter * (float)(kept_end - start);
+                }
+                nbest_merge(nbest, position, slot, fresh, steps, step_count);
             }
         }
 
@@ -1348,7 +1650,8 @@ static int decode(
                     uint32_t word = edge->twin != NO_WORD
                         ? node_at(lexicon, edge->twin).first_word : (extra_word | SUPPLEMENT_BIT);
                     reach_targets(params, from, start, index, edge, word, NO_PAIR,
-                                  supplement_word_value(lexicon, params, from->word, extra_word), targets, target_count, beam);
+                                  supplement_word_value(lexicon, params, from->word, extra_word), targets, target_count, beam,
+                                  nbest);
                     continue;
                 }
                 /* Every word of the node goes on as its own reading, because the word that is
@@ -1362,7 +1665,7 @@ static int decode(
                     int added = reach_targets(
                         params, from, start, index, edge, word,
                         pair != NO_PAIR && pair_matters_later(lexicon, pair) ? pair : NO_PAIR,
-                        log_probability, targets, target_count, beam);
+                        log_probability, targets, target_count, beam, nbest);
                     /* A back-off estimate that no cell takes ends the node's estimates: the
                        later ones are lower, and a full cell only gets harder to enter. */
                     if (estimated && !added) followers.skip_estimates = 1;
@@ -1407,6 +1710,21 @@ static int decode(
                 }
             }
         }
+        if (ok && nbest != NULL) {
+            nbest_finish(nbest, params, length, end_mark);
+            /* The best of the n best readings is the choice above. */
+            if (nbest->count < 1 || strcmp(nbest->results[0].text, result->text) != 0
+                || nbest->results[0].score != result->score) {
+                abort();
+            }
+        }
+    }
+    if (nbest != NULL) {
+        free(nbest->readings);
+        free(nbest->reading_counts);
+        nbest->readings = NULL;
+        nbest->reading_counts = NULL;
+        nbest->cells = NULL;
     }
     free(cells);
     free(edges);
@@ -1527,7 +1845,7 @@ static void read_last_letter_as_comma(
 
     duo_result reading;
     float slips = 0.0f;
-    if (!decode(lexicon, params, head, head, length - 1, previous, word_start, &reading, &slips, NULL)) return;
+    if (!decode(lexicon, params, head, head, length - 1, previous, word_start, &reading, &slips, NULL, NULL)) return;
     size_t text_length = strlen(reading.text);
     if (text_length + 2 > DUO_TEXT_SIZE) return;
     char text[DUO_TEXT_SIZE];
@@ -1570,7 +1888,7 @@ static int correct_english(
 
     duo_result reading;
     if (pool != NULL) pool->extra_slip = 0.0f;
-    if (decode(lexicon, params, typed, typed, length, previous, -1, &reading, NULL, pool)) {
+    if (decode(lexicon, params, typed, typed, length, previous, -1, &reading, NULL, pool, NULL)) {
         float gain = reading.score - typed_score;
         if (strcmp(reading.text, typed) != 0 && gain >= margin && gain > best_gain) {
             best = reading;
@@ -1591,7 +1909,7 @@ static int correct_english(
             shifted[index] = typed[other];
             shifted[other] = ' ';
             if (english_input_length(shifted) == 0) continue;
-            if (!decode(lexicon, params, shifted, typed, length, previous, -1, &reading, NULL, pool)) continue;
+            if (!decode(lexicon, params, shifted, typed, length, previous, -1, &reading, NULL, pool, NULL)) continue;
             float gain = reading.score - params->shifted_space - typed_score;
             if (strcmp(reading.text, typed) != 0 && gain >= margin && gain > best_gain) {
                 best = reading;
@@ -2095,7 +2413,7 @@ int duo_convert_pinyin(
     }
 
     int count = 0;
-    if (decode(lexicon, params, typed, typed, (int)length, NO_WORD, -1, &results[0], NULL, NULL)) count = 1;
+    if (decode(lexicon, params, typed, typed, (int)length, NO_WORD, -1, &results[0], NULL, NULL, NULL)) count = 1;
     if (count == capacity) return count;
 
     /* The words that stand for the first letters only: exact spellings longest first, then
@@ -2125,4 +2443,26 @@ int duo_convert_pinyin(
     }
     free(edges);
     return count;
+}
+
+int duo_pinyin_readings(
+    const duo_lexicon *lexicon, const duo_params *params,
+    const char *typed, duo_result *results, int capacity, int keep_per_end) {
+    if (lexicon == NULL || params == NULL || typed == NULL || results == NULL || capacity < 1) return 0;
+    if (keep_per_end < 1 || keep_per_end > DUO_MAX_KEEP_PER_END || params->spaces_between_words) return 0;
+    /* The input rules of duo_convert_pinyin. */
+    if (lexicon->supplement != NULL) return 0;
+    size_t length = strlen(typed);
+    if (length == 0 || length > DUO_MAX_TYPED) return 0;
+    for (size_t index = 0; index < length; index++) {
+        if (!is_letter(typed[index])) return 0;
+    }
+    nbest_t nbest;
+    memset(&nbest, 0, sizeof nbest);
+    nbest.keep = keep_per_end;
+    nbest.results = results;
+    nbest.capacity = capacity;
+    duo_result best;
+    if (!decode(lexicon, params, typed, typed, (int)length, NO_WORD, -1, &best, NULL, NULL, &nbest)) return 0;
+    return nbest.count;
 }

@@ -1,0 +1,6 @@
+2026-11-28T20:23:07-08:00 took the CPU lock /mnt/d/Github/iphone-duo-keyboard/build/worktrees/zh-lm/build/zh-lm/cpu.lock: lock-test-wsl-first
+2026-11-28T20:23:07-08:00 registered lock-test-wsl-first with the governor: {'wsl_pgid': 668}
+2026-11-28T20:23:07-08:00 started lock-test-wsl-first as wsl PID 668 with 1 threads: ['sleep', '15']
+2026-11-28T20:23:22-08:00 unregistered lock-test-wsl-first from the governor
+2026-11-28T20:23:22-08:00 lock-test-wsl-first ended with exit code 0
+2026-11-28T20:23:22-08:00 released the CPU lock /mnt/d/Github/iphone-duo-keyboard/build/worktrees/zh-lm/build/zh-lm/cpu.lock: lock-test-wsl-first

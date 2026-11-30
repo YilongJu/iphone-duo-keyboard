@@ -7,6 +7,33 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 77
+
+**What you notice**
+
+- In Chinese mode, a Chinese language model picks the first Pinyin candidate. The model reads
+  the text before the letters and chooses among the typing engine's 8 best readings of all the
+  letters.
+- The candidates show at once in the engine's order. When the model picks another reading, the
+  row shows again a moment later, with the model's reading first and the engine's reading second.
+- The keyboard keeps one language model in memory. A switch to Chinese frees the English model
+  and loads the Chinese one, and a switch to English does the reverse.
+- The language model test (`duo:lm`) has lines for the Chinese model: its load time, the
+  memory before and after the load, and the time of each request.
+
+**Behind it**
+
+- The model is Wenzhong2.0-GPT2-110M (Apache-2.0) with a full fine-tune for this task, option B
+  of [zh-lm-benchmark.md](zh-lm-benchmark.md). On the 21,040 test cases of the benchmark, the
+  first candidate is the intended text in 58.6% of cases with the model, against 51.0% with the
+  engine alone.
+- The rule is c = engine score + 0.5 × model log probability. The model's reading leads when its
+  c is higher than the c of the engine's first reading.
+- The model reads one id per character of its vocabulary. The keyboard cuts the text as the
+  benchmark did, and the C scorer has a new entry point for token ids. On 1,053 benchmark
+  requests the scorer gives the benchmark's numbers within 0.000005, and the same choice in all.
+- The model file is 80.5 MB. It runs on the GPU, like the English model.
+
 ## Build 76
 
 Commit `ece47f2`, uploaded 2026-11-23 09:33 UTC.

@@ -1,0 +1,140 @@
+{
+  "texts": {
+    "wikipedia": 25433,
+    "chat": 279
+  },
+  "tokenizers": {
+    "SmolLM2-135M (HuggingFaceTB/SmolLM2-135M)": {
+      "vocab_size": 49152,
+      "wikipedia_cjk_chars_per_token": 0.453,
+      "wikipedia_tokens": 56165,
+      "chat_cjk_chars_per_token": 0.5,
+      "chat_tokens": 558,
+      "top1000_single_token_share": 0.072,
+      "top2000_single_token_share": 0.0385,
+      "top3500_single_token_share": 0.022,
+      "top6000_single_token_share": 0.0128,
+      "cjk_only_vocab_entries": 80
+    },
+    "Qwen2.5-0.5B (Qwen/Qwen2.5-0.5B)": {
+      "vocab_size": 151665,
+      "wikipedia_cjk_chars_per_token": 1.149,
+      "wikipedia_tokens": 22143,
+      "chat_cjk_chars_per_token": 1.354,
+      "chat_tokens": 206,
+      "top1000_single_token_share": 1.0,
+      "top2000_single_token_share": 0.999,
+      "top3500_single_token_share": 0.9889,
+      "top6000_single_token_share": 0.9867,
+      "cjk_only_vocab_entries": 25256
+    },
+    "Qwen3-0.6B (Qwen/Qwen3-0.6B-Base)": {
+      "vocab_size": 151665,
+      "wikipedia_cjk_chars_per_token": 1.149,
+      "wikipedia_tokens": 22143,
+      "chat_cjk_chars_per_token": 1.354,
+      "chat_tokens": 206,
+      "top1000_single_token_share": 1.0,
+      "top2000_single_token_share": 0.999,
+      "top3500_single_token_share": 0.9889,
+      "top6000_single_token_share": 0.9867,
+      "cjk_only_vocab_entries": 25256
+    },
+    "Gemma 3 270M (unsloth/gemma-3-270m)": {
+      "vocab_size": 262145,
+      "wikipedia_cjk_chars_per_token": 1.073,
+      "wikipedia_tokens": 23709,
+      "chat_cjk_chars_per_token": 1.235,
+      "chat_tokens": 226,
+      "top1000_single_token_share": 1.0,
+      "top2000_single_token_share": 1.0,
+      "top3500_single_token_share": 0.9826,
+      "top6000_single_token_share": 0.9057,
+      "cjk_only_vocab_entries": 19248
+    },
+    "ERNIE-4.5-0.3B (baidu/ERNIE-4.5-0.3B-PT)": {
+      "vocab_size": 100295,
+      "wikipedia_cjk_chars_per_token": 1.147,
+      "wikipedia_tokens": 22173,
+      "chat_cjk_chars_per_token": 1.461,
+      "chat_tokens": 191,
+      "top1000_single_token_share": 1.0,
+      "top2000_single_token_share": 0.9965,
+      "top3500_single_token_share": 0.8751,
+      "top6000_single_token_share": 0.62,
+      "cjk_only_vocab_entries": 26042
+    },
+    "MiniCPM4-0.5B (openbmb/MiniCPM4-0.5B)": {
+      "vocab_size": 73440,
+      "wikipedia_cjk_chars_per_token": 1.125,
+      "wikipedia_tokens": 22613,
+      "chat_cjk_chars_per_token": 1.388,
+      "chat_tokens": 201,
+      "top1000_single_token_share": 1.0,
+      "top2000_single_token_share": 0.998,
+      "top3500_single_token_share": 0.9297,
+      "top6000_single_token_share": 0.7912,
+      "cjk_only_vocab_entries": 28280
+    },
+    "BLOOM-389m-zh (Langboat/bloom-389m-zh)": {
+      "vocab_size": 42437,
+      "wikipedia_cjk_chars_per_token": 1.28,
+      "wikipedia_tokens": 19864,
+      "chat_cjk_chars_per_token": 1.395,
+      "chat_tokens": 200,
+      "top1000_single_token_share": 0.999,
+      "top2000_single_token_share": 0.99,
+      "top3500_single_token_share": 0.872,
+      "top6000_single_token_share": 0.6272,
+      "cjk_only_vocab_entries": 23282
+    },
+    "MiniMind2 (jingyaogong/MiniMind2)": {
+      "vocab_size": 6400,
+      "wikipedia_cjk_chars_per_token": 0.854,
+      "wikipedia_tokens": 29796,
+      "chat_cjk_chars_per_token": 0.989,
+      "chat_tokens": 282,
+      "top1000_single_token_share": 0.777,
+      "top2000_single_token_share": 0.5445,
+      "top3500_single_token_share": 0.3429,
+      "top6000_single_token_share": 0.2025,
+      "cjk_only_vocab_entries": 2460
+    },
+    "UER GPT-2 Chinese (uer/gpt2-chinese-cluecorpussmall)": {
+      "vocab_size": 21130,
+      "wikipedia_cjk_chars_per_token": 0.835,
+      "wikipedia_tokens": 30454,
+      "chat_cjk_chars_per_token": 0.886,
+      "chat_tokens": 315,
+      "top1000_single_token_share": 1.0,
+      "top2000_single_token_share": 0.9995,
+      "top3500_single_token_share": 0.9631,
+      "top6000_single_token_share": 0.8208,
+      "cjk_only_vocab_entries": 14644
+    },
+    "VimeML tiny zh v1 (Voltline/vimeml-tiny-zh-v1)": {
+      "vocab_size": 12288,
+      "wikipedia_cjk_chars_per_token": 1.069,
+      "wikipedia_tokens": 23791,
+      "chat_cjk_chars_per_token": 1.197,
+      "chat_tokens": 233,
+      "top1000_single_token_share": 1.0,
+      "top2000_single_token_share": 0.9995,
+      "top3500_single_token_share": 0.9634,
+      "top6000_single_token_share": 0.8288,
+      "cjk_only_vocab_entries": 10737
+    },
+    "RWKV World (rwkv_vocab_v20230424)": {
+      "vocab_size": 65530,
+      "wikipedia_cjk_chars_per_token": 0.828,
+      "wikipedia_tokens": 30721,
+      "chat_cjk_chars_per_token": 0.886,
+      "chat_tokens": 315,
+      "top1000_single_token_share": 1.0,
+      "top2000_single_token_share": 1.0,
+      "top3500_single_token_share": 0.9817,
+      "top6000_single_token_share": 0.9048,
+      "cjk_only_vocab_entries": 8247
+    }
+  }
+}

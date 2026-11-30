@@ -21,6 +21,10 @@ final class KeyboardViewController: UIInputViewController {
     /// The model that re-ranks the English corrections and orders the predicted words. It loads
     /// when the keyboard appears in English, and a memory warning frees it.
     private let languageModel = KeyboardViewController.sharedLanguageModel
+    /// The one Chinese model of the process, for the same reason. It picks the first Pinyin
+    /// candidate, loads when the keyboard appears in Chinese, and frees the English model then.
+    private static let sharedChineseModel = ChineseLanguageModel.bundled(device: DUO_LM_DEVICE_GPU)
+    private let chineseModel = KeyboardViewController.sharedChineseModel
     private lazy var reranker = EnglishReranker(scorer: languageModel, rule: KeyboardLanguageModel.rule)
     private lazy var textController = KeyboardTextController(
         keyboardView: keyboardView, document: document, spellChecker: EngineSpellChecker.bundled(reranker: reranker, predictor: languageModel),
@@ -49,13 +53,15 @@ final class KeyboardViewController: UIInputViewController {
         // The test loads its own model only when the person types "duo:lm" and a space. Its
         // first lines describe the model that re-ranks the corrections.
         let languageModelTest = BundledLanguageModelTest()
-        languageModelTest.keyboardLines = { [languageModel, reranker] in
-            languageModel.reportLines(statistics: reranker.statistics)
+        languageModelTest.keyboardLines = { [languageModel, reranker, chineseModel] in
+            languageModel.reportLines(statistics: reranker.statistics) + chineseModel.reportLines()
         }
         // The test loads its own copy of the model, so the keyboard frees its copy for the run and
         // loads it again after. Two copies at once could pass the memory limit of the keyboard.
-        languageModelTest.onRunStart = { [languageModel] in
+        // The Chinese model goes too, so the test's copy is the only model in memory.
+        languageModelTest.onRunStart = { [languageModel, chineseModel] in
             languageModel.unload(reason: "the language model test runs")
+            chineseModel.unload(reason: "the language model test runs", announced: false)
         }
         languageModelTest.onRunEnd = { [weak self] in
             self?.textController.keyboardWillAppear()
@@ -78,18 +84,24 @@ final class KeyboardViewController: UIInputViewController {
         textController.speedTestStart = { [speedTest] start in
             speedTest.startPair = start
         }
-        speedTest.keyboardLines = { [languageModel, reranker] in
-            languageModel.reportLines(statistics: reranker.statistics)
+        speedTest.keyboardLines = { [languageModel, reranker, chineseModel] in
+            languageModel.reportLines(statistics: reranker.statistics) + chineseModel.reportLines()
         }
-        speedTest.onRunStart = { [languageModel] ready in
+        speedTest.onRunStart = { [languageModel, chineseModel] ready in
+            chineseModel.hold(reason: "the speed test runs")
             languageModel.hold(reason: "the speed test runs", ready: ready)
         }
-        speedTest.onRunEnd = { [weak self, languageModel] in
+        speedTest.onRunEnd = { [weak self, languageModel, chineseModel] in
             languageModel.release()
+            chineseModel.release()
             self?.textController.keyboardWillAppear()
         }
         textController.speedTestMeasurer = speedTest
         textController.languageModelLoader = languageModel
+        textController.chineseReranker = chineseModel
+        chineseModel.onEvent = { [weak self] event in
+            self?.textController.showChineseModel(event)
+        }
         languageModel.onEvent = { [weak self] event in
             self?.textController.show(event)
         }
@@ -127,6 +139,7 @@ final class KeyboardViewController: UIInputViewController {
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
         languageModel.unload(reason: "memory warning")
+        chineseModel.unload(reason: "memory warning")
     }
 
     override func viewDidAppear(_ animated: Bool) {

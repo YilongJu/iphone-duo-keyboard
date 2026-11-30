@@ -1,0 +1,10 @@
+2026-11-28T20:22:31-08:00 waiting: the CPU lock is held: {"label": "lock-test-win", "side": "windows", "pid": 19080, "token": 134403997489597231, "start": "2026-11-28T20:22:29-08:00", "child_pid": 187572, "child_token": 134403997491236791}
+2026-11-28T20:22:41-08:00 took the CPU lock /mnt/d/Github/iphone-duo-keyboard/build/worktrees/zh-lm/build/zh-lm/cpu.lock: lock-test-wsl
+wsl command start 20:22:41 OMP 1
+pid 629's current affinity mask: ffff
+2026-11-28T20:22:41-08:00 registered lock-test-wsl with the governor: {'wsl_pgid': 629}
+2026-11-28T20:22:41-08:00 started lock-test-wsl as wsl PID 629 with 1 threads: ['bash', '-c', 'echo wsl command start $(date +%T) OMP $OMP_NUM_THREADS; taskset -p $$; sleep 6; echo wsl command end $(date +%T)']
+wsl command end 20:22:47
+2026-11-28T20:22:47-08:00 unregistered lock-test-wsl from the governor
+2026-11-28T20:22:47-08:00 lock-test-wsl ended with exit code 0
+2026-11-28T20:22:47-08:00 released the CPU lock /mnt/d/Github/iphone-duo-keyboard/build/worktrees/zh-lm/build/zh-lm/cpu.lock: lock-test-wsl

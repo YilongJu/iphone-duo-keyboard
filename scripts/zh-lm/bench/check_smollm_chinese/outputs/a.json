@@ -1,0 +1,13 @@
+{
+ "requests": 20,
+ "values": 160,
+ "bad": [],
+ "ready": {
+  "vocabulary": "64000",
+  "start": "1",
+  "space_token": "337"
+ },
+ "min": -39.91467,
+ "max": -7.52282,
+ "mean": -25.0430828125
+}

@@ -460,6 +460,19 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// Chinese typing never loads the model.
     var languageModelLoader: LanguageModelLoading?
 
+    /// The Chinese language model, which picks the first Pinyin candidate. The controller asks
+    /// for a load when the keyboard appears in Chinese and when the person switches to Chinese,
+    /// and frees the English model then. A switch to English frees the Chinese model.
+    var chineseReranker: ChineseReranking?
+
+    /// The reading that the Chinese model chose for `letters` after `context`, against the
+    /// engine's first reading `engineFirst`. The candidates show it first while the letters and
+    /// the text before them stay the same.
+    private var modelLead: (letters: String, context: String, engineFirst: String, text: String)?
+    /// The letters and the text before them of the last request to the Chinese model, so the
+    /// same request goes out once.
+    private var lastModelRequest: (letters: String, context: String)?
+
     /// A short text that stays on the space bar while the keyboard types English, such as the
     /// words that the language model did not load. A notice and select all still come first.
     private var englishCaption: String?
@@ -874,7 +887,19 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         if remembersLanguage {
             UserDefaults.standard.set(on, forKey: Self.languageKey)
         }
-        if !on { languageModelLoader?.loadInBackground() }
+        loadTheModelOfTheLanguage()
+    }
+
+    /// Loads the model of the language that the keyboard types, after it frees the model of the
+    /// other language. Both models together could pass the memory limit of the keyboard.
+    private func loadTheModelOfTheLanguage() {
+        if chineseMode {
+            languageModelLoader?.unloadForOtherLanguage()
+            chineseReranker?.loadInBackground()
+        } else {
+            chineseReranker?.unloadForOtherLanguage()
+            languageModelLoader?.loadInBackground()
+        }
     }
 
     // MARK: Typing speed
@@ -1005,7 +1030,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
 
     /// The owner calls this when the keyboard appears.
     func keyboardWillAppear() {
-        if !chineseMode { languageModelLoader?.loadInBackground() }
+        loadTheModelOfTheLanguage()
     }
 
     /// Names a change of the language model on the space bar. A model that did not load also
@@ -1026,6 +1051,21 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             Task { @MainActor [weak self] in
                 self?.showNotice("Language model error: \(reason)")
             }
+        }
+    }
+
+    /// Names a change of the Chinese model on the space bar. Pinyin typing works without the
+    /// model, with the engine's order of the candidates.
+    func showChineseModel(_ event: LanguageModelEvent) {
+        switch event {
+        case .ready:
+            return
+        case .loadFailed(let reason):
+            showNotice("Chinese model did not load: \(reason)")
+        case .freed(let reason):
+            showNotice("Chinese model freed: \(reason)")
+        case .modelError(let reason):
+            showNotice("Chinese model error: \(reason)")
         }
     }
 
@@ -1351,8 +1391,48 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     // MARK: Chinese
 
     private func refreshCandidates() {
-        pinyinCandidates = pinyinBuffer.isEmpty ? [] : pinyinEngine.candidates(for: pinyinBuffer.lowercased())
+        showCandidates()
+        askTheChineseModel()
+    }
+
+    /// Shows the candidates of the letters, with the Chinese model's reading first when the model
+    /// chose one for the same letters and the same text before them.
+    private func showCandidates() {
+        let letters = pinyinBuffer.lowercased()
+        var lead: (engineFirst: String, text: String)?
+        if let modelLead, modelLead.letters == letters, modelLead.context == textBeforePinyinLetters {
+            lead = (modelLead.engineFirst, modelLead.text)
+        }
+        pinyinCandidates = letters.isEmpty ? [] : pinyinEngine.candidates(for: letters, modelLead: lead)
         showRow()
+    }
+
+    /// The text before the marked Pinyin letters, which the Chinese model reads before a reading.
+    private var textBeforePinyinLetters: String {
+        let before = document.textBeforeCursor
+        return !markedPinyin.isEmpty && before.hasSuffix(markedPinyin) ? String(before.dropLast(markedPinyin.count)) : before
+    }
+
+    /// Asks the Chinese model to choose among the readings of all the letters. The candidates
+    /// show at once with the engine's order, and they show again when the model chose another
+    /// reading, if the letters and the text before them did not change in the meantime.
+    private func askTheChineseModel() {
+        let letters = pinyinBuffer.lowercased()
+        guard chineseMode, let chineseReranker, !letters.isEmpty else { return }
+        let context = textBeforePinyinLetters
+        if let last = lastModelRequest, last.letters == letters, last.context == context { return }
+        let readings = pinyinEngine.readingsForTheModel(of: letters)
+        guard !readings.isEmpty else { return }
+        lastModelRequest = (letters, context)
+        chineseReranker.rerank(context: context, readings: readings) { [weak self] choice in
+            guard let self, self.pinyinBuffer.lowercased() == letters, self.textBeforePinyinLetters == context else { return }
+            guard let choice, choice > 0 else {
+                self.modelLead = nil
+                return
+            }
+            self.modelLead = (letters, context, readings[0].text, readings[choice].text)
+            self.showCandidates()
+        }
     }
 
     // MARK: The candidate row

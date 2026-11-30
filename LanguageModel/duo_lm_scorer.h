@@ -130,6 +130,24 @@ typedef enum {
 duo_lm_scorer *duo_lm_scorer_open_on(const char *model_path, int threads, duo_lm_reuse reuse, duo_lm_device device,
                                      char *error, size_t error_size);
 
+/* Loads a model whose requests come as token ids, for a model whose tokenizer llama.cpp b4846
+   does not have. The Chinese model of the keyboard is one: Wenzhong2.0-GPT2-110M reads one id
+   per character of a BERT vocabulary (Shared/ChineseTokenizer.swift cuts the text). Every window
+   starts with `start_token`, which must be an id of the vocabulary. The scorer gives no
+   space_after: each `space_after` is 0. The functions that take text (duo_lm_scorer_score,
+   duo_lm_scorer_next and duo_lm_scorer_tokenize) refuse such a scorer, and duo_lm_scorer_score_ids
+   refuses any other scorer. The other arguments are those of duo_lm_scorer_open_on. */
+duo_lm_scorer *duo_lm_scorer_open_ids(const char *model_path, int threads, duo_lm_reuse reuse, duo_lm_device device,
+                                      int start_token, char *error, size_t error_size);
+
+/* duo_lm_scorer_score for a scorer of duo_lm_scorer_open_ids. `context` holds `context_count`
+   ids, the start token not included; the window keeps the last DUO_LM_MAX_CONTEXT_TOKENS of them.
+   Candidate `i` holds `candidate_counts[i]` ids. An id outside the vocabulary returns -1. The
+   other results are those of duo_lm_scorer_score. */
+int duo_lm_scorer_score_ids(duo_lm_scorer *scorer, const int *context, int context_count,
+                            const int *const *candidates, const int *candidate_counts, int count,
+                            duo_lm_score *scores, char *error, size_t error_size);
+
 /* Tokenizes `text` the way a request does, with the repair of -1 of duo_lm_scorer.c, and writes
    at most `capacity` tokens into `tokens`. Returns the count of tokens, or -1 with the reason in
    `error`, also when the text needs more than `capacity` tokens. The speed test writes the tokens

@@ -35,6 +35,9 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
     /// keyboard extension. The model loads when the preview keyboard appears in English.
     private let languageModel = KeyboardLanguageModel.bundled(device: DUO_LM_DEVICE_GPU, cacheCheckTolerance: nil)
     private lazy var reranker = EnglishReranker(scorer: languageModel, rule: KeyboardLanguageModel.rule)
+    /// The preview keyboard picks its first Pinyin candidate with the keyboard's Chinese model. The
+    /// model loads when the preview keyboard appears in Chinese.
+    private let chineseModel = ChineseLanguageModel.bundled(device: DUO_LM_DEVICE_GPU)
     private lazy var textController = KeyboardTextController(
         keyboardView: previewKeyboard, document: previewDocument,
         spellChecker: EngineSpellChecker.bundled(reranker: reranker, predictor: languageModel), pinyinEngine: { PinyinEngine.bundled() })
@@ -122,14 +125,18 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
 
         textController.proofreader = SystemModelProofreader()
         textController.languageModelLoader = languageModel
+        textController.chineseReranker = chineseModel
+        chineseModel.onEvent = { [weak self] event in
+            self?.textController.showChineseModel(event)
+        }
         languageModel.onEvent = { [weak self] event in
             self?.textController.show(event)
         }
         reranker.onModelError = { [weak self] reason in
             self?.textController.show(.modelError(reason))
         }
-        languageModelTest.keyboardLines = { [languageModel, reranker] in
-            languageModel.reportLines(statistics: reranker.statistics)
+        languageModelTest.keyboardLines = { [languageModel, reranker, chineseModel] in
+            languageModel.reportLines(statistics: reranker.statistics) + chineseModel.reportLines()
         }
         textController.rememberLanguage()
         textController.onDismiss = { [weak self] in
@@ -262,6 +269,7 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
         languageModel.unload(reason: "memory warning")
+        chineseModel.unload(reason: "memory warning")
     }
 
     // MARK: Speed test models

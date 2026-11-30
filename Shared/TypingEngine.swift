@@ -282,4 +282,21 @@ final class PinyinTypingEngine {
                 consumedLetters: Int(results[index].consumed), score: results[index].score)
         }
     }
+
+    /// Up to `count` different readings of all the letters, best score first, for the Chinese
+    /// language model (`duo_pinyin_readings` with `readingsPerEnd` readings per end state). The
+    /// first reading has the text and score of the first candidate of `candidates(for:limit:)`.
+    /// The list is empty when no reading covers all the letters.
+    func readings(for letters: String, count: Int, readingsPerEnd: Int) -> [PinyinReading] {
+        guard count > 0 else { return [] }
+        var results = [duo_result](repeating: duo_result(), count: count)
+        let found = results.withUnsafeMutableBufferPointer { buffer in
+            duo_pinyin_readings(&lexicon.lexicon, &params, letters, buffer.baseAddress, Int32(count), Int32(readingsPerEnd))
+        }
+        return (0..<Int(found)).map { index in
+            PinyinReading(
+                text: TypingLexicon.text(of: &results[index]),
+                consumedLetters: Int(results[index].consumed), score: results[index].score)
+        }
+    }
 }

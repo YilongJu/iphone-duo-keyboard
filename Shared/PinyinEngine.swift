@@ -303,7 +303,22 @@ final class PinyinEngine {
         return best[syllables.count]?.text
     }
 
+    /// The readings of all the letters that the Chinese language model chooses among
+    /// (`ChineseLanguageModel`), or an empty list when the model has nothing to choose: without
+    /// the typing engine, for letters with an apostrophe, and for fewer than two readings.
+    func readingsForTheModel(of letters: String) -> [PinyinReading] {
+        guard let decoder, !letters.contains("'") else { return [] }
+        let readings = decoder.readings(
+            for: letters, count: ChineseLanguageModel.readingCount, readingsPerEnd: ChineseLanguageModel.readingsPerEnd)
+        return readings.count >= 2 ? readings : []
+    }
+
     /// Candidates for the typed letters.
+    ///
+    /// `modelLead` is a reading of all the letters that the Chinese language model chose, with
+    /// the text of the engine's first reading that it chose against. When the typing engine's
+    /// first reading has that text and covers all the letters, the model's reading comes right
+    /// before it. The engine's reading stays as the next candidate.
     ///
     /// Without the typing engine the order is: the most likely sentence for all syllables, the
     /// words for all syllables, words for fewer leading syllables down to single characters, and
@@ -327,7 +342,9 @@ final class PinyinEngine {
     /// - Sentences that end with a word that completes the last syllables, as the sentence for
     ///   "wo" with the word for "ming tian" after it for "womingt". These sentences follow the
     ///   first candidate, or the first two candidates when the other letters read as a slip.
-    func candidates(for letters: String, limit: Int = 60) -> [PinyinCandidate] {
+    func candidates(
+        for letters: String, limit: Int = 60, modelLead: (engineFirst: String, text: String)? = nil
+    ) -> [PinyinCandidate] {
         let (units, remainder) = split(letters)
         var result: [PinyinCandidate] = []
         var seen: Set<String> = []
@@ -358,6 +375,14 @@ final class PinyinEngine {
                 if result.count >= limit { break }
                 add(single.word, consumed: remainder.count, spelling: single.syllable)
             }
+        }
+        /// The readings with the model's reading in front, when the first reading is the one that
+        /// the model chose against and covers all the letters.
+        func withModelLead(_ readings: [PinyinReading]) -> [PinyinReading] {
+            guard let modelLead, let first = readings.first, first.consumedLetters == letters.count,
+                first.text == modelLead.engineFirst
+            else { return readings }
+            return [PinyinReading(text: modelLead.text, consumedLetters: letters.count, score: first.score)] + readings
         }
         let parsed = units.map { $0.syllable }
         let allCharacters = units.reduce(0) { $0 + $1.characters }
@@ -439,7 +464,7 @@ final class PinyinEngine {
             addWordsForPartOfASyllable()
             // Letters that are neither first letters nor part of a syllable hold a slip at
             // their start, and the typing engine reads them.
-            addReadings(decoder.candidates(for: letters, limit: limit))
+            addReadings(withModelLead(decoder.candidates(for: letters, limit: limit)))
             return result
         }
         let engineLimit = max(limit - Self.placesForDictionaryWords, 1)
@@ -457,6 +482,12 @@ final class PinyinEngine {
                     leadingReadings = 2
                 }
             }
+        }
+        let led = withModelLead(readings)
+        if led.count > readings.count {
+            // The engine's first reading stays ahead of the sentences that end with a completed word.
+            readings = led
+            leadingReadings += 1
         }
         addReadings(Array(readings.prefix(leadingReadings)))
         addSentencesThatEndWithACompletedWord()

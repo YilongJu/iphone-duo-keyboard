@@ -4,6 +4,7 @@
  Usage:
      duo_cli english LEXICON [supplement=FILE] [name=value ...] < input.tsv > output.tsv
      duo_cli pinyin  LEXICON [name=value ...] < input.tsv > output.tsv
+     duo_cli pinyin-nbest LEXICON nbest=COUNT keep=COUNT [name=value ...] < input.tsv > output.tsv
      duo_cli predict LEXICON [supplement=FILE] [words=COUNT] [name=value ...] < input.tsv > output.tsv
      duo_cli predict-model LEXICON table=FILE next=FILE [supplement=FILE] [words=COUNT] [weight=W]
              [name=value ...] < input.tsv > output.tsv
@@ -15,6 +16,14 @@
  In the mode pinyin, candidates=COUNT prints the first COUNT candidates of duo_convert_pinyin,
  from 1 to 64, each as text/count of typed letters it covers, with one space between them.
  score=1 prints a third field after the engine's text: the log probability of that reading.
+
+ Pinyin-nbest input lines:  id <TAB> typed letters
+ Pinyin-nbest output lines: id <TAB> text 1 <TAB> score 1 <TAB> text 2 <TAB> score 2 ..., the
+                       readings of all the letters from duo_pinyin_readings, best first. A score
+                       is the log probability of its reading, on the scale of score=1 in the mode
+                       pinyin. nbest=COUNT sets the most readings, from 1 to 64, and keep=COUNT the
+                       keep_per_end of duo_pinyin_readings, from 1 to DUO_MAX_KEEP_PER_END. Both
+                       are needed. A line with no reading holds the id alone.
 
  Predict input lines:  id <TAB> previous word (may be empty) <TAB> typed letters (may be empty)
  Predict output lines: id <TAB> the predicted words of duo_predict_english, most probable first,
@@ -77,14 +86,17 @@ static int split_tabs(char *line, char **fields, int capacity) {
 int main(int argc, char **argv) {
     int with_model = argc >= 2 && strcmp(argv[1], "predict-model") == 0;
     int predict = with_model || (argc >= 2 && strcmp(argv[1], "predict") == 0);
-    if (argc < 3 || (!predict && strcmp(argv[1], "english") != 0 && strcmp(argv[1], "pinyin") != 0)) {
-        fprintf(stderr, "usage: duo_cli english|pinyin|predict|predict-model LEXICON [name=value ...]\n");
+    int nbest = argc >= 2 && strcmp(argv[1], "pinyin-nbest") == 0;
+    if (argc < 3 || (!predict && !nbest && strcmp(argv[1], "english") != 0 && strcmp(argv[1], "pinyin") != 0)) {
+        fprintf(stderr, "usage: duo_cli english|pinyin|pinyin-nbest|predict|predict-model LEXICON [name=value ...]\n");
         return 2;
     }
     int english = predict || strcmp(argv[1], "english") == 0;
     int word_count = 20;
     int candidate_count = 0;
     int with_score = 0;
+    int reading_count = 0;
+    int keep_per_end = 0;
     duo_word_table table;
     void *table_data = NULL;
     int has_table = 0;
@@ -138,7 +150,23 @@ int main(int argc, char **argv) {
             engine_weight = (float)atof(equals + 1);
             continue;
         }
-        if (!english && strcmp(argv[index], "candidates") == 0) {
+        if (nbest && strcmp(argv[index], "nbest") == 0) {
+            reading_count = atoi(equals + 1);
+            if (reading_count < 1 || reading_count > 64) {
+                fprintf(stderr, "duo_cli: nbest takes a count from 1 to 64, got %s\n", equals + 1);
+                return 2;
+            }
+            continue;
+        }
+        if (nbest && strcmp(argv[index], "keep") == 0) {
+            keep_per_end = atoi(equals + 1);
+            if (keep_per_end < 1 || keep_per_end > DUO_MAX_KEEP_PER_END) {
+                fprintf(stderr, "duo_cli: keep takes a count from 1 to %d, got %s\n", DUO_MAX_KEEP_PER_END, equals + 1);
+                return 2;
+            }
+            continue;
+        }
+        if (!english && !nbest && strcmp(argv[index], "candidates") == 0) {
             candidate_count = atoi(equals + 1);
             if (candidate_count < 1 || candidate_count > 64) {
                 fprintf(stderr, "duo_cli: candidates takes a count from 1 to 64, got %s\n", equals + 1);
@@ -146,7 +174,7 @@ int main(int argc, char **argv) {
             }
             continue;
         }
-        if (!english && strcmp(argv[index], "score") == 0) {
+        if (!english && !nbest && strcmp(argv[index], "score") == 0) {
             with_score = atoi(equals + 1) != 0;
             continue;
         }
@@ -162,6 +190,11 @@ int main(int argc, char **argv) {
             fprintf(stderr, "duo_cli: unknown parameter %s\n", argv[index]);
             return 2;
         }
+    }
+
+    if (nbest && (reading_count == 0 || keep_per_end == 0)) {
+        fprintf(stderr, "duo_cli: pinyin-nbest needs nbest=COUNT and keep=COUNT\n");
+        return 2;
     }
 
     float *next = NULL;
@@ -218,6 +251,18 @@ int main(int argc, char **argv) {
             printf("%s\t", fields[0]);
             for (int word = 0; word < found; word++) {
                 printf(word == 0 ? "%s" : " %s", words[word].text);
+            }
+            printf("\n");
+        } else if (nbest) {
+            if (count != 2) {
+                fprintf(stderr, "duo_cli: expected 2 fields: %s\n", line);
+                return 1;
+            }
+            static duo_result readings[64];
+            int found = duo_pinyin_readings(&lexicon, &params, fields[1], readings, reading_count, keep_per_end);
+            printf("%s", fields[0]);
+            for (int index = 0; index < found; index++) {
+                printf("\t%s\t%.4f", readings[index].text, (double)readings[index].score);
             }
             printf("\n");
         } else if (english) {

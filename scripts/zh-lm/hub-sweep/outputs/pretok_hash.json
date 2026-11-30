@@ -1,0 +1,232 @@
+{
+ "HuggingFaceTB/SmolLM2-135M": {
+  "chkhsh": "855059429035d75a914d1eda9f10a876752e281a054a7a3d421ef0533e5b6249",
+  "b4846_pre": "smollm",
+  "class": "GPT2Tokenizer"
+ },
+ "HuggingFaceTB/SmolLM2-360M": {
+  "chkhsh": "855059429035d75a914d1eda9f10a876752e281a054a7a3d421ef0533e5b6249",
+  "b4846_pre": "smollm",
+  "class": "GPT2Tokenizer"
+ },
+ "IDEA-CCNL/Wenzhong-GPT2-110M": {
+  "chkhsh": "3ce83efda5659b07b1ad37ca97ca5797ea4285d9b9ab0dc679e4a720c9da7454",
+  "b4846_pre": "gpt-2",
+  "class": "GPT2Tokenizer"
+ },
+ "Karasumikura/Ying-K1.5-Lite-200M-base": {
+  "chkhsh": "b6200298192ddee5fd17a673723c5fe92aa3502297761f70c4f063260f4cb9e0",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "KrynexLabs/KrynexAI-1.5-250M-Instruct-Mobile": {
+  "chkhsh": "855059429035d75a914d1eda9f10a876752e281a054a7a3d421ef0533e5b6249",
+  "b4846_pre": "smollm",
+  "class": "GPT2Tokenizer"
+ },
+ "Langboat/bloom-389m-zh": {
+  "chkhsh": "4e46eadb066fc64ea106ed99bc50097fe8d24e0f462970e5bca694ac8d46e0b6",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "Langboat/bloom-800m-zh": {
+  "chkhsh": "60871827fe9a90a282690ecbc80fb3a25ec0a540f31098297ba2ea77bc389299",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "LiquidAI/LFM2.5-230M-Base": {
+  "chkhsh": "169bf0296a13c4d9b7672313f749eb36501d931022de052aad6e36f2bf34dd51",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "LiquidAI/LFM2.5-350M-Base": {
+  "chkhsh": "169bf0296a13c4d9b7672313f749eb36501d931022de052aad6e36f2bf34dd51",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "Mxode/NanoLM-25M-Instruct-v1.1": {
+  "chkhsh": "a8351a495eb198cc0ae867560c355f82183c2720fdf3cd06a22206c61da5bedb",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "Mxode/NanoLM-365M-Base": {
+  "chkhsh": "71b00c7196993d85d8fdc04e15ba415fef044474ad19c7acb32589ccf9fb5ee3",
+  "b4846_pre": null,
+  "class": "Qwen2Tokenizer"
+ },
+ "Mxode/NanoLM-70M-Instruct-v1": {
+  "chkhsh": "855059429035d75a914d1eda9f10a876752e281a054a7a3d421ef0533e5b6249",
+  "b4846_pre": "smollm",
+  "class": "GPT2Tokenizer"
+ },
+ "Mxode/SmolLM-Chinese-180M": {
+  "chkhsh": "ab745fb3c9cdaaba5dc6241b2671d4deeb479e8f8f5b1e15a8343780a7ce88ab",
+  "b4846_pre": null,
+  "class": "LlamaTokenizer"
+ },
+ "Qwen/Qwen1.5-0.5B": {
+  "chkhsh": "e636dc30a262dcc0d8c323492e32ae2b70728f4df7dfe9737d9f920a282b8aea",
+  "b4846_pre": "qwen2",
+  "class": "Qwen2Tokenizer"
+ },
+ "Qwen/Qwen2-0.5B": {
+  "chkhsh": "e636dc30a262dcc0d8c323492e32ae2b70728f4df7dfe9737d9f920a282b8aea",
+  "b4846_pre": "qwen2",
+  "class": "Qwen2Tokenizer"
+ },
+ "Qwen/Qwen2.5-0.5B": {
+  "chkhsh": "e636dc30a262dcc0d8c323492e32ae2b70728f4df7dfe9737d9f920a282b8aea",
+  "b4846_pre": "qwen2",
+  "class": "Qwen2Tokenizer"
+ },
+ "Qwen/Qwen3-0.6B-Base": {
+  "chkhsh": "e636dc30a262dcc0d8c323492e32ae2b70728f4df7dfe9737d9f920a282b8aea",
+  "b4846_pre": "qwen2",
+  "class": "Qwen2Tokenizer"
+ },
+ "Qwen/Qwen3.5-0.8B-Base": {
+  "chkhsh": "d30d75d9059f1aa2c19359de71047b3ae408c70875e8a3ccf8c5fba56c9d8af4",
+  "b4846_pre": null,
+  "class": "Qwen3_5Tokenizer"
+ },
+ "TinyLlama/TinyLlama_v1.1_chinese": {
+  "chkhsh": "d6c1c5b644258536a88091e48e0ada1c199f3482001ad665a8b53044529f5b83",
+  "b4846_pre": null,
+  "class": "LlamaTokenizer"
+ },
+ "WZH-Team/Wbot-1-re-small": {
+  "chkhsh": "992e44fbd0f5cd8847954ee83cac25951c0e919a82df9b3ca3f587f93350136a",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "baidu/ERNIE-4.5-0.3B-Base-PT": {
+  "chkhsh": "f39ada2cdeab94322cd803aba2b877a35c91a8a6b2d4ccd59db51d7ae532b9ff",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "charent/Phi2-Chinese-0.2B": {
+  "chkhsh": "018923de0598bd023087583ef70ebd48b39e2a6dcf234607cb2688c283632ff5",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "codelion/SmolLM2-70M": {
+  "chkhsh": "855059429035d75a914d1eda9f10a876752e281a054a7a3d421ef0533e5b6249",
+  "b4846_pre": "smollm",
+  "class": "GPT2Tokenizer"
+ },
+ "fzmnm/TinyStoriesAdv_215M": {
+  "chkhsh": "8a74d56ff6ec00fa1325c13c00df88f4ef084dab919ce41712d46a62abe68b61",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "google/gemma-3-270m": {
+  "chkhsh": "789696f5946cc0fc59371f39f6097cafed196b3acded6140432f26bbb1ae1669",
+  "b4846_pre": null,
+  "class": "GemmaTokenizer"
+ },
+ "hfl/chinese-llama-2-1.3b": {
+  "chkhsh": "1d916e24e7a03263329becd68e4fd69e8fcdaa9d66777e1f4d9f097bc7c98cd0",
+  "b4846_pre": null,
+  "class": "LlamaTokenizer"
+ },
+ "jiaheng0815/feng-30m": {
+  "chkhsh": "c7e95ea458071d849a1612539210ad5ea438265a33542dc591de37fe1f0cf552",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "jingyaogong/MiniMind2": {
+  "chkhsh": "992e44fbd0f5cd8847954ee83cac25951c0e919a82df9b3ca3f587f93350136a",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "jingyaogong/MiniMind2-Small": {
+  "chkhsh": "992e44fbd0f5cd8847954ee83cac25951c0e919a82df9b3ca3f587f93350136a",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "jingyaogong/minimind-3": {
+  "chkhsh": "a39372c92460bbbac950b7bc25ddc61768b9aa10ae4bd07d3336ef66f6b9fd41",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "jingyaogong/minimind-3-moe": {
+  "chkhsh": "a39372c92460bbbac950b7bc25ddc61768b9aa10ae4bd07d3336ef66f6b9fd41",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "lijinyan89/olmo3-190m-zh-full": {
+  "chkhsh": "b053e1f88db8036cdc3a1bee4049ba6dd521c310e92033099432e27d191f5035",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "lunosia/Luno-100M": {
+  "chkhsh": "f375f2e12faac898d0116ac5e36b1c6d871d114936e886bee242b1336aeedf58",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "lynxpurr/ZhenLM-140M-SFT-v2e": {
+  "chkhsh": "1a9e17e1706fc5bfea0325a521b1e53e3687a16cc5e28272f67fdd537ec54844",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "niwz/Mini-Chinese-Phi3": {
+  "chkhsh": "2c254083b94d447bb2b8ecdda2cc956f4fdb55f43008dbb89a3b35385e49192b",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "openbmb/MiniCPM4-0.5B": {
+  "chkhsh": "28b6ab5981cba185ce0c1ba03df1c9af25c54a1cfc9275820e5c501bd3a26f74",
+  "b4846_pre": null,
+  "class": "LlamaTokenizer"
+ },
+ "openbmb/MiniCPM5-1B-Base": {
+  "chkhsh": "36f3066e97b7f3994b379aaacde306c1444c6ae84e81a5ae3cd2b7ed3b8c42d4",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "p208p2002/llama-chinese-81M": {
+  "chkhsh": "db14b9c2caff4e157ff1dce2edc2cb735835e61f4f472f8111a2c63d9e55fd85",
+  "b4846_pre": null,
+  "class": "LlamaTokenizer"
+ },
+ "richarddzh/tiny-qwen3-30m-zh": {
+  "chkhsh": "9807dbc097dab22d3d4b21a8a34f0fbecd8522707a9fc684196c74c324aa5589",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "rookshanks/qwen3-0.6b-0.5": {
+  "chkhsh": "e636dc30a262dcc0d8c323492e32ae2b70728f4df7dfe9737d9f920a282b8aea",
+  "b4846_pre": "qwen2",
+  "class": "Qwen2Tokenizer"
+ },
+ "taobao-mnn/MNN-Pocket-0.3B-Base": {
+  "chkhsh": "f6c344bffb72447b13210f71a462971e1dd38c67b54346ebda1fd52d2844e91d",
+  "b4846_pre": null,
+  "class": "Qwen2Tokenizer"
+ },
+ "tencent/Hunyuan-0.5B-Pretrain": {
+  "chkhsh": "bba3b3366b646dbdded5dbc42d59598b849371afc42f7beafa914afaa5b70aa6",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "tony65535/llavon-ime-llama-250m": {
+  "chkhsh": "b74791bf51914f76112160a3ecbc8524bbde0182499eee4dcda4483be16c52ad",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "wubingheng/Doge-20M-Chinese": {
+  "chkhsh": "3ac3f6998319d3c78a50559163123e7ae22e015c89a7108cf0fe20407ae72802",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "xTimeCrystal/MiniModel-200M-Base": {
+  "chkhsh": "dd7b75f8f178a719d2170a6a915d07b698336cca2e2a6203bec8b10279a4dfa5",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ },
+ "yumiao-dev/Yumiao-0.1B-Base": {
+  "chkhsh": "a29d7eb438a46c851bba40864357f0e034510b92bf46666e145b027f0760b128",
+  "b4846_pre": null,
+  "class": "TokenizersBackend"
+ }
+}

@@ -1,0 +1,545 @@
+== model_type counts (small, 5M-700M) ==
+   928 qwen2
+   690 llama
+   688 gemma3_text
+   624 qwen3
+   323 lfm2
+   319 gpt2
+   235 bert
+   219 whisper
+   186 mobilellm
+   153 None
+    67 gpt_neox
+    47 t5
+    38 mt5
+    31 ernie4_5
+    31 distilbert
+    30 ernie
+    28 roberta
+    26 modernbert
+    25 rwkv7
+    24 qwen3_moe
+    23 minimind
+    22 deberta-v2
+    21 fhn_concept_gau
+    21 marian
+    21 rwkv
+    19 llama4_text
+    18 bloom
+    18 smollm3
+    18 xlm-roberta
+    12 lfm2_vl
+    11 qwen3_5
+    11 pinyin_code
+    10 hunyuan_v1_dense
+    10 bart
+    10 olmo3
+    10 fimmy
+     9 mistral
+     8 wav2vec2
+     8 minicpm
+     8 lfm2-vl
+     8 arktts
+     7 ultravox
+     7 LlamaPixar
+     6 qwen3_5_mtp
+     6 qwen4_exp
+     5 minicpmv
+     5 ernie_m
+     5 albert
+     5 vision-encoder-decoder
+     5 mamba2_s2s
+     5 embformer
+     5 buddygpt
+     4 qwen3_5_moe
+     4 mm200
+     4 granite
+     4 retnet_hf
+     4 electra
+     4 granitemoehybrid
+     4 qwen3_attnres
+     4 claim_verification
+
+== no base_model tag, downloads >= 20, by downloads ==
+  2161006    24.0M bert               2023-09-12 BAAI/bge-small-zh-v1.5
+  1297071   494.0M qwen2              2024-09-15 Qwen/Qwen2.5-0.5B
+  1252518   134.5M llama              2024-10-31 HuggingFaceTB/SmolLM2-135M
+   961963   220.7M None               2024-07-12 ZhengPeng7/BiRefNet
+   836853   559.2M bloom              2022-10-08 bigscience/bloomz-560m
+   628547   102.3M bert               2022-03-02 shibing624/text2vec-base-chinese
+   456090   596.0M qwen3              2025-04-28 Qwen/Qwen3-0.6B-Base
+   415297   559.2M bloom              2022-05-19 bigscience/bloom-560m
+   279544   102.9M bert               2022-03-02 google-bert/bert-base-chinese
+   278010   323.8M qwen3              2026-09-06 openbmb/MiniCPM5-2B-DSpark
+   213626   355.4M roberta            2024-02-15 zhx123/ftrobertallm
+   197929   539.0M hunyuan_v1_dense   2026-03-13 opendatalab/MinerU-HTML-v1.1-hunyuan0.5B-compact
+   154303   361.8M llama              2024-10-31 HuggingFaceTB/SmolLM2-360M
+   147260   494.0M qwen2              2024-05-31 Qwen/Qwen2-0.5B
+   107077   389.2M qwen3              2026-10-08 openbmb/MiniCPM-V-4.7-35B-A3B-DSpark
+    94310   268.1M gemma3_text        2025-08-05 google/gemma-3-270m
+    85654   213.5M qwen3              2026-10-08 openbmb/MiniCPM-V-4.7-1B-DSpark
+    67076   102.3M bert               2022-03-02 shibing624/macbert4csc-base-chinese
+    63061   229.7M lfm2               2026-06-16 LiquidAI/LFM2.5-230M-Base
+    57989    32.4M qwen3_5_moe        2026-10-21 optimum-intel-internal-testing/tiny-random-qwen3.5-moe-mtp-legacy
+    56571   220.7M None               2024-05-13 ZhengPeng7/BiRefNet-portrait
+    46211   220.7M None               2025-02-01 ZhengPeng7/BiRefNet_HR
+    45255   619.6M qwen2              2024-01-31 Qwen/Qwen1.5-0.5B-Chat
+    42705   220.7M None               2025-02-12 ZhengPeng7/BiRefNet_HR-matting
+    41227   619.6M qwen2              2024-01-22 Qwen/Qwen1.5-0.5B
+    41041    16.1M qwen3_5_moe        2026-03-22 optimum-intel-internal-testing/tiny-random-qwen3.5-moe
+    40004   101.7M bert               2023-01-31 p208p2002/zh-wiki-punctuation-restore
+    37707   220.7M None               2024-10-06 ZhengPeng7/BiRefNet-matting
+    37232    16.1M qwen3_5            2026-03-17 optimum-intel-internal-testing/tiny-random-qwen3.5
+    36883    78.9M minicpmv           2025-10-21 optimum-intel-internal-testing/tiny-random-minicpmv-2_6
+    32315    44.4M None               2024-08-02 ZhengPeng7/BiRefNet_lite
+    31464   324.0M arkasr             2026-07-10 Edge0/Audio8-ASR-0.1B
+    26628   117.9M ernie              2023-06-19 shibing624/text2vec-base-chinese-paraphrase
+    20972   220.7M None               2025-03-31 ZhengPeng7/BiRefNet_dynamic
+    19119   102.3M bert               2024-02-06 yiyanghkust/finbert-tone-chinese
+    18478   450.8M lfm2_vl            2025-08-12 LiquidAI/LFM2-VL-450M
+    18426   354.5M lfm2               2025-07-10 LiquidAI/LFM2-350M
+    17177   325.5M bert               2023-08-02 BAAI/bge-large-zh
+    15329     8.2M qwen3_5            2026-10-27 optimum-intel-internal-testing/tiny-random-qwen3.5-seq-cls
+    14397   160.8M bert               2024-01-10 jinaai/jina-embeddings-v2-base-zh
+    11602    16.1M qwen3_5            2026-09-08 optimum-intel-internal-testing/tiny-random-qwen3.5-compressed-tensors
+    11332   433.9M None               2025-06-05 openbmb/MiniCPM4-0.5B
+    11007    84.3M minicpmo           2025-10-21 optimum-intel-internal-testing/tiny-random-MiniCPM-o-2_6
+    10512   220.7M None               2024-08-01 ZhengPeng7/BiRefNet-DIS5K
+     9466   360.7M ernie4_5           2025-06-28 baidu/ERNIE-4.5-0.3B-PT
+     7498   361.8M llama              2024-07-14 HuggingFaceTB/SmolLM-360M
+     6373   110.7M t5                 2024-01-07 utrobinmv/t5_translate_en_ru_zh_small_1024
+     6331   464.0M qwen2              2024-02-28 mlx-community/Qwen1.5-0.5B-Chat-4bit
+     6100   354.5M lfm2               2026-03-31 LiquidAI/LFM2.5-350M-Base
+     6096    33.7M pinyin_code        2026-06-10 timorobrecht/full_chinese_gpu3.1
+     5998    58.3M llama              2024-11-15 axolotl-ai-co/SmolLM2-135M-bnb-nf4-bf16
+     5975    97.7M gpt2               2026-06-12 jingedawang/babylm-zh-run10a
+     5760    33.8M radical-modernbert 2026-06-01 exusiaiw/chinese-babylm-2026-v3
+     4663   433.9M minicpm            2025-01-17 openbmb/MiniCPM-Embedding-Light
+     4540   325.5M bert               2023-11-07 thenlper/gte-large-zh
+     4440    80.0M minicpm            2025-10-21 optimum-intel-internal-testing/tiny-random-minicpm
+     4223    19.8M minicpm3           2025-10-21 optimum-intel-internal-testing/tiny-random-minicpm3
+     3937     8.2M smollm3            2025-09-09 optimum-internal-testing/tiny-random-SmolLM3ForCausalLM
+     3655   300.2M mt5                2022-10-27 bigscience/mt0-small
+     3494   320.7M wav2vec2           2022-07-18 wbbbbb/wav2vec2-large-chinese-zh-cn
+     3374   450.8M lfm2-vl            2025-08-16 mlx-community/LFM2-VL-450M-4bit
+     3126    33.7M pinyin_code        2026-06-09 CPSPX/babylm-zho-pinyin-code-33M
+     3114   494.0M qwen2              2024-06-14 RedHatAI/Qwen2-0.5B-Instruct-FP8
+     3105    97.7M pinyin_code        2026-06-09 CPSPX/babylm-zho-pinyin-code-97M
+     2975   123.5M hanzi              2026-06-10 EjZhou/chinese-babylm-2026-hanzi-a3large
+     2973    33.7M pinyin_code        2026-06-11 timorobrecht/full_chinese_gpu3.2-dpo
+     2881    71.8M cog_alllayer_uncertainty_gate 2026-06-11 LikC1606/chinese-babylm-cog-a197-strict-best
+     2877   596.1M qwen3              2025-06-30 RedHatAI/Qwen3-0.6B-FP8-BLOCK
+     2861   360.7M ernie4_5           2025-06-28 baidu/ERNIE-4.5-0.3B-Base-PT
+     2857   658.6M dualturn_qwen_mimi 2026-04-06 anyreach-ai/dualturn-qwen2.5-mimi-0.5B
+     2844    42.5M bert               2026-06-12 Yesodbox/chinese-babylm-bpe-11
+     2825   102.3M bert               2026-06-12 gyaudhw/chinese-babylm-v42-768-v28-1-tone-hanzi-seq64-polish-full30
+     2807   289.1M qwen3_5            2026-03-02 mlx-community/Qwen3.5-0.8B-nvfp4
+     2648    96.6M None               2022-03-02 WangZeJun/simbert-base-chinese
+     2493   138.0M llama              2024-10-31 unsloth/SmolLM2-135M-Instruct-bnb-4bit
+     2452   140.2M bart               2022-03-02 OpenMOSS-Team/bart-base-chinese
+     2391    94.4M hubert             2024-08-30 ZhenYe234/hubert_base_general_audio
+     2365   353.3M lfm2               2025-10-28 LiquidAI/LFM2-ColBERT-350M
+     2241   494.0M qwen2              2025-02-18 ToxicityPrompts/PolyGuard-Qwen-Smol
+     2211   494.0M qwen2              2025-07-05 meowstronot/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-patterned_ferocious_ox
+     2210   494.0M qwen2              2025-07-03 p2g8gensyn/Qwen2.5-0.5B-Gensyn-Swarm-diving_giant_alpaca
+     2189    44.4M None               2025-04-22 ZhengPeng7/BiRefNet_lite-matting
+     2172   494.0M qwen2              2025-10-22 Okwgreg/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-coiled_rapid_chinchilla
+     2169   494.0M qwen2              2025-12-21 efillner/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-hibernating_sharp_penguin
+     2152   596.0M qwen3              2025-07-04 ganask/Qwen3-0.6B-Gensyn-Swarm-wary_beaked_leopard
+     2085   494.0M qwen2              2025-11-15 darlong/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-sedate_scavenging_hummingbird
+     2055   494.0M qwen2              2025-11-13 xbounty/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-feline_feline_eagle
+     2033   571.4M minicpm            2025-06-05 openbmb/MiniCPM4-8B-Eagle-FRSpec-QAT-cpmcu
+     2023   542.7M glm4_moe           2025-09-22 PrimeIntellect/GLM-0.5B
+     2010   571.4M minicpm            2025-06-05 openbmb/MiniCPM4-8B-Eagle-FRSpec
+     1992   359.4M llama4_text        2025-09-10 facebook/MobileLLM-R1-360M-base
+     1967   102.3M bert               2023-08-05 BAAI/bge-base-zh
+     1930   494.0M qwen2              2025-11-13 jrkenny/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-tawny_wise_wombat
+     1865   494.0M qwen2              2024-07-03 e-palmisano/Qwen2-0.5B-ITA-Instruct
+     1836   596.0M qwen3              2025-06-26 haedahae/Qwen3-0.6B-Gensyn-Swarm-huge_domestic_cow
+     1814   494.0M qwen2              2025-11-24 jordialters/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-striped_tangled_jellyfish
+     1810   494.0M qwen2              2025-09-05 wacicu/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-flightless_bristly_falcon
+     1785    63.9M qwen3              2026-03-24 jingyaogong/minimind-3
+     1745   220.7M None               2025-07-11 ZhengPeng7/BiRefNet_dynamic-matting
+     1734   134.5M llama              2025-11-27 EleutherAI/test-SmolLM2-135M-Instruct
+     1726    73.0M bert               2026-06-11 NanceTide/chinese-babylm-bert-mlm-first
+     1721    14.7M deberta-v2         2026-06-11 LuRr/babylm-chinese-deberta-v2-14m-CL
+     1637   494.0M qwen2              2025-07-27 Biglionaire/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-screeching_untamed_porcupine
+     1633   494.0M qwen2              2025-11-23 hanmock/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-amphibious_savage_mantis
+     1604   102.5M deberta-v2         2026-06-11 zymonody/chinese-babylm-v4
+     1597   102.5M deberta-v2         2026-06-11 zymonody/chinese-babylm-v3
+     1470   244.1M qwen3              2026-01-07 pnnbao-ump/VieNeu-TTS-0.3B
+     1465   361.6M qwen3              2026-09-26 taobao-mnn/MNN-Pocket-0.3B-Base
+     1447   494.0M qwen2              2025-08-03 Avtertu/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-silent_skittish_ape
+     1444    16.1M None               2026-08-28 torch-pointcloud/lion-mamba.nuscenes.zhe-liu
+     1434    86.3M ernierna           2026-05-31 multimolecule/ernierna
+     1433    24.4M bert               2026-06-11 LikC1606/chinesebabylm-a7-overall-strict-20260611
+     1432    13.2M bert               2026-06-11 Flapflops/pinyinboost-bert-10M-6L384H-stage6h-vocab100M-format
+     1431    12.8M bert               2026-06-11 Flapflops/pinyinboost-bert-10M-6L384H-stage6e-vocabadapt
+     1431   630.5M qwen2              2024-11-27 RedHatAI/Qwen2.5-0.5B-Instruct-FP8-dynamic
+     1420   312.6M qwen3_5            2026-03-02 mlx-community/Qwen3.5-0.8B-mxfp8
+     1415   102.3M bert               2023-11-08 thenlper/gte-base-zh
+     1390    15.3M None               2026-08-28 torch-pointcloud/point-m2ae-base.pretrain.renrui-zhang
+     1380   494.0M qwen2              2025-07-25 uniswap/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-foraging_grassy_cassowary
+     1376   494.0M qwen2              2026-10-28 CleytonNobre/Qwen2.5-0.5B-Instruct-Join
+     1368   210.2M mm200              2026-11-09 Karasumikura/Ying-K1.5-Lite-200M
+     1363   494.0M qwen2              2025-10-12 tancon/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-stealthy_swift_antelope
+     1350   353.4M lfm2               2026-08-29 nassimjp/LFM2.5-350M-Pashto-Expansion
+     1345   494.0M qwen2              2025-11-27 KipWill7/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-tropical_rugged_impala
+     1342   137.1M gpt2               2022-05-23 IDEA-CCNL/Wenzhong-GPT2-110M
+     1328    77.3M qwen2              2024-06-06 Qwen/Qwen2-0.5B-Instruct-MLX
+     1319   102.7M bert               2022-07-09 IDEA-CCNL/Taiyi-CLIP-Roberta-102M-Chinese
+     1319    16.9M minicpm5_moe       2026-11-19 optimum-intel-internal-testing/tiny-random-minicpm5-moe
+     1297   596.0M qwen3loop          2026-08-22 Lordnyx/qwen3loop-0.6b-sft-deep-supervision-v1
+     1279   494.0M qwen2              2025-10-05 broek/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-placid_reptilian_armadillo
+     1274   494.0M qwen2              2025-10-04 kalantar/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-leaping_thick_hippo
+     1272   596.0M qwen3              2025-09-04 billionaire1/Qwen3-0.6B-Gensyn-Swarm-quick_gregarious_fox
+     1261   494.0M qwen2              2025-07-13 hakan35/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-bold_gregarious_squirrel
+     1260    82.2M gpt2               2022-10-13 shibing624/gpt2-dialogbot-base-chinese
+     1252   494.0M qwen2              2025-08-23 Stodva/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-silent_pawing_manatee
+     1229   596.0M qwen3              2025-07-02 alsandeer33/Qwen3-0.6B-Gensyn-Swarm-flightless_arctic_kangaroo
+     1228   247.7M llama              2026-05-17 tony65535/llavon-ime-llama-250m
+     1222   596.0M qwen3              2025-07-06 cozymon/Qwen3-0.6B-Gensyn-Swarm-dense_lanky_caribou
+     1215   494.0M qwen2              2025-11-12 gladiy/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-extinct_tame_scorpion
+     1209   494.0M qwen2              2025-09-28 fashionita/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-howling_extinct_python
+     1205   101.7M bert               2022-05-07 shibing624/bert4ner-base-chinese
+     1189   464.2M qwen2              2024-02-04 Qwen/Qwen1.5-0.5B-Chat-GPTQ-Int4
+     1184    78.9M minicpmv           2024-10-09 katuni4ka/tiny-random-minicpmv-2_6
+     1181   494.0M qwen2              2025-10-13 Hoikee/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-tawny_meek_cheetah
+     1177    30.3M bert               2023-11-08 thenlper/gte-small-zh
+     1112   210.2M mm200              2026-11-03 Karasumikura/Ying-K1.5-Lite-200M-base
+     1090   582.4M mt5                2022-10-27 bigscience/mt0-base
+     1081   599.5M qwen3              2026-01-23 inference-optimization/Qwen3-0.6B-W4A16-G128
+     1070   184.1M qwen2              2025-05-13 Intel/Qwen2-0.5B-Instruct-int4-sym-AutoRound
+     1068   494.0M qwen2              2025-11-25 Hodiee/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-winged_loud_bee
+     1062   595.8M qwen3              2025-11-08 akahana/qwen3-0.6b-text-embedding
+     1059   169.8M arktts             2026-08-19 Edge0/Audio8-TTS-Preview-0.1b
+     1059   505.3M qwen2              2024-06-06 unsloth/Qwen2-0.5B-Instruct-bnb-4bit
+     1053   494.0M qwen2              2025-07-15 elpad/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-pawing_pensive_mammoth
+     1026   494.0M qwen2              2025-08-11 Amanda2345/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-giant_shiny_sandpiper
+     1022   407.4M bart               2022-03-02 OpenMOSS-Team/bart-large-chinese
+     1005   494.0M qwen2              2025-11-14 eskiviski/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-bellowing_leggy_scorpion
+      993    45.7M fhn_concept_gau    2026-11-13 aixk/BAAR10-45M
+      977   325.5M bert               2023-03-07 GanymedeNil/text2vec-large-chinese
+      977   596.0M qwen3              2025-06-25 RyzenXT/Qwen3-0.6B-Gensyn-Swarm-grassy_patterned_bison
+      976   494.0M qwen2              2026-10-31 ArchiveStudio/Qwen2-0.5B
+      968    80.0M minicpm            2024-03-01 katuni4ka/tiny-random-minicpm
+      967   220.7M None               2025-02-05 ZhengPeng7/BiRefNet_512x512
+      955   114.0M sapiens2           2026-04-23 facebook/sapiens2-pretrain-0.1b
+      953   494.0M qwen2              2025-08-08 Osman12Hector/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-armored_barky_platypus
+      952   209.2M marian             2022-08-12 Helsinki-NLP/opus-mt-tc-big-zh-ja
+      946    85.1M gpt2               2022-10-12 binxu/Ziyue-GPT2
+      940   494.0M qwen2              2025-10-25 PujaSe/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-raging_grazing_chameleon
+      928   186.9M miniseek_v         2026-10-31 wyf-yfw/MiniSeek-V1-base
+      924   494.0M qwen2              2025-07-16 p2g2ads3/Qwen2.5-0.5B-Gensyn-Swarm-placid_timid_cheetah
+      891   596.0M qwen3              2025-06-27 m1st3rr0b0t/Qwen3-0.6B-Gensyn-Swarm-downy_timid_reindeer
+      890   462.5M llama              2026-11-09 KSKOOO/HakuChat-0.5B-CoT
+      882   247.6M t5                 2022-03-02 Langboat/mengzi-t5-base
+      875   121.8M gpt2               2023-03-11 JeffreyLau/SikuGPT2
+      875   494.0M qwen2              2025-07-03 p2g4ads5/Qwen2.5-0.5B-Gensyn-Swarm-docile_playful_octopus
+      874   630.2M a2d-qwen2          2025-12-04 dllm-hub/Qwen2.5-Coder-0.5B-Instruct-diffusion-mdlm-v0.1
+      870   102.3M bert               2025-04-18 victcn/chinese_data_quality_score
+      863    57.3M llama              2026-06-13 ushastoek/russian-keyboard-learning
+      862   494.0M qwen2              2025-07-19 mohda/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-moist_beaked_chameleon
+      855   178.1M bart               2022-03-02 voidful/bart-base-chinese
+      854   101.7M bert               2022-03-02 raynardj/classical-chinese-punctuation-guwen-biaodian
+      849    29.5M None               2026-10-30 torch-pointcloud/pcp-mae.pretrain.xiangdong-zhang
+      826   268.1M gemma3_text        2026-05-10 ghaythta/gemma-3-270m-it-sms-drafter
+      821   596.0M qwen3              2025-07-13 Donchocho/Qwen3-0.6B-Gensyn-Swarm-crested_moist_walrus
+      814    86.1M bert               2025-09-25 heqin-zhu/structRFM
+      811   212.0M topovoid           2026-11-03 Topovoid/TopoVoid-0.2B-Orthogonal-Preview
+      806   494.0M qwen2              2024-06-06 unsloth/Qwen2-0.5B
+      803   179.9M qwen3              2026-09-10 DALabCommunity/Haidass-Translate-143M
+      801   494.0M qwen2              2025-11-15 seeib/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-prehistoric_gregarious_seahorse
+      800    44.4M None               2024-09-24 ZhengPeng7/BiRefNet_lite-2K
+      797   494.0M qwen2              2025-11-13 youthearchangel/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-domestic_fleecy_caribou
+      785    82.1M gpt2               2026-02-02 Wilsonwin/gpt2-chinese-mini
+      782   559.2M bloom              2023-03-09 jslin09/bloom-560m-finetuned-fraud
+      775   596.0M qwen3              2025-09-04 Papaperez/Qwen3-0.6B-Gensyn-Swarm-wise_crested_cat
+      767   365.1M qwen2              2024-09-08 Mxode/NanoLM-365M-Base
+      758   595.8M qwen3              2025-09-14 emillykkejensen/Qwen3-Embedding-Scandi-0.6B
+      756   494.0M qwen2              2024-06-06 unsloth/Qwen2-0.5B-Instruct
+      754   320.2M deberta-v2         2022-09-21 IDEA-CCNL/Erlangshen-DeBERTa-v2-320M-Chinese
+      750   494.0M qwen2              2025-09-08 viktor7777/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-elusive_vocal_heron
+      748    92.0M gpt2               2024-06-27 zhangtaolab/plant-dnagpt-BPE
+      748   596.0M qwen3              2025-08-08 JunHotate/Qwen3-0.6B-Gensyn-Swarm-lively_bold_viper
+      743   596.0M qwen3              2025-08-22 vbsbldr/Qwen3-0.6B-Gensyn-Swarm-silky_melodic_camel
+      734   102.3M bert               2024-04-15 Mike0307/text2vec-base-chinese-rag
+      731   559.9M ernie_m            2023-02-16 MoritzLaurer/ernie-m-large-mnli-xnli
+      730    69.2M llama              2026-03-02 codelion/SmolLM2-70M
+      714   162.5M granite4_vision    2026-08-12 inference-optimization/granite-vision-4.1-0.2B-tiny
+      708   220.7M None               2024-08-01 ZhengPeng7/BiRefNet-HRSOD
+      705    98.7M qwen3_vl           2026-08-12 inference-optimization/Qwen3-VL-Reranker-0.1B-tiny
+      692   116.3M bart               2022-09-27 shibing624/bart4csc-base-chinese
+      686   187.9M qwen3              2026-03-02 rookshanks/qwen3-0.6b-0.5-heads
+      683   494.0M qwen2              2025-09-26 Mires13/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-roaring_gilded_crow
+      680   232.0M qwen3              2026-02-20 rookshanks/qwen3-0.6b-0.5
+      679   120.0M llama              2023-09-19 p208p2002/llama-traditional-chinese-120M
+      679   494.0M qwen2              2025-08-06 Linkdenin/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-feline_horned_leopard
+      673   494.0M qwen2              2025-07-04 p2g6gensyn/Qwen2.5-0.5B-Gensyn-Swarm-dappled_yapping_clam
+      670   298.0M qwen3              2026-03-02 rookshanks/qwen3-0.6b-0.625-hidden-only
+      665   596.0M qwen3              2026-08-21 ichovpanTT/qwen3-0.6b-base-think-sft
+      665   134.5M llama              2026-10-29 vedang-1825/smollm2-135m-instruct-test1
+      664   310.6M qwen3              2026-03-02 rookshanks/qwen3-0.6b-0.625
+      658   494.0M qwen2              2025-07-26 Fort171991/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-reclusive_bipedal_salmon
+      645   596.0M qwen3              2025-06-25 tech27/Qwen3-0.6B-Gensyn-Swarm-amphibious_spotted_kingfisher
+      633   494.0M qwen2              2025-11-15 Urpot/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-vigilant_miniature_iguana
+      626   505.3M qwen2              2024-06-06 unsloth/Qwen2-0.5B-bnb-4bit
+      621   596.0M qwen3              2025-07-14 vivekb/Qwen3-0.6B-Gensyn-Swarm-hairy_short_grouse
+      620   494.0M qwen2              2025-12-06 kaushalvasoya/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-chattering_robust_barracuda
+      619   433.9M None               2025-06-05 openbmb/BitCPM4-0.5B
+      619   630.2M qwen2              2025-03-24 hkust-nlp/Qwen-2.5-0.5B-SimpleRL-Zoo
+      611   596.0M qwen3              2025-08-27 leleko2k/Qwen3-0.6B-Gensyn-Swarm-lithe_omnivorous_nightingale
+      606   494.0M qwen2              2025-09-09 Ochered/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-pale_majestic_macaque
+      606   494.0M qwen2              2025-09-19 aramzz/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-poisonous_patterned_badger
+      604   361.8M llama              2026-11-03 MaroskaOsama/smollm2-360m-sft-merged
+      602   596.0M qwen3              2025-06-26 infoipman/Qwen3-0.6B-Gensyn-Swarm-tall_mammalian_caribou
+      600   124.0M gpt2               2026-09-23 plimb/gladios-tiny.story-0.1B
+      593   360.7M ernie4_5           2025-06-29 baidu/ERNIE-4.5-0.3B-Base-Paddle
+      592   630.2M qwen2              2025-05-17 amd/PARD-Qwen2.5-0.5B
+      590    29.4M qwen3              2026-10-17 jiaheng0815/feng-30m
+      590   494.0M qwen2              2025-11-06 BeoAsia/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-lively_waddling_chicken
+      585   268.1M gemma3_text        2025-04-14 sweetpapa/anti-phish-gemma-3-270m-test1
+      579   494.0M qwen2              2025-09-19 bunsenbun/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-lithe_jumping_flamingo
+      562   494.0M qwen2              2025-10-02 chainik08/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-fast_whistling_sparrow
+      559   596.0M qwen3              2025-07-07 Maximuswdmaster/Qwen3-0.6B-Gensyn-Swarm-moist_aquatic_baboon
+      552   494.0M qwen2              2025-10-07 Parlramentsteel/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-swift_hairy_pelican
+      551   494.0M qwen2              2025-06-29 godijef/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-sniffing_yawning_aardvark
+      545   494.0M qwen2              2025-08-11 gajahgajah/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-climbing_armored_tarantula
+      544    10.0M fhn_concept_gau    2026-11-08 aixk/BAAR8.1-9M
+      542   596.0M qwen3              2025-10-21 mrwarx/Qwen3-0.6B-Gensyn-Swarm-ravenous_solitary_gorilla
+      539   336.4M moss_v1d6          2026-05-20 PatSnap/Hiro-MOSS-OCR-0.3B
+      538   596.0M qwen3              2025-11-05 taipro/Qwen3-0.6B-Gensyn-Swarm-strong_regal_gibbon
+      534   315.1M qwen2              2024-09-07 Mxode/NanoLM-0.3B-Instruct-v2
+      528   596.0M qwen3              2025-08-14 0xmoei/Qwen3-0.6B-Gensyn-Swarm-scaly_slender_donkey
+      522   360.7M ernie4_5           2025-06-29 baidu/ERNIE-4.5-0.3B-Paddle
+      521   596.0M qwen3              2025-07-02 vomqal/Qwen3-0.6B-Gensyn-Swarm-masked_snappy_caribou
+      520    56.4M marian             2026-05-23 ngocdang83/HachimiMT-60-zh-vi
+      508   210.2M mm200              2026-11-16 Karasumikura/Ying-K1.7-Lite-200M-base
+      507   210.2M mm200              2026-11-09 Karasumikura/Ying-K1.6-Lite-200M
+      506   325.5M bert               2024-02-27 dunzhang/stella-mrl-large-zh-v3.5-1792d
+      500    10.8M fhn_concept_gau    2026-11-10 aixk/BAAR3-9M-320d14l
+      491   596.0M qwen3              2025-06-06 willcb/Qwen3-0.6B
+      491   662.9M qwen3              2026-07-02 jy1095/qwen3-0.6B-neucodec-forward-pass-test
+      488    97.7M deberta-v2         2022-07-19 IDEA-CCNL/Erlangshen-DeBERTa-v2-97M-Chinese
+      472   361.8M llama              2026-10-20 jhmle/trainer-coach-smollm2-360m
+      470    25.8M llama              2025-02-10 jingyaogong/MiniMind2-Small
+      469   494.0M qwen2              2026-11-21 NyXCyber/qwen2.5-0.5b-jetson-math-distill
+      455    59.2M distilbert         2022-03-02 Qishuai/distilbert_punctuator_zh
+      452   494.0M qwen2              2025-10-05 sometk/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-scurrying_fluffy_crocodile
+      445   247.6M t5                 2022-06-17 shibing624/mengzi-t5-base-chinese-correction
+      445   344.7M modernbert         2026-03-18 qihoo360/Zhinao-ChineseModernBert
+      441   101.3M qwen3              2026-10-27 lunosia/Luno-100M
+      441   323.8M qwen3              2026-10-30 ArchiveStudio/MiniCPM5-2B-DSpark
+      439   101.3M qwen3              2026-10-27 lunosia/Luno-100M-Lightweight
+      437    46.3M mininlm            2026-11-03 wcldehgfc/miniNLM-thin-46m
+      437     8.2M smollm3            2025-07-12 onnx-internal-testing/tiny-random-SmolLM3ForCausalLM
+      434   596.0M qwen3              2025-06-28 ongon/Qwen3-0.6B-Gensyn-Swarm-wise_gliding_cod
+      433    53.5M distilbert         2022-03-02 Geotrend/distilbert-base-zh-cased
+      433   539.0M hunyuan_v1_dense   2025-07-28 tencent/Hunyuan-0.5B-Pretrain
+      432   236.4M marian             2024-10-09 Helsinki-NLP/opus-mt-tc-bible-big-zhx-en
+      428   325.5M bert               2025-03-25 richinfoai/ritrieve_zh_v1
+      417   227.0M modernbert         2026-03-18 qihoo360/Zhinao-ChineseModernBert-Embedding
+      412   374.7M qwen2              2025-01-28 haryoaw/cola_Qwen-Qwen2.5-0.5B_5_0.50
+      410   130.2M gpt2               2026-07-28 zhzh98/gpt2-japanese-mono-merge-en2b-embedft-seed123
+      406   494.0M qwen2              2025-09-29 wongyoung8848/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-invisible_poisonous_stingray
+      405   193.7M phi                2023-12-25 charent/Phi2-Chinese-0.2B
+      404   596.0M qwen3              2025-06-27 Maori999/Qwen3-0.6B-Gensyn-Swarm-tiny_shrewd_alligator
+      401   596.0M qwen3              2025-06-25 hazentr/Qwen3-0.6B-Gensyn-Swarm-slender_grunting_koala
+      401   661.4M qwen3_redux        2026-10-10 reaperdoesntknow/Qwen3_Redux-0.6B
+      398   494.0M qwen2              2025-10-19 kostdima/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-dormant_quiet_chimpanzee
+      381   494.0M qwen2              2025-09-02 Gerryk/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-woolly_sedate_snail
+      378   508.5M qwen2              2025-08-22 Amphion/TaDiCodec-TTS-AR-Qwen2.5-0.5B
+      371   559.2M bloom              2022-08-07 bigscience/bloom-560m-intermediate
+      369   105.5M gpt2               2026-02-27 zhzh98/gpt2-japanese-english-bi-vocab-mono-1
+      366   103.5M bert               2022-03-02 Langboat/mengzi-bert-base-fin
+      366   596.0M qwen3              2025-06-26 haedahae/Qwen3-0.6B-Gensyn-Swarm-horned_prehistoric_orangutan
+      364    10.7M albert             2022-03-02 voidful/albert_chinese_base
+      355   148.9M modernbert         2026-10-02 ALJIACHI/Mizan-Embeddings-0.1B
+      353   368.3M llama              2026-02-06 Badnyal/garo-smollm2-360m-mixed-cpt
+      350   364.5M qwen3              2026-03-02 rookshanks/qwen3-0.6b-0.75-heads
+      347   262.2M qwen3              2026-07-30 taobao-mnn/Qwen3.5-2B-Dflash
+      347   494.0M qwen2              2026-10-20 ANZ-Innovation/qwen2.5-0.5b-vietnamese-schema-extractor
+      346   596.1M qwen3              2026-01-23 inference-optimization/Qwen3-0.6B-FP8_BLOCK
+      345   447.0M qwen3              2026-02-22 rookshanks/qwen3-0.6b-0.75-hidden-only
+      340    29.6M bulkformer         2026-08-11 zhfanrui/BulkFormer-50M
+      340   283.1M qwen3              2026-03-02 rookshanks/qwen3-0.6b-0.625-heads
+      335    63.9M minimind           2026-10-24 caspar/MiniMind-Dense-64M-Mixed-SFT-v1.0
+      333   104.0M llama              2026-03-01 WZH-Team/Wbot-1-re-small
+      332   494.0M qwen2              2025-08-27 Geventy/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-skittish_durable_okapi
+      332   494.0M qwen2              2025-11-16 0xgan/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-peaceful_slithering_mule
+      331    45.7M fhn_concept_gau    2026-10-23 aixk/BAAR9-45M
+      329   280.9M olmo3              2026-02-18 dralex/olmo3-0.2b-random-ci
+      326    32.2M qwen3_5            2026-11-09 optimum-intel-internal-testing/tiny-random-minicpm-ocr-jev
+      325   260.2M zhihu              2026-11-01 KrisTHL181/zhihu-0.3b
+      322   325.5M bert               2025-11-24 IEITYuan/Yuan-embedding-2.0-zh
+      320   257.2M gpt2               2026-07-17 XingChina/ChunMengDie-1.0-0.4b
+      319   314.6M qwen3_moe          2025-07-31 kshitijthakkar/loggenix-moe-0.3B-A0.1B-e3-lr7e5-b16-4090-v5.1-finetuned
+      318   102.9M bert               2025-11-10 Train1/chinese-roberta-wwm-ext
+      317   494.0M qwen2              2025-08-30 FAHAB/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-hardy_alert_hippo
+      317   662.9M qwen3              2026-07-03 jy1095/qwen3-0.6b-neucodec-multipack-test
+      316   109.8M bert               2024-10-06 Zhenyu-Zane/Finbert-Uncertainty
+      316   494.0M qwen2              2025-08-22 fafsfa/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-rugged_padded_mallard
+      310   105.5M gpt2               2026-02-08 zhzh98/gpt2-japanese-english-bi-vocab-42
+      309   596.0M qwen3              2025-09-09 aralper18/Qwen3-0.6B-Gensyn-Swarm-flapping_domestic_wombat
+      309   662.9M qwen3              2026-07-02 jy1095/qwen3-0.6b-neucodec-subset-test
+      308   103.7M gpt2               2025-11-24 zhzh98/gpt2-japanese-english-configD-6k
+      306   382.7M lfm2               2026-08-10 Panga-Azazia/LFM2.5-350M-TTS-Spe
+      306   321.7M llama              2023-12-23 parasora/tinycodellama-jp-0.3b-test-10k
+      305   596.0M qwen3              2025-06-28 pavlodp/Qwen3-0.6B-Gensyn-Swarm-exotic_pawing_wombat
+      303   230.5M qwen3              2026-11-10 PP12546/MiniPolaris-3-Fish-Suiren
+      303   145.4M llama              2025-03-21 sky-2002/Marathi-SmolLM2-145M
+      302   494.0M qwen2              2026-09-20 CleytonNobre/Qwen2.5-0.5B-Instruct-AB-Map
+      300   494.0M qwen2              2025-11-20 johnnyd-gensyn/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-trotting_quick_elephant
+      297   222.9M t5                 2022-03-02 ZhangCheng/T5-Base-finetuned-for-Question-Generation
+      294   101.9M gpt2               2025-11-19 zhzh98/gpt2-japanese-english-configD-3k
+      292   596.0M qwen3              2025-07-06 crepsly/Qwen3-0.6B-Gensyn-Swarm-snappy_yawning_ant
+      291   117.9M ernie              2023-06-16 shibing624/text2vec-base-chinese-sentence
+      291   140.2M llama4_text        2025-09-10 facebook/MobileLLM-R1-140M-base
+      289    49.6M None               2026-10-30 torch-pointcloud/cylinder3d.semantickitti.xinge-zhu
+      285    94.4M hubert             2024-02-12 shibing624/parrots-chinese-hubert-base
+      284   596.0M qwen3              2025-07-22 Goekdeniz-Guelmez/hermes3-qwen3-0.6b-from-scratch
+      281   596.0M qwen3              2025-06-26 haedahae/Qwen3-0.6B-Gensyn-Swarm-curious_gentle_cat
+      280   494.0M qwen2              2025-10-10 SnailPrincessCh/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-thriving_scruffy_shrimp
+      279   109.5M qwen3              2026-11-16 quantumaikr/max-0.1b-v0
+      278    92.9M gpt2               2025-09-24 zhzh98/gpt2-japanese20k-english10k-baseline
+      276   199.4M llama              2026-11-19 grady-pertama/santara-200m-chat
+      276   450.8M lfm2-vl            2025-08-16 mlx-community/LFM2-VL-450M-8bit
+      275   123.9M gpt2               2026-10-30 nikitastheo/v6-mixed-25k-lower-shared-ewc5-seed43-zho-ell-sequential
+      270    92.9M gpt2               2025-10-01 zhzh98/gpt2-japanese-english-configB
+      267   596.0M qwen3              2026-10-31 paulsonpaul/Qwen3-0.6B-ConvFill-multi
+      265    14.4M bulkformer         2026-08-10 zhfanrui/BulkFormer-37M
+      261   114.7M gpt2               2022-12-11 IDEA-CCNL/Wenzhong2.0-GPT2-110M-BertTokenizer-chinese
+      261   494.0M qwen2              2025-11-02 Yurg99/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-twitchy_pale_hummingbird
+      259   494.0M qwen2              2026-10-28 CleytonNobre/Qwen2.5-0.5B-Instruct-Map-Join
+      258   103.7M gpt2               2025-10-15 zhzh98/gpt2-japanese-english-configC-6k
+      258   104.0M llama              2025-02-09 jingyaogong/MiniMind2
+      257    50.9M lfm2               2026-02-17 FlameF0X/LFM2-Research
+      254   596.0M qwen3              2025-07-12 lemo1bot/Qwen3-0.6B-Gensyn-Swarm-pouncing_wise_bat
+      253   277.5M qwen2              2025-06-09 nis12ram/qwen2.5-0.5B-Instruct-pruned-Inshort
+      253   596.0M qwen3              2025-08-30 brouk16/Qwen3-0.6B-Gensyn-Swarm-subtle_docile_buffalo
+      253   449.8M minicpm_robottrack 2026-07-18 openbmb/MiniCPM-RobotTrack
+      250    77.4M t5                 2022-10-22 IDEA-CCNL/Randeng-T5-77M-MultiTask-Chinese
+      250   109.8M gpt2               2025-08-14 zhzh98/gpt2-japanese-english-ewc
+      249    98.6M None               2022-03-02 thu-coai/CDial-GPT2_LCCC-base
+      247    98.6M None               2022-03-02 thu-coai/CDial-GPT_LCCC-base
+      245   596.0M qwen3              2025-06-29 akii0w0/Qwen3-0.6B-Gensyn-Swarm-durable_freckled_reindeer
+      244   101.9M gpt2               2025-10-16 zhzh98/gpt2-japanese-english-configC-3k
+      244   596.0M qwen3              2025-06-28 chinna6/Qwen3-0.6B-Gensyn-Swarm-melodic_muscular_coral
+      244   109.5M qwen3              2026-11-17 quantumaikr/max-0.1b-v1
+      243   596.0M qwen3              2025-06-30 encoderrr/Qwen3-0.6B-Gensyn-Swarm-aquatic_pensive_eagle
+      243   123.8M cali               2026-05-21 Sandroeth/cali-0.1B
+      242   198.4M qwen3_moe          2026-03-24 jingyaogong/minimind-3-moe
+      242   494.0M qwen2              2025-09-17 scanto/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-bellowing_pensive_grouse
+      241     8.2M fhn_concept_gau    2026-10-04 aixk/BAAR6-9M-7
+      241   494.0M qwen2              2025-11-06 anzceel/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-jagged_sly_boar
+      241   272.0M gemma3_text        2026-02-06 Badnyal/garo-gemma3-270m-mixed-cpt
+      240   596.0M qwen3              2025-06-28 chinna6/Qwen3-0.6B-Gensyn-Swarm-insectivorous_exotic_toad
+      238    81.8M None               2026-07-22 1038lab/Kokoro-82M-zh-MLX
+      237   109.8M gpt2               2025-08-19 zhzh98/gpt2-japanese-english-ewc-2
+      237    25.4M marian             2026-04-10 Helsinki-NLP/opus-mt_tiny_zho-eng
+      237   596.1M qwen3              2026-10-30 vllm/Qwen3-0.6B-finetuned
+      237   464.2M qwen2              2024-02-04 Qwen/Qwen1.5-0.5B-Chat-GPTQ-Int8
+      235   109.8M gpt2               2025-08-22 zhzh98/gpt2-japanese-english-ewc-lamda2
+      235   619.6M qwen2              2024-02-03 Qwen/Qwen1.5-0.5B-Chat-AWQ
+      234   354.5M lfm2               2026-04-01 Trilogix1/Hugston_Lobotomized-LFM2.5-350M_f32
+      234   315.9M llama              2024-03-29 NaoS2/chico-0.3b-20k
+      233   107.7M gpt2               2026-07-29 zhzh98/gpt2-japanese-mono-merge-en2b-interleave-seed123
+      233    98.6M None               2022-03-02 thu-coai/CDial-GPT_LCCC-large
+      232   494.0M qwen2              2025-10-18 Cryptovich/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-hardy_sneaky_mule
+      231   162.8M llama              2026-03-02 ogulcanhayirli/chess-smollm2-135m
+      230   114.7M gpt2               2022-03-27 aihijo/gpt2-zh-21k
+      230    85.9M vision-encoder-decoder 2024-07-02 MixTex/ZhEn-Latex-OCR
+      230   494.0M qwen2              2025-11-13 gagein/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-skittish_pawing_anteater
+      230   494.0M qwen2              2025-12-05 tommymir4444/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-feline_energetic_tuna
+      229   325.5M bert               2023-09-04 shibing624/text2vec-bge-large-chinese
+      229   494.0M qwen2              2025-06-26 haedahae/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-hoarse_hairy_lion
+      228    48.5M mistral            2024-03-18 crumb/model-a-48.5m
+      227   494.0M qwen2              2025-10-18 GPAcc/Qwen2.5-0.5B-Instruct-Gensyn-Swarm-giant_skittish_hamster
+      224   247.6M t5                 2023-03-14 mxmax/Chinese_Chat_T5_Base
+      224   494.0M qwen2              2025-11-13 aniutah93/Qwen2.5-Coder-0.5B-Instruct-Gensyn-Swarm-wild_screeching_mole
+      223   596.0M qwen3              2025-06-28 chinna6/Qwen3-0.6B-Gensyn-Swarm-agile_robust_sandpiper
+      221    65.8M gpt2               2023-01-09 souljoy/gpt2-small-chinese-cluecorpussmall
+      221   121.8M llama              2026-06-03 jokernifty/Krix1-0.2b
+      220   100.6M gpt2               2025-09-01 zhzh98/gpt2-japanese-20k
+
+== most common base_model among small models ==
+   404 google/gemma-3-270m-it
+   133 unsloth/Qwen2.5-0.5B-Instruct
+   123 Qwen/Qwen3-0.6B
+   102 unsloth/gemma-3-270m-it
+   101 HuggingFaceTB/SmolLM2-135M
+    83 openai/whisper-small
+    81 LiquidAI/LFM2.5-350M
+    73 Qwen/Qwen2.5-0.5B-Instruct
+    68 google/gemma-3-270m
+    61 Qwen/Qwen2.5-0.5B
+    58 Gensyn/Qwen2.5-0.5B-Instruct
+    55 HuggingFaceTB/SmolLM2-135M-Instruct
+    55 openai/whisper-tiny
+    49 HuggingFaceTB/SmolLM2-360M-Instruct
+    48 Qwen/Qwen3-0.6B-Base
+    43 google-bert/bert-base-chinese
+    43 LiquidAI/LFM2-350M
+    33 Qwen/Qwen3-1.7B
+    25 HuggingFaceTB/SmolLM-360M
+    24 LiquidAI/LFM2.5-230M
+    24 google/mt5-small
+    23 LiquidAI/LFM2.5-350M-Base
+    18 HuggingFaceTB/SmolLM2-360M
+    15 HuggingFaceTB/SmolLM-360M-Instruct
+    14 Qwen/Qwen3-Embedding-0.6B
+    14 LiquidAI/LFM2.5-Encoder-350M
+    14 HuggingFaceTB/SmolLM3-3B
+    14 LiquidAI/LFM2.5-VL-450M
+    14 unsloth/gemma-3-270m-it-unsloth-bnb-4bit
+    12 LiquidAI/LFM2.5-230M-Base
+    12 LiquidAI/LFM2.5-Embedding-350M
+    11 Qwen/Qwen2.5-Coder-0.5B-Instruct
+    11 LiquidAI/LFM2.5-ColBERT-350M
+    10 Qwen/Qwen3-Reranker-0.6B
+     9 jhu-clsp/mmBERT-small
+     9 microsoft/deberta-v3-base
+     8 google/gemma-3-270m-it-qat-q4_0-unquantized
+     8 baidu/ERNIE-4.5-0.3B-PT
+     7 Qwen/Qwen2.5-Coder-0.5B
+     7 Qwen/Qwen2-0.5B-Instruct
+     7 BlinkDL/rwkv-7-world
+     7 jekunz/smollm-360m-cpt-fineweb-danish
+     7 google/byt5-small
+     7 Wellyowo/whisper-tiny-zh-tw
+     7 distilbert/distilbert-base-uncased
+     7 pnnbao-ump/VieNeu-TTS-0.3B
+     6 tencent/Hunyuan-0.5B-Instruct
+     6 RWKV/rwkv-4-169m-pile
+     6 Qwen/Qwen1.5-0.5B-Chat
+     6 Qwen/Qwen1.5-0.5B
+     6 caspar/MiniMind-Dense-64M-Mixed-SFT-v1.0
+     6 google-t5/t5-small
+     5 Qwen/Qwen2-0.5B
+     5 openbmb/MiniCPM5-2B
+     5 taobao-mnn/MNN-Pocket-0.3B
+     5 BlinkDL/rwkv-7-pile
+     5 google/functiongemma-270m-it
+     5 jingyaogong/minimind-3
+     5 facebook/MobileLLM-125M
+     4 openbmb/MiniCPM-OCR-1.0
+     4 torch-pointcloud/point-m2ae-base.pretrain.renrui-zhang
+     4 facebook/MobileLLM-ParetoQ-350M-BF16
+     4 torch-pointcloud/pcp-mae.pretrain.xiangdong-zhang
+     4 BlinkDL/rwkv7-g1
+     4 lerobot/smolvla_base
+     4 huihui-ai/Huihui-gemma-3-270m-it-abliterated
+     4 FacebookAI/xlm-roberta-base
+     4 LiquidAI/LFM2-350M-Extract
+     4 openai-community/gpt2
+     4 jekunz/smollm360m-da1-is1-ties
+     4 jekunz/smollm-360m-cpt-fineweb-norwegian-nynorsk
+     4 jekunz/smollm-360m-cpt-fineweb-swedish
+     4 jekunz/smollm360m-da05-is1-nno05-nob05-sv05-ties
+     4 jekunz/smollm360m-da1-is1-nno1-nob1-sv1-ties
+     4 jekunz/smollm-360m-cpt-fineweb-icelandic
+     4 jekunz/smollm-360m-cpt-fineweb-norwegian-bokmaal
+     4 zhuojing-huang/gpt2-chinese-20k
+     4 google-bert/bert-base-uncased
+     3 Qwen/Qwen3.8-Flash-Next
+     3 Qwen/Qwen3.6-35B-A3B

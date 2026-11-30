@@ -1,0 +1,8 @@
+2026-11-28T20:22:29-08:00 took the CPU lock D:\Github\iphone-duo-keyboard\build\worktrees\zh-lm\build\zh-lm\cpu.lock: lock-test-win
+2026-11-28T20:22:29-08:00 registered lock-test-win with the governor: {'windows_pid': 187572}
+2026-11-28T20:22:29-08:00 started lock-test-win as windows PID 187572 with 2 threads: ['D:\\Github\\iphone-duo-keyboard\\build\\worktrees\\lm-domain\\build\\lm-domain\\venv\\Scripts\\python.exe', '-c', "import time,os;print('win command start',time.strftime('%H:%M:%S'),'OMP',os.environ['OMP_NUM_THREADS'],flush=True);time.sleep(12);print('win command end',time.strftime('%H:%M:%S'))"]
+win command start 20:22:29 OMP 2
+win command end 20:22:41
+2026-11-28T20:22:41-08:00 unregistered lock-test-win from the governor
+2026-11-28T20:22:41-08:00 lock-test-win ended with exit code 0
+2026-11-28T20:22:41-08:00 released the CPU lock D:\Github\iphone-duo-keyboard\build\worktrees\zh-lm\build\zh-lm\cpu.lock: lock-test-win

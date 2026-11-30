@@ -1,0 +1,151 @@
+{
+ "requests": 200,
+ "fields": 1800,
+ "sentencepiece_reference": {
+  "name": "identity",
+  "add_dummy_prefix": false,
+  "remove_extra_whitespaces": false,
+  "byte_fallback": true
+ },
+ "adapter_vs_sentencepiece_differences": 0,
+ "first_differences": [],
+ "candidates_whose_first_piece_starts_with_mark": 0,
+ "candidate_mark_examples": [],
+ "stock_hf_candidates_equal_lone_mark_plus_adapter": 1429,
+ "stock_hf_candidates_other": 171,
+ "candidates_where_joint_cut_differs_from_separate_cut": 0,
+ "llama_start_token": "1",
+ "llama_context_differences": 198,
+ "llama_candidate_differences": 1600,
+ "llama_examples": [
+  {
+   "text": "不浅，就是小，",
+   "llama": [
+    "▁",
+    "不",
+    "浅",
+    "，",
+    "▁",
+    "就是",
+    "小",
+    "，"
+   ],
+   "adapter": [
+    "不",
+    "浅",
+    "，",
+    "就是",
+    "小",
+    "，"
+   ]
+  },
+  {
+   "text": "前面见",
+   "llama": [
+    "▁",
+    "前面",
+    "见"
+   ],
+   "adapter": [
+    "前面",
+    "见"
+   ]
+  },
+  {
+   "text": "前面件",
+   "llama": [
+    "▁",
+    "前面",
+    "件"
+   ],
+   "adapter": [
+    "前面",
+    "件"
+   ]
+  },
+  {
+   "text": "前面间",
+   "llama": [
+    "▁",
+    "前面",
+    "间"
+   ],
+   "adapter": [
+    "前面",
+    "间"
+   ]
+  },
+  {
+   "text": "前面建",
+   "llama": [
+    "▁",
+    "前面",
+    "建"
+   ],
+   "adapter": [
+    "前面",
+    "建"
+   ]
+  },
+  {
+   "text": "前面兼",
+   "llama": [
+    "▁",
+    "前面",
+    "兼"
+   ],
+   "adapter": [
+    "前面",
+    "兼"
+   ]
+  },
+  {
+   "text": "前面剑",
+   "llama": [
+    "▁",
+    "前面",
+    "剑"
+   ],
+   "adapter": [
+    "前面",
+    "剑"
+   ]
+  },
+  {
+   "text": "千年健",
+   "llama": [
+    "▁",
+    "千年",
+    "健"
+   ],
+   "adapter": [
+    "千年",
+    "健"
+   ]
+  },
+  {
+   "text": "前面渐",
+   "llama": [
+    "▁",
+    "前面",
+    "渐"
+   ],
+   "adapter": [
+    "前面",
+    "渐"
+   ]
+  },
+  {
+   "text": "盼回复",
+   "llama": [
+    "▁",
+    "盼",
+    "回复"
+   ],
+   "adapter": [
+    "盼",
+    "回复"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+# The converter environment for llama.cpp b4846 (requirements/requirements-convert_hf_to_gguf.txt
+# and requirements-convert_legacy_llama.txt of that source), with each range fixed to one version.
+# transformers: b4846 asks >=4.45.1,<5.0.0; 4.49.0 is the release of the same weeks as b4846.
+# gguf comes from the copied gguf-py (build_tools.sh), so it is not listed here.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.2.1+cpu
+numpy==1.26.4
+sentencepiece==0.2.0
+transformers==4.49.0
+protobuf==4.25.8
+safetensors==0.5.3
+tqdm
+pyyaml
+huggingface_hub==0.29.3

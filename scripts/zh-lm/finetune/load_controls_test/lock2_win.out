@@ -1,0 +1,8 @@
+﻿2026-11-28T20:23:10-08:00 waiting: the CPU lock is held: {"label": "lock-test-wsl-first", "side": "wsl", "pid": 667, "token": 97834412, "start": "2026-11-28T20:23:07-08:00", "child_pid": 668, "child_token": 97834440}
+2026-11-28T20:23:30-08:00 took the CPU lock D:\Github\iphone-duo-keyboard\build\worktrees\zh-lm\build\zh-lm\cpu.lock: lock-test-win-second
+2026-11-28T20:23:30-08:00 registered lock-test-win-second with the governor: {'windows_pid': 230328}
+2026-11-28T20:23:30-08:00 started lock-test-win-second as windows PID 230328 with 1 threads: ['cmd', '/c', 'echo windows command ran at %TIME%']
+windows command ran at 20:23:30.49
+2026-11-28T20:23:30-08:00 unregistered lock-test-win-second from the governor
+2026-11-28T20:23:30-08:00 lock-test-win-second ended with exit code 0
+2026-11-28T20:23:30-08:00 released the CPU lock D:\Github\iphone-duo-keyboard\build\worktrees\zh-lm\build\zh-lm\cpu.lock: lock-test-win-second

@@ -1,0 +1,75 @@
+{
+ "smollm2-135m": {
+  "hf_repo": "HuggingFaceTB/SmolLM2-135M",
+  "tokenizer_mode": "text",
+  "start_token_id": 2,
+  "tokenizer": null,
+  "license": "apache-2.0",
+  "notes": "Base model, no fine-tune. English-centric byte-level BPE. start_token_id 2 is <|im_end|>: llama.cpp b4846 of the azooKey fork sets the start token of every gpt2-type vocabulary to 2 and does not read tokenizer.ggml.bos_token_id, so zh_score and the shipped lm_score both start with id 2. bpc.py uses the same id."
+ },
+ "gpt2-zh-21k": {
+  "hf_repo": "aihijo/gpt2-zh-21k",
+  "converter": "build/zh-lm/convert/patched-gpt2-zh-21k/convert_hf_to_gguf.py",
+  "tokenizer_mode": "ids",
+  "start_token_id": 102,
+  "tokenizer": "hf:{hf_local_dir}",
+  "license": "cc-by-nc-sa-4.0 (non-commercial; fine for the user's own TestFlight use, not for a paid or App Store release)",
+  "notes": "Base model, no fine-tune. The PinyinGPT paper's 'GPT (ours)' Chinese GPT-2 small (12 layers, 768 wide, 1,024 positions, tied embeddings) with the bert-base-chinese vocab.txt of 21,128 entries. The converter copy patched-gpt2-zh-21k writes vocab.txt as a WordPiece (bert) vocabulary and names the pre-tokenizer 'default', because the b4846 GPT-2 path needs BPE merges and does not know the tokenizer hash. The GGUF (80.5 MB) holds the tied embedding twice, because b4846 requires output.weight for GPT-2. Ids mode with the adapter hf:DIR (BertTokenizerFast from vocab.txt, do_lower_case false as tokenizer_config.json says, add_special_tokens=False), so the GGUF tokenizer and its default BOS 101 are not used. On 200 dev requests (1,800 fields) the adapter equals BertTokenizer(vocab.txt, do_lower_case=False) and zh_score tokens mode everywhere; it differs from one id per character on 208 of 57,240 zh-context.dev texts (Latin and digit words) and on 0 tatoeba.dev texts. Uppercase Latin letters, curly quotes, the ellipsis character, the em-dash character and rare CJK are outside vocab.txt and take [UNK] 100. start_token_id 102 is [SEP]. Choice on a 600-case dev slice (434 zh-context.dev, 166 tatoeba.dev), tuned on the slice: [SEP] 102 gives 357 right top-1 (w=1.5 m=1), [CLS] 101 gives 354 (w=0.75 m=0), engine alone 304. 102 also has the better mean log probability of the intended reading (-25.30 against -25.34). License CC BY-NC-SA 4.0: non-commercial, so own TestFlight use only."
+ },
+ "smollm2-135m-shipped": {
+  "gguf": "../typo-set/Shared/smollm2-lora-domain-s100-seed1.Q4_K_M.gguf",
+  "base_hf_repo": "HuggingFaceTB/SmolLM2-135M",
+  "params": 134515008,
+  "tokenizer_mode": "text",
+  "start_token_id": 2,
+  "tokenizer": null,
+  "license": "apache-2.0 (base model)",
+  "notes": "The English fine-tune that the keyboard ships (LoRA domain run s100 seed 1, merged and quantized Q4_K_M by the worktree typo-set). Copied as it is. The merged LoRA keeps the base architecture, so params is the base count. No Hugging Face weights, so bits per character is n/a."
+ },
+ "qwen25-05b": {
+  "hf_repo": "Qwen/Qwen2.5-0.5B",
+  "tokenizer_mode": "ids",
+  "start_token_id": 151643,
+  "tokenizer": "hf:{hf_local_dir}",
+  "license": "apache-2.0",
+  "notes": "Base model, no fine-tune. Reference upper bound, too large to ship. Qwen2 byte-level BPE with 151,643 regular tokens. Ids mode, because the azooKey fork hard-codes start id 2 for gpt2-type vocabularies (id 2 is the regular token '#' in Qwen). start_token_id 151643 is <|endoftext|>, the GGUF bos and eos. Choice on a 600-case dev slice (434 zh-context.dev, 166 tatoeba.dev), tuned on the slice: 151643 gives 345 right top-1 (w=0.2 m=0), <|im_start|> 151644 gives 346 (w=0.5 m=1), no start id gives 346 (w=0.5 m=0; the 257 cases with an empty context still take 151643, because zh_score ids mode needs one id before the candidates), engine alone 304. The three differ by 1 case of 600. 151643 has the best mean log probability of the intended reading (-28.46 against -28.51 with no start id and -29.94 for 151644), and the harness needs an int start id, so 151643 is kept."
+ },
+ "wenzhong2-gpt2-110m": {
+  "hf_repo": "IDEA-CCNL/Wenzhong2.0-GPT2-110M-BertTokenizer-chinese",
+  "converter": "build/zh-lm/convert/patched-wenzhong2-gpt2-110m/convert_hf_to_gguf.py",
+  "tokenizer_mode": "ids",
+  "start_token_id": 511,
+  "tokenizer": "bert-chars:{hf_local_dir}/vocab.txt",
+  "license": "apache-2.0",
+  "notes": "Base model, no fine-tune. GPT-2 small (12 layers, 768 wide) with a character-level BERT vocab.txt of 21,133 entries, trained on WuDao without special tokens. The converter copy writes vocab.txt as a WordPiece (bert) vocabulary, because AutoTokenizer puts <|beginoftext|> and <|endoftext|> past vocab_size and the BPE hash is unknown. Ids mode with the bert-chars adapter: one id per character, whitespace dropped, and characters outside vocab.txt (uppercase Latin letters, the em-dash character and rare CJK) take [UNK] 100; this is 0.18% of dev characters. start_token_id 511 is the character '。', so every context starts as if after a sentence end. Choice on a 600-case dev slice (434 zh-context.dev, 166 tatoeba.dev), tuned on the slice: 511 gives 348 right top-1 (w=0.5 m=0), [SEP] 102 gives 348 (w=0.75 m=1), [CLS] 101 gives 346 (w=0.75 m=1), no start id gives 348 (w=0.5 m=0), engine alone 304. 511 has the best mean log probability of the intended reading (-27.48 against -29.82 for 102 and -29.80 for 101)."
+ },
+ "smollm-chinese-180m": {
+  "hf_repo": "Mxode/SmolLM-Chinese-180M",
+  "tokenizer_mode": "ids",
+  "start_token_id": 1,
+  "tokenizer": "hf:/mnt/d/Github/iphone-duo-keyboard/build/worktrees/zh-lm/build/zh-lm/models/smollm-chinese-180m/tokenizer-noprefix",
+  "license": "gpl-3.0",
+  "notes": "PROVISIONAL"
+ },
+ "aquila-135m": {
+  "prepare_script": "scripts/zh-lm/bench/aquila-135m/prepare_aquila.py",
+  "hf_repo": "BAAI/Aquila-135M-Intermediate",
+  "converter": "build/zh-lm/convert/patched-aquila-135m/convert_hf_to_gguf.py",
+  "tokenizer_mode": "ids",
+  "start_token_id": 151849,
+  "tokenizer": "hf:{qwen_dir}",
+  "license": "apache-2.0",
+  "notes": "Base model, no fine-tune. The SmolLM2-135M body with the Qwen1 tiktoken vocabulary (151,851 entries), tied embeddings. Weights from the ungated BAAI/Aquila-135M-Intermediate folder annealing/iter_0084772_hf (same sha256 as the gated BAAI/Aquila-135M). Ids mode with the Qwen2.5-0.5B tokenizer ({qwen_dir}), whose ids and merges equal qwen.tiktoken. start_token_id 151849 is <|extra_203|>, the card's BOS; on a 600-case dev slice it ties id 2 (329 right each) and beats 151643 (325). Make the folder with aquila-135m/prepare_aquila.py, not prepare_model.py."
+ },
+ "vimeml-tiny-zh-v1": {
+  "runtime": "pytorch",
+  "prepare_script": "scripts/zh-lm/bench/vimeml/vimeml_prepare.py",
+  "hf_repo": "Voltline/vimeml-tiny-zh-v1",
+  "revision": "4786b99ab42d2dfdc61d124927107e41c06f3cc0",
+  "tokenizer_mode": "ids",
+  "start_token_id": 2,
+  "tokenizer": "spm:{hf_local_dir}/inference/tokenizer.model",
+  "license": "GPL-3.0-or-later, with an additional GPLv3 section 7 permission for app-store distribution (LICENSE-EXCEPTION); NOTICE.md names training-data attribution that an app must show",
+  "notes": "20M Chinese decoder trained to re-rank pinyin IME candidates from the left context (FineWeb2 cmn_Hani and LCCC). Custom architecture: RMSNorm, SwiGLU, learned positions (128 in all), tied embeddings, SentencePiece Unigram with 12,288 pieces. llama.cpp b4846 has no graph for it (its learned-position graphs GPT2, StarCoder, MPT, BERT and CodeShell use LayerNorm and GELU), so there is no GGUF and no zh_score speed. Our own module scripts/zh-lm/bench/vimeml/vimeml_model.py runs inference/weights.pt (torch.load weights_only=True); vimeml_score.py writes the score cache and vimeml_bpc.py the BPC file. start_token_id 2 is the model's BOS <s> (every training sequence was BOS text EOS); on a 600-case dev slice, start 2 and start 3 both give 353 right top-1 cases. The model has 128 positions in all, so the context keeps the last 128 - L ids (L = ids of the longest candidate of the request) in place of zh_score's 128. Make the folder with vimeml/vimeml_prepare.py, not prepare_model.py."
+ }
+}
