@@ -87,6 +87,9 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
             self?.present(UINavigationController(rootViewController: ChangelogViewController()), animated: true)
         }))
 
+        stack.addArrangedSubview(makeLabel("Typing", style: .headline))
+        stack.addArrangedSubview(makeBackspaceSetting())
+
         stack.addArrangedSubview(makeLabel("Field with the system-selected keyboard", style: .headline))
         configure(systemField, identifier: "systemField")
         stack.addArrangedSubview(systemField)
@@ -184,6 +187,31 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
             }
             textController.documentDidChange()
         }
+    }
+
+    /// The switch of `KeyboardSettings.backspaceTakesBackCorrection`, with a line that says what
+    /// it does. The keyboard reads the setting at each backspace.
+    private func makeBackspaceSetting() -> UIView {
+        let title = makeLabel("Backspace takes back a correction", style: .body)
+        let toggle = UISwitch()
+        toggle.isOn = KeyboardSettings.backspaceTakesBackCorrection
+        toggle.accessibilityIdentifier = "backspaceTakesBackCorrection"
+        toggle.addAction(UIAction { action in
+            guard let toggle = action.sender as? UISwitch else { return }
+            KeyboardSettings.backspaceTakesBackCorrection = toggle.isOn
+        }, for: .valueChanged)
+        let row = UIStackView(arrangedSubviews: [title, toggle])
+        row.alignment = .center
+        row.spacing = 12
+        let note = makeLabel(
+            "On: one backspace right after an autocorrection brings back what you typed. "
+                + "Off: that backspace deletes one character. The Backward key takes a correction back either way.",
+            style: .footnote)
+        note.textColor = .secondaryLabel
+        let group = UIStackView(arrangedSubviews: [row, note])
+        group.axis = .vertical
+        group.spacing = 4
+        return group
     }
 
     private func makeLabel(_ text: String, style: UIFont.TextStyle, bold: Bool = false) -> UILabel {

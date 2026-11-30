@@ -501,6 +501,10 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// Chinese typing never loads the model.
     var languageModelLoader: LanguageModelLoading?
 
+    /// Reads the setting "Backspace takes back a correction" (`KeyboardSettings`) at each
+    /// backspace, so a change in the app counts at once. A test sets its own value.
+    var backspaceTakesBackCorrection: () -> Bool = { KeyboardSettings.backspaceTakesBackCorrection }
+
     /// The Chinese language model, which picks the first Pinyin candidate. The controller asks
     /// for a load when the keyboard appears in Chinese and when the person switches to Chinese,
     /// and frees the English model then. A switch to English frees the Chinese model.
@@ -2209,6 +2213,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     private func undoLastCorrection() -> Bool {
         guard let correction = lastCorrection else { return false }
         lastCorrection = nil
+        // With the setting off, the backspace is a plain delete.
+        guard backspaceTakesBackCorrection() else { return false }
         recentWord = nil
         let typed = correction.corrected + correction.terminator
         guard document.textBeforeCursor.hasSuffix(typed) else { return false }

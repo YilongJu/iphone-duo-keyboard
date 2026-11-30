@@ -17,7 +17,11 @@ build holds its own entry. The line with the commit and the upload time follows 
 - A backspace right after a tap on a predicted word or an emoji is a plain delete. It takes the
   space after the word, so you can add a letter, as the "s" of "cats". The Backward key takes
   the tap back.
-- A backspace right after an autocorrection still brings back the typed word.
+- A backspace right after an autocorrection still brings back the typed word. The tap pauses
+  that only until the next autocorrection.
+- The app has a section "Typing" with the switch "Backspace takes back a correction". It is on
+  by default. Off, a backspace right after an autocorrection deletes one character, and the
+  Backward key takes the correction back. The keyboard reads the switch at each backspace.
 
 ## Build 80
 
