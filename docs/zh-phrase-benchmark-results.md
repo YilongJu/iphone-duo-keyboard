@@ -22,8 +22,7 @@ the typist has just committed text, **KSR** is the share of key presses that the
 ## Dev clauses
 
 2,750 clauses. KSR in percent, each design at its best setting. "First item right" is the share
-of boundaries where the first item starts the rest of the clause: how often the space bar types
-the right text.
+of boundaries where the first item, at the left end of the row, starts the rest of the clause.
 
 | Design | Opened phone | Closed phone | Opened, no text before | Model reads per boundary | First item right | Characters per tap |
 | --- | --- | --- | --- | --- | --- | --- |

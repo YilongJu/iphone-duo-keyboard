@@ -540,6 +540,17 @@ enum KeyboardTextLogic {
         return word
     }
 
+    /// Reads a lone "j" right before a space as "I". The j key sits right below the i key, and
+    /// "j" alone is no English word. The last word of `text` becomes "I" when the typed word is
+    /// "j" or "J" and a space follows it. A "j" before a mark stays, as the initial in "J. Smith".
+    static func readingLoneJAsI(_ text: String, typedWord: String, followedBySpace: Bool) -> String {
+        guard followedBySpace, typedWord == "j" || typedWord == "J" else { return text }
+        var words = text.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+        guard let last = words.last, last == "j" || last == "J" else { return text }
+        words[words.count - 1] = "I"
+        return words.joined(separator: " ")
+    }
+
     /// Gives corrected lower-case words the capitals of the typed words. A typed word that
     /// starts with a capital gives its capital to the word in the same place, or to the first
     /// word when the correction changed the count of words. The word "i" and its contractions

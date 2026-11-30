@@ -73,7 +73,8 @@ final class CandidateBar: UIView {
                 attributes.font = .systemFont(ofSize: 20)
                 return attributes
             }
-            // Every word has the color of the text. The space bar types the first word.
+            // Every word has the color of the text. While Pinyin letters wait, the space bar types
+            // the first word.
             configuration.baseForegroundColor = .label
             let button = UIButton(configuration: configuration)
             button.tag = index

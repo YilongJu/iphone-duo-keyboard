@@ -453,13 +453,12 @@ final class ChineseRerankingControllerTests: XCTestCase {
         XCTAssertEqual(keyboardView.candidateWords, ["\u{5728}"])
     }
 
-    func testTheSpaceBarTypesTheFirstPrediction() {
+    func testTheSpaceBarTypesASpaceWhileTheRowShowsPredictions() {
         makeController(before: "\u{6211}") { $0.predicted = ["\u{4EEC}", "\u{7684}"] }
-        reranker.predicted = ["\u{5728}"]
+        XCTAssertEqual(keyboardView.candidateWords, ["\u{4EEC}", "\u{7684}"])
+        // Only a tap types a prediction.
         type(" ")
-        XCTAssertEqual(document.text, "\u{6211}\u{4EEC}")
-        type(" ")
-        XCTAssertEqual(document.text, "\u{6211}\u{4EEC}\u{5728}")
+        XCTAssertEqual(document.text, "\u{6211} ")
     }
 
     func testTheSpaceBarTypesASpaceWithoutAPrediction() {

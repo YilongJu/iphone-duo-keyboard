@@ -52,8 +52,8 @@ item that is already in it.
 - Second view: the KSR at the row width of the closed phone, and the KSR of the clauses without
   text before them.
 - The report also gives the model reads per boundary and the share of boundaries where the first
-  item starts the rest of the clause. The space bar types the first item, so this share says how
-  often the space bar is right.
+  item starts the rest of the clause. The first item is the one at the left end of the row, so
+  this share says how often the place that the eye reaches first holds the right text.
 
 ## Decision rule
 

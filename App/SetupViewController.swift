@@ -135,8 +135,9 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
         reranker.onModelError = { [weak self] reason in
             self?.textController.show(.modelError(reason))
         }
-        languageModelTest.keyboardLines = { [languageModel, reranker, chineseModel] in
+        languageModelTest.keyboardLines = { [weak self, languageModel, reranker, chineseModel] in
             languageModel.reportLines(statistics: reranker.statistics) + chineseModel.reportLines()
+                + [self?.textController.keptWordsLine()].compactMap { $0 }
         }
         textController.rememberLanguage()
         textController.onDismiss = { [weak self] in

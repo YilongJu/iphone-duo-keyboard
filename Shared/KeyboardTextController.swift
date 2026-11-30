@@ -64,10 +64,15 @@ protocol SpellChecking: AnyObject {
         typed: String, previousWord: String, textBefore: String, automaticFirst: Bool, limit: Int,
         whenReady: @escaping @MainActor @Sendable () -> Void
     ) -> [String]?
-    /// Stops the keyboard from changing this word again.
+    /// Counts one take-back of a correction of this word. From the second take-back on, the
+    /// keyboard keeps the word as typed and never changes it again.
     func learn(_ word: String)
     /// True for a word the person brought back after a correction.
     func keeps(_ word: String) -> Bool
+    /// The words the person brought back after a correction, in alphabetical order.
+    var keptWords: [String] { get }
+    /// Forgets every kept word, so the keyboard corrects them again. Returns their count.
+    func forgetKeptWords() -> Int
     /// The preferred capitals of the work area that is on, or nil without one.
     var preferredCapitals: PreferredCapitals? { get }
     /// Turns the work area on or off, and returns a short text that names the new state. The
@@ -90,6 +95,9 @@ extension SpellChecking {
     ) -> [String]? { nil }
     var preferredCapitals: PreferredCapitals? { nil }
     func toggleWorkArea() -> String? { nil }
+    /// A checker that keeps no list has no kept words to name or forget.
+    var keptWords: [String] { [] }
+    func forgetKeptWords() -> Int { 0 }
 }
 
 /// A work area: the words of one field of work that the keyboard reads beside its lexicon, with
@@ -119,6 +127,11 @@ struct WorkArea {
 @MainActor
 final class EngineSpellChecker: SpellChecking {
     private static let keptWordsKey = "englishKeptWords"
+    /// The words whose correction the person took back once. A second take-back keeps them.
+    private static let takenBackOnceKey = "englishTakenBackOnce"
+    /// 1 after build 80 emptied the kept words of the earlier builds, which kept a word at its
+    /// first take-back. The keyboard empties that list once.
+    private static let keptWordsResetKey = "englishKeptWordsReset"
     /// True in the store after the person turned the work area off.
     private static let workAreaOffKey = "workAreaOff"
     private let engine: EnglishTypingEngine
@@ -128,7 +141,8 @@ final class EngineSpellChecker: SpellChecking {
     /// Re-ranks the engine's readings. Without it the engine's own choice stays.
     let reranker: EnglishReranker?
     /// Words the person brought back after a correction, kept across keyboard launches.
-    private var keptWords: Set<String>
+    private var keptWordSet: Set<String>
+    private var takenBackOnce: Set<String>
     /// The store of the kept words. A test passes a store of its own, so the words it brings
     /// back do not reach the keyboard or another test.
     private let store: UserDefaults
@@ -167,7 +181,12 @@ final class EngineSpellChecker: SpellChecking {
         self.store = store
         self.workArea = workArea
         // A phone on which nobody has brought a word back yet does not have the stored list.
-        keptWords = Set(store.stringArray(forKey: Self.keptWordsKey) ?? [])
+        if store.integer(forKey: Self.keptWordsResetKey) < 1 {
+            store.removeObject(forKey: Self.keptWordsKey)
+            store.set(1, forKey: Self.keptWordsResetKey)
+        }
+        keptWordSet = Set(store.stringArray(forKey: Self.keptWordsKey) ?? [])
+        takenBackOnce = Set(store.stringArray(forKey: Self.takenBackOnceKey) ?? [])
         // A store without the value gives false, so the area is on until the person turns it off.
         workAreaIsOn = workArea != nil && !store.bool(forKey: Self.workAreaOffKey)
         if let workArea {
@@ -291,12 +310,30 @@ final class EngineSpellChecker: SpellChecking {
     }
 
     func learn(_ word: String) {
-        guard keptWords.insert(word.lowercased()).inserted else { return }
-        store.set(Array(keptWords), forKey: Self.keptWordsKey)
+        let lower = word.lowercased()
+        guard !keptWordSet.contains(lower) else { return }
+        if takenBackOnce.remove(lower) != nil {
+            keptWordSet.insert(lower)
+            store.set(Array(keptWordSet), forKey: Self.keptWordsKey)
+        } else {
+            takenBackOnce.insert(lower)
+        }
+        store.set(Array(takenBackOnce), forKey: Self.takenBackOnceKey)
     }
 
     func keeps(_ word: String) -> Bool {
-        keptWords.contains(word.lowercased())
+        keptWordSet.contains(word.lowercased())
+    }
+
+    var keptWords: [String] { keptWordSet.sorted() }
+
+    func forgetKeptWords() -> Int {
+        let count = keptWordSet.count
+        keptWordSet = []
+        takenBackOnce = []
+        store.removeObject(forKey: Self.keptWordsKey)
+        store.removeObject(forKey: Self.takenBackOnceKey)
+        return count
     }
 }
 
@@ -425,6 +462,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
 
     /// The text that starts the language model test when a space follows it.
     static let languageModelTrigger = "duo:lm"
+    /// The text that, with a space, forgets every kept word (`SpellChecking.forgetKeptWords`).
+    static let forgetKeptWordsTrigger = "duo:forget"
     /// The Pinyin letters that start the language model test in Chinese mode, with the return
     /// key. Chinese mode types a full-width colon, so "duo:lm" cannot be typed there. The return
     /// key types the letters as plain text, and nobody needs "duolm" as plain text.
@@ -883,7 +922,10 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             // The person took a correction back, so the keyboard keeps the words as typed, as
             // after a delete right after a correction.
             for word in step.keeps { spellChecker.learn(word) }
-            if !step.keeps.isEmpty { showNotice("Kept \(step.keeps.joined(separator: " "))") }
+            if !step.keeps.isEmpty {
+                broughtBack = Set(step.keeps.map { $0.lowercased() })
+                showNotice(takeBackNotice(step.keeps))
+            }
         } else {
             history.stepForward()
         }
@@ -1274,6 +1316,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// A capital first letter also counts, because the keyboard capitalizes the start of a
     /// sentence. Returns false when the space should be typed by the normal rules.
     private func startLanguageModelTest() -> Bool {
+        if forgetKeptWords() { return true }
         if let languageModelMeasurer,
             startTest(trigger: Self.languageModelTrigger, measurer: languageModelMeasurer,
                       notice: "Language model test is running")
@@ -1320,6 +1363,30 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         document.insertText(" ")
         runTest(measurer: languageModelMeasurer, notice: notice)
         return true
+    }
+
+    /// Forgets every kept word when `forgetKeptWordsTrigger` stands right before the cursor as a
+    /// word of its own, and types the space. The space bar names the count of forgotten words.
+    private func forgetKeptWords() -> Bool {
+        let trigger = Self.forgetKeptWordsTrigger
+        let before = document.textBeforeCursor
+        guard languageModelTask == nil, before.lowercased().hasSuffix(trigger) else { return false }
+        if let preceding = before.dropLast(trigger.count).last, !preceding.isWhitespace { return false }
+        let count = spellChecker.forgetKeptWords()
+        lastCorrection = nil
+        recentWord = nil
+        previousInsertWasSpace = false
+        document.insertText(" ")
+        showNotice(count == 1 ? "Forgot 1 kept word" : "Forgot \(count) kept words")
+        return true
+    }
+
+    /// The line of the language model test (`duo:lm`) that names the kept words.
+    func keptWordsLine() -> String {
+        let words = spellChecker.keptWords
+        return "kept        \(words.count) words stay as typed after a correction was taken back"
+            + (words.isEmpty ? "" : ": " + words.joined(separator: ", "))
+            + "; \(Self.forgetKeptWordsTrigger) and a space forgets them"
     }
 
     /// Starts the language model test in Chinese mode when the Pinyin letters are
@@ -1488,8 +1555,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             composition = ""
         } else if chineseMode {
             // The Chinese predictions show in the candidate row, in the look of the Pinyin
-            // candidates, and the space bar types the first of them. The proofreader's fix
-            // comes first while it waits.
+            // candidates. Only a tap types one: the space bar types a space, as in English. The
+            // proofreader's fix comes first while it waits.
             keyboardView.showPredictionStrip(emoji: [], words: [])
             if proofreadSuggestion == nil {
                 let predictions = predictedWords()
@@ -1767,12 +1834,6 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             }
             commitPinyinLetters()
         }
-        // While no Pinyin letters wait, the space bar types the first prediction of the row, as it
-        // types the first candidate while letters wait. Without a prediction it types a space.
-        if text == " ", case .prediction(let first)? = rowItems.first {
-            insertChinesePrediction(first)
-            return true
-        }
         // The keys show the same marks, by the same rule (`KeyboardView.label(_:)`).
         let mark = KeyboardTextLogic.chineseMark(
             forKey: text, doubleQuoteIsOpen: doubleQuoteIsOpen, singleQuoteIsOpen: singleQuoteIsOpen)
@@ -1977,9 +2038,16 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         }
 
         let followedBySpace = terminator == " "
-        // A word the person brought back after a correction stays as typed.
-        guard !keepsAsTyped(word) else {
-            if followedBySpace { recentWord = RecentWord(typed: word, shown: word, context: contextAfterSpace()) }
+        // A word the person brought back after a correction stays as typed: always once it is
+        // kept, and once right after the take-back.
+        let justBroughtBack = broughtBack.contains(word.lowercased())
+        broughtBack = []
+        guard !keepsAsTyped(word), !justBroughtBack else {
+            // A word brought back once is not read again together with the next word, so that
+            // reading cannot change it either.
+            if followedBySpace, !justBroughtBack {
+                recentWord = RecentWord(typed: word, shown: word, context: contextAfterSpace())
+            }
             return
         }
         // One letter alone is a word such as "a" or "I", or a label, so the checker reads a
@@ -2015,8 +2083,11 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         let typedLetters = comma ? String(typedSpan.dropLast()) : typedSpan
         // A reading of two words together replaces an earlier reading of the first word alone.
         // Without a reading the shown text stays, and only a lone "i" gets its capital.
-        let restored = wordsRead.map { KeyboardTextLogic.restoringCapitals(in: $0, from: typedLetters) }
-            ?? KeyboardTextLogic.restoringCapitals(in: shownSpan, from: shownSpan)
+        // A lone "j" before a space becomes "I" (`readingLoneJAsI`).
+        let restored = KeyboardTextLogic.readingLoneJAsI(
+            wordsRead.map { KeyboardTextLogic.restoringCapitals(in: $0, from: typedLetters) }
+                ?? KeyboardTextLogic.restoringCapitals(in: shownSpan, from: shownSpan),
+            typedWord: word, followedBySpace: followedBySpace)
         // A word whose first letter was typed as a symbol key gets the capital that the
         // keyboard types by itself at that place, as in "[lease" at the start of a sentence.
         let repaired = KeyboardTextLogic.capitalizingRepairedFirstLetters(
@@ -2111,6 +2182,17 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         spellChecker.readAhead(previousWord: span.previousWord, typed: span.typed.lowercased(), textBefore: span.textBefore)
     }
 
+    /// The words that the last take-back of a correction brought back. The next correction
+    /// leaves them as typed once, also when the checker does not keep them yet.
+    private var broughtBack: Set<String> = []
+
+    /// The notice of a take-back: "Kept" when the checker keeps every word now, and otherwise a
+    /// note that one more take-back keeps them.
+    private func takeBackNotice(_ words: [String]) -> String {
+        let text = words.joined(separator: " ")
+        return words.allSatisfy { spellChecker.keeps($0) } ? "Kept \(text)" : "\(text) for now, once more keeps it"
+    }
+
     /// True for a word the person brought back after a correction. A kept word also stays as
     /// typed right after a symbol key, as "teh" does in "[teh".
     private func keepsAsTyped(_ word: String) -> Bool {
@@ -2134,14 +2216,16 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         guard document.textBeforeCursor.hasSuffix(typed) else { return false }
         deleteBackward(count: typed.count)
         if !correction.original.isEmpty { document.insertText(correction.original) }
+        let words = correction.original.split(separator: " ").map(String.init)
         if correction.learnsOriginal {
-            for word in correction.original.split(separator: " ") {
-                spellChecker.learn(String(word))
-            }
+            for word in words { spellChecker.learn(word) }
+            broughtBack = Set(words.map { $0.lowercased() })
         }
         // A predicted word that went in right after a space replaced no text, so the way back
         // has no text to name.
-        if !correction.original.isEmpty { showNotice("Kept \(correction.original)") }
+        if !correction.original.isEmpty {
+            showNotice(correction.learnsOriginal ? takeBackNotice(words) : "Kept \(correction.original)")
+        }
         return true
     }
 

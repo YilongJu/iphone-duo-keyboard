@@ -53,8 +53,9 @@ final class KeyboardViewController: UIInputViewController {
         // The test loads its own model only when the person types "duo:lm" and a space. Its
         // first lines describe the model that re-ranks the corrections.
         let languageModelTest = BundledLanguageModelTest()
-        languageModelTest.keyboardLines = { [languageModel, reranker, chineseModel] in
+        languageModelTest.keyboardLines = { [weak self, languageModel, reranker, chineseModel] in
             languageModel.reportLines(statistics: reranker.statistics) + chineseModel.reportLines()
+                + [self?.textController.keptWordsLine()].compactMap { $0 }
         }
         // The test loads its own copy of the model, so the keyboard frees its copy for the run and
         // loads it again after. Two copies at once could pass the memory limit of the keyboard.

@@ -7,6 +7,32 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 80
+
+**What you notice**
+
+- In Chinese mode the space bar types a space again while no Pinyin letters wait. Only a tap
+  types a prediction of the candidate row, as in English. While letters wait, the space bar
+  still types the first candidate.
+- A lone "j" before a space becomes "I", because the j key sits right below the i key. A "J."
+  before a period stays, as an initial. One backspace right after the change brings the "j" back.
+- A word becomes kept only at the second take-back of its correction. A take-back is one
+  backspace or the Backward key right after the correction. The first take-back leaves the word
+  as typed that once, and the space bar says "thst for now, once more keeps it". The second says
+  "Kept thst", and the keyboard never corrects a kept word again.
+- This build empties the kept words of the earlier builds once, which kept a word at its first
+  take-back.
+- `duo:forget` and a space forget every kept word.
+- The language model test has a line that names the kept words.
+
+**Behind it**
+
+- The engine corrects "thst" to "that" and "whst" to "what", with and without the word before.
+  A kept word skips the engine, so a kept "thst" stays as typed.
+- A benchmark of phrases of 2 to 8 characters in the candidate row
+  ([zh-phrase-benchmark-results.md](zh-phrase-benchmark-results.md)) found no gain over the single
+  characters, so the row keeps them.
+
 ## Build 79
 
 Commit `9ac248f`, uploaded 2026-11-30 04:45 UTC.
