@@ -9,6 +9,8 @@ build holds its own entry. The line with the commit and the upload time follows 
 
 ## Build 79
 
+Commit `9ac248f`, uploaded 2026-11-30 04:45 UTC.
+
 **What you notice**
 
 - In Chinese mode the predictions show in the candidate row, in the same look as the Pinyin
