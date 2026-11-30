@@ -219,10 +219,16 @@ final class ApostropheWordsKeyboardTests: XCTestCase {
         XCTAssertEqual(document.text, "I think it's going ")
         controller.keyboardViewDeleteBackward(keyboardView)
         XCTAssertEqual(document.text, "I think its going")
-        XCTAssertTrue(spellChecker.keeps("its"))
-        // The person took the correction back, so the keyboard does not make it again.
+        // The first take-back does not keep the words yet.
+        XCTAssertFalse(spellChecker.keeps("its"))
         type(" and its going ")
-        XCTAssertEqual(document.text, "I think its going and its going ")
+        XCTAssertEqual(document.text, "I think its going and it's going ")
+        // The second take-back keeps them, so the keyboard does not make the correction again.
+        controller.keyboardViewDeleteBackward(keyboardView)
+        XCTAssertEqual(document.text, "I think its going and its going")
+        XCTAssertTrue(spellChecker.keeps("its"))
+        type(" so its going ")
+        XCTAssertEqual(document.text, "I think its going and its going so its going ")
     }
 
     func testAModelThatPrefersTheWordWithoutTheApostropheKeepsIt() {

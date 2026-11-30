@@ -313,14 +313,23 @@ final class EnglishRerankingTests: XCTestCase {
         type("teh ")
         controller.keyboardViewDeleteBackward(keyboardView)
         XCTAssertEqual(document.text, "this is a teh")
-        XCTAssertTrue(spellChecker.keeps("teh"))
+        // The first take-back leaves the word as typed this once, and does not keep it yet.
+        XCTAssertFalse(spellChecker.keeps("teh"))
         type(" ")
         XCTAssertEqual(document.text, "this is a teh ")
+        // The second take-back keeps it.
+        type("teh ")
+        XCTAssertEqual(document.text, "this is a teh \(other) ")
+        controller.keyboardViewDeleteBackward(keyboardView)
+        XCTAssertEqual(document.text, "this is a teh teh")
+        XCTAssertTrue(spellChecker.keeps("teh"))
     }
 
     func testAKeptWordDoesNotReachTheModel() throws {
         let other = try otherReading(previousWord: "a", typed: "teh")
         makeController(before: "this is a ", answer: FakeScorer.favoring(other))
+        // Two take-backs keep a word.
+        spellChecker.learn("teh")
         spellChecker.learn("teh")
         type("teh ")
         XCTAssertEqual(document.text, "this is a teh ")

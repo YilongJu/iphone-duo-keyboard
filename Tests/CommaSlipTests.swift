@@ -109,9 +109,18 @@ final class CommaSlipKeyboardTests: XCTestCase {
         type("hellom ")
         controller.keyboardViewDeleteBackward(keyboardView)
         XCTAssertEqual(document.text, "hellom")
-        XCTAssertTrue(spellChecker.keeps("hellom"))
+        // The first take-back leaves the word as typed this once, and does not keep it yet.
+        XCTAssertFalse(spellChecker.keeps("hellom"))
         type(" ")
         XCTAssertEqual(document.text, "hellom ")
+        // The second take-back keeps it.
+        type("hellom ")
+        XCTAssertEqual(document.text, "hellom hello, ")
+        controller.keyboardViewDeleteBackward(keyboardView)
+        XCTAssertEqual(document.text, "hellom hellom")
+        XCTAssertTrue(spellChecker.keeps("hellom"))
+        type(" hellom ")
+        XCTAssertEqual(document.text, "hellom hellom hellom ")
     }
 
     func testTheWordAfterTheCommaIsReadAlone() {

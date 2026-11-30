@@ -164,9 +164,17 @@ final class SemicolonSlipKeyboardTests: XCTestCase {
         type("don;t ")
         controller.keyboardViewDeleteBackward(keyboardView)
         XCTAssertEqual(document.text, "don;t")
-        XCTAssertTrue(spellChecker.keeps("don;t"))
+        // The first take-back leaves the word as typed this once, and does not keep it yet.
+        XCTAssertFalse(spellChecker.keeps("don;t"))
         type(" ")
         XCTAssertEqual(document.text, "don;t ")
+        // The second take-back keeps it.
+        type("don;t ")
+        controller.keyboardViewDeleteBackward(keyboardView)
+        XCTAssertEqual(document.text, "don;t don;t")
+        XCTAssertTrue(spellChecker.keeps("don;t"))
+        type(" don;t ")
+        XCTAssertEqual(document.text, "don;t don;t don;t ")
     }
 }
 

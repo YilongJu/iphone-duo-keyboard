@@ -355,9 +355,16 @@ final class WorkAreaKeyboardTests: XCTestCase {
         XCTAssertEqual(document.text, "I trained it with PyTorch ")
         controller.keyboardViewDeleteBackward(keyboardView)
         XCTAssertEqual(document.text, "I trained it with Pytorch")
-        XCTAssertTrue(spellChecker.keeps("Pytorch"))
+        // The first take-back does not keep the word yet.
+        XCTAssertFalse(spellChecker.keeps("Pytorch"))
         type(" and Pytorch ")
-        XCTAssertEqual(document.text, "I trained it with Pytorch and Pytorch ")
+        XCTAssertEqual(document.text, "I trained it with Pytorch and PyTorch ")
+        // The second take-back keeps it.
+        controller.keyboardViewDeleteBackward(keyboardView)
+        XCTAssertEqual(document.text, "I trained it with Pytorch and Pytorch")
+        XCTAssertTrue(spellChecker.keeps("Pytorch"))
+        type(" so Pytorch ")
+        XCTAssertEqual(document.text, "I trained it with Pytorch and Pytorch so Pytorch ")
     }
 
     func testBackspaceAlsoBringsBackAWordWithACapitalInside() {
