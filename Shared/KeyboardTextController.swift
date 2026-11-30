@@ -349,16 +349,14 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     private let document: KeyboardDocument
     private let spellChecker: SpellChecking
 
-    /// The last autocorrection, the last word that a tap on its emoji replaced, or the typed
-    /// letters that a tap on a predicted word replaced. One backspace right after it brings the
-    /// typed text back.
+    /// The last autocorrection. One backspace right after it brings the typed text back, and
+    /// counts a take-back of the correction (`SpellChecking.learn`). A tap on a predicted word or
+    /// an emoji is the person's own choice, so a backspace after it is a plain delete, and the
+    /// Backward key takes the tap back.
     private struct Correction {
         let original: String
         let corrected: String
         let terminator: String
-        /// True when the backspace also stops the keyboard from changing the word again. A word
-        /// that the person replaced with its emoji was not wrong, so it is not learned.
-        var learnsOriginal = true
     }
 
     private var lastCorrection: Correction?
@@ -1687,10 +1685,10 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
 
     /// Types a predicted word of the prediction strip in place of the letters the person typed
     /// for it, and a space after the word. A word that the strip showed right after a space goes
-    /// in as it is. One backspace right after the tap brings the text before the tap back, as
-    /// after a correction. The word is the person's own choice, so no correction reads it, alone
-    /// or together with the next word. The space counts as a typed space, so a second space
-    /// right after it gives a period.
+    /// in as it is. A backspace right after the tap deletes the space, so the person can add to
+    /// the word, as an "s". The Backward key takes the tap back. The word is the person's own
+    /// choice, so no correction reads it, alone or together with the next word. The space counts
+    /// as a typed space, so a second space right after it gives a period.
     private func insertPredictedWord(_ word: String) {
         guard document.selectedText == nil, allText == nil else { return }
         let before = document.textBeforeCursor
@@ -1705,7 +1703,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         recentWord = nil
         deleteBackward(count: typed.count)
         document.insertText(word + " ")
-        lastCorrection = Correction(original: typed, corrected: word, terminator: " ", learnsOriginal: false)
+        lastCorrection = nil
         previousInsertWasSpace = true
         lastSpaceTime = ProcessInfo.processInfo.systemUptime
         updateAutoShift()
@@ -1714,8 +1712,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// Types an emoji of the candidate row. In Chinese the emoji takes the place of the first
     /// Pinyin candidate and of the letters that candidate covers. In English the emoji takes the
     /// place of the word before the cursor, as on the iOS keyboard, and the space after the word
-    /// stays. One backspace right after it brings the word back, as after a correction. An
-    /// emoji is not a mark, so it takes no space removal.
+    /// stays. A backspace right after it is a plain delete, and the Backward key brings the word
+    /// back. An emoji is not a mark, so it takes no space removal.
     private func insertEmoji(_ emoji: String) {
         if !pinyinBuffer.isEmpty {
             guard let first = pinyinCandidates.first else { return }
@@ -1736,7 +1734,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         previousInsertWasSpace = false
         deleteBackward(count: shown.count + terminator.count)
         document.insertText(emoji + terminator)
-        lastCorrection = Correction(original: shown, corrected: emoji, terminator: terminator, learnsOriginal: false)
+        lastCorrection = nil
         updateAutoShift()
     }
 
@@ -2215,17 +2213,11 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         let typed = correction.corrected + correction.terminator
         guard document.textBeforeCursor.hasSuffix(typed) else { return false }
         deleteBackward(count: typed.count)
-        if !correction.original.isEmpty { document.insertText(correction.original) }
+        document.insertText(correction.original)
         let words = correction.original.split(separator: " ").map(String.init)
-        if correction.learnsOriginal {
-            for word in words { spellChecker.learn(word) }
-            broughtBack = Set(words.map { $0.lowercased() })
-        }
-        // A predicted word that went in right after a space replaced no text, so the way back
-        // has no text to name.
-        if !correction.original.isEmpty {
-            showNotice(correction.learnsOriginal ? takeBackNotice(words) : "Kept \(correction.original)")
-        }
+        for word in words { spellChecker.learn(word) }
+        broughtBack = Set(words.map { $0.lowercased() })
+        showNotice(takeBackNotice(words))
         return true
     }
 

@@ -7,6 +7,18 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 81
+
+**What you notice**
+
+- The keyboard gives the next word no capital after "etc.", "e.g.", "eg.", "i.e.", "ie.",
+  "et al.", "vs.", "cf.", "approx.", "incl.", "esp." and "viz.", and after two or more periods,
+  as in "wait... and".
+- A backspace right after a tap on a predicted word or an emoji is a plain delete. It takes the
+  space after the word, so you can add a letter, as the "s" of "cats". The Backward key takes
+  the tap back.
+- A backspace right after an autocorrection still brings back the typed word.
+
 ## Build 80
 
 Commit `b6cc405`, uploaded 2026-11-30 06:26 UTC.

@@ -19,9 +19,32 @@ enum KeyboardTextLogic {
             guard last.isWhitespace else { return false }
             let trimmed = before.reversed().drop(while: { $0 == " " || $0 == "\t" })
             guard let sentenceEnd = trimmed.first else { return true }
-            return sentenceEnd == "." || sentenceEnd == "!" || sentenceEnd == "?" || sentenceEnd.isNewline
+            if sentenceEnd == "." {
+                return !periodEndsNoSentence(String(trimmed.reversed()))
+            }
+            return sentenceEnd == "!" || sentenceEnd == "?" || sentenceEnd.isNewline
         @unknown default:
             return false
+        }
+    }
+
+    /// Abbreviations whose period does not end a sentence, so the next word keeps its small
+    /// letter: "e.g. this", "etc. and", "et al. found". A capital in the typed abbreviation does
+    /// not matter.
+    static let abbreviationsWithoutSentenceEnd: Set<String> = [
+        "e.g.", "eg.", "i.e.", "ie.", "etc.", "et al.", "vs.", "cf.", "approx.", "incl.", "esp.", "viz.",
+    ]
+
+    /// True when the period at the end of `text` belongs to an abbreviation of
+    /// `abbreviationsWithoutSentenceEnd`, or is the last of two or more periods, as in "wait...".
+    static func periodEndsNoSentence(_ text: String) -> Bool {
+        if text.hasSuffix("..") { return true }
+        let lower = text.lowercased()
+        return abbreviationsWithoutSentenceEnd.contains { abbreviation in
+            guard lower.hasSuffix(abbreviation) else { return false }
+            // The abbreviation starts the text, or follows a space or an opening sign.
+            guard let preceding = lower.dropLast(abbreviation.count).last else { return true }
+            return preceding.isWhitespace || "([{\"'\u{201C}\u{2018}".contains(preceding)
         }
     }
 

@@ -174,26 +174,26 @@ final class EmojiSuggestionTests: XCTestCase {
         XCTAssertEqual(document.text, second + " ")
     }
 
-    func testOneDeleteAfterTheReplacementBringsTheWordBack() {
-        // As after a correction, the delete takes the space after the emoji too.
+    func testADeleteAfterTheReplacementIsAPlainDelete() {
+        // The emoji is the person's own choice, so the delete takes the space after it.
         makeController()
         type("Good ")
         tapEmoji(0)
         XCTAssertEqual(document.text, "\u{1F44D} ")
         controller.keyboardViewDeleteBackward(keyboardView)
-        XCTAssertEqual(document.text, "Good")
+        XCTAssertEqual(document.text, "\u{1F44D}")
         // The word does not join the words the person brought back after a correction.
         XCTAssertEqual(spellChecker.learned, [])
-        // A second delete is a plain delete.
         controller.keyboardViewDeleteBackward(keyboardView)
-        XCTAssertEqual(document.text, "Goo")
+        XCTAssertEqual(document.text, "")
     }
 
-    func testADeleteBringsTheWordBackAfterATapWhileTyping() {
+    func testTheBackwardKeyBringsTheWordBackAfterATap() {
         makeController()
         type("good")
         tapEmoji(0)
-        controller.keyboardViewDeleteBackward(keyboardView)
+        XCTAssertEqual(document.text, "\u{1F44D}")
+        controller.keyboardView(keyboardView, edit: .undo)
         XCTAssertEqual(document.text, "good")
     }
 

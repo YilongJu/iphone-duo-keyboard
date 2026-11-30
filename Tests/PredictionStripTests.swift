@@ -379,19 +379,28 @@ final class PredictionStripTests: XCTestCase {
         XCTAssertEqual(document.text, "Tomorrow ")
     }
 
-    func testOneDeleteAfterATapBringsTheTypedLettersBack() {
+    func testADeleteAfterATapTakesTheSpaceSoALetterCanFollowTheWord() {
+        makeKeyboard(before: "Two ")
+        spellChecker.words["two|ca"] = ["cat"]
+        type("ca")
+        tapEntry(0)
+        XCTAssertEqual(document.text, "Two cat ")
+        controller.keyboardViewDeleteBackward(keyboardView)
+        XCTAssertEqual(document.text, "Two cat")
+        type("s ")
+        XCTAssertEqual(document.text, "Two cats ")
+    }
+
+    func testTheBackwardKeyBringsTheTypedLettersBackAfterATap() {
         makeKeyboard(before: "See you ")
         spellChecker.words["you|to"] = ["tomorrow"]
         type("to")
         tapEntry(0)
         XCTAssertEqual(document.text, "See you tomorrow ")
-        controller.keyboardViewDeleteBackward(keyboardView)
+        controller.keyboardView(keyboardView, edit: .undo)
         XCTAssertEqual(document.text, "See you to")
         // The strip shows the words of the typed letters again.
         XCTAssertEqual(strip(), ["tomorrow"])
-        // The next delete is a plain delete.
-        controller.keyboardViewDeleteBackward(keyboardView)
-        XCTAssertEqual(document.text, "See you t")
     }
 
     func testAKeyAfterATapEndsTheWayBack() {
@@ -436,17 +445,14 @@ final class PredictionStripTests: XCTestCase {
         XCTAssertEqual(document.text, "See you tomorrow. ")
     }
 
-    func testATapRightAfterASpaceTypesTheWordAndOneDeleteTakesItOutAgain() {
+    func testATapRightAfterASpaceTypesTheWordAndADeleteTakesItsSpace() {
         makeKeyboard(before: "See you ")
         spellChecker.words["you|"] = ["are", "can"]
         controller.documentDidChange()
         tapEntry(1)
         XCTAssertEqual(document.text, "See you can ")
         controller.keyboardViewDeleteBackward(keyboardView)
-        XCTAssertEqual(document.text, "See you ")
-        // The next delete is a plain delete.
-        controller.keyboardViewDeleteBackward(keyboardView)
-        XCTAssertEqual(document.text, "See you")
+        XCTAssertEqual(document.text, "See you can")
     }
 
     func testTapsChainFromOnePredictedWordToTheNext() {
@@ -464,8 +470,8 @@ final class PredictionStripTests: XCTestCase {
         XCTAssertEqual(keyboardView.predictedWords, ["morning", "at"])
         tapEntry(1)
         XCTAssertEqual(document.text, "See you tomorrow at ")
-        // One backspace takes back the last tap only.
-        controller.keyboardViewDeleteBackward(keyboardView)
+        // The Backward key takes back the last tap only.
+        controller.keyboardView(keyboardView, edit: .undo)
         XCTAssertEqual(document.text, "See you tomorrow ")
         XCTAssertEqual(keyboardView.predictedWords, ["morning", "at"])
     }
