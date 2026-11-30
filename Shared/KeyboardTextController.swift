@@ -425,6 +425,10 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
 
     /// The text that starts the language model test when a space follows it.
     static let languageModelTrigger = "duo:lm"
+    /// The Pinyin letters that start the language model test in Chinese mode, with the return
+    /// key. Chinese mode types a full-width colon, so "duo:lm" cannot be typed there. The return
+    /// key types the letters as plain text, and nobody needs "duolm" as plain text.
+    static let chineseLanguageModelTrigger = "duolm"
 
     /// The text that turns the work area on or off when a space follows it.
     static let workAreaTrigger = "duo:work"
@@ -472,6 +476,10 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// The letters and the text before them of the last request to the Chinese model, so the
     /// same request goes out once.
     private var lastModelRequest: (letters: String, context: String)?
+    /// The Chinese model's predictions for the strip, and the text before the cursor they are for.
+    private var chinesePrediction: (context: String, characters: [String])?
+    /// The text of the last request for predictions, so the same request goes out once.
+    private var lastPredictionRequest: String?
 
     /// A short text that stays on the space bar while the keyboard types English, such as the
     /// words that the language model did not load. A notice and select all still come first.
@@ -888,6 +896,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             UserDefaults.standard.set(on, forKey: Self.languageKey)
         }
         loadTheModelOfTheLanguage()
+        // The strip shows the predictions of the new language.
+        showRow()
     }
 
     /// Loads the model of the language that the keyboard types, after it frees the model of the
@@ -1059,7 +1069,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     func showChineseModel(_ event: LanguageModelEvent) {
         switch event {
         case .ready:
-            return
+            // The strip can show the model's predictions now.
+            showRow()
         case .loadFailed(let reason):
             showNotice("Chinese model did not load: \(reason)")
         case .freed(let reason):
@@ -1304,12 +1315,30 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         if let preceding = before.dropLast(trigger.count).last, !preceding.isWhitespace {
             return false
         }
-        // The trigger is a command and not a word of prose, so the space after it does not
+        document.insertText(" ")
+        runTest(measurer: languageModelMeasurer, notice: notice)
+        return true
+    }
+
+    /// Starts the language model test in Chinese mode when the Pinyin letters are
+    /// `chineseLanguageModelTrigger` and the person pressed the return key. The letters go into
+    /// the field as plain text, as the return key types them, and the result lines follow.
+    private func startChineseLanguageModelTest() -> Bool {
+        guard let languageModelMeasurer, languageModelTask == nil,
+            pinyinBuffer.lowercased() == Self.chineseLanguageModelTrigger
+        else { return false }
+        commitPinyinLetters()
+        runTest(measurer: languageModelMeasurer, notice: "Language model test is running")
+        return true
+    }
+
+    /// Runs `measurer` and types each result line on a line of its own.
+    private func runTest(measurer languageModelMeasurer: LanguageModelMeasuring, notice: String) {
+        // The trigger is a command and not a word of prose, so the key after it does not
         // start a correction, and a backspace does not bring an earlier correction back.
         lastCorrection = nil
         recentWord = nil
         previousInsertWasSpace = false
-        document.insertText(" ")
         showNotice(notice)
         // The run starts here, before the task below gets its turn on the main thread.
         let lines = languageModelMeasurer.resultLines()
@@ -1335,7 +1364,6 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             self?.languageModelTask = nil
             self?.updateAutoShift()
         }
-        return true
     }
 
     /// Types a result line before the progress line, so the progress line stays last.
@@ -1501,9 +1529,10 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// `PreferredCapitals.form`. Chinese mode, a field without autocorrection, a selection,
     /// select all and a cursor inside a word give none.
     private func predictedWords() -> [String] {
-        guard !chineseMode, document.allowsAutocorrection, document.selectedText == nil, allText == nil,
-            pending == nil
-        else { return [] }
+        guard document.allowsAutocorrection, document.selectedText == nil, allText == nil, pending == nil else {
+            return []
+        }
+        if chineseMode { return chinesePredictions() }
         let before = document.textBeforeCursor
         guard let context = KeyboardTextLogic.predictionContext(before: before, after: document.textAfterCursor)
         else { return [] }
@@ -1528,6 +1557,49 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             if !shown.contains(form) { shown.append(form) }
         }
         return shown
+    }
+
+    /// The Chinese model's predictions for the text before the cursor, while no Pinyin letters
+    /// wait (`ChinesePredictionRule`). The strip stays empty until the model answers for this
+    /// text, and then it shows again. The benchmark of docs/zh-prediction-benchmark-results.md
+    /// chose the rule, also for a field without text before the cursor.
+    private func chinesePredictions() -> [String] {
+        guard pinyinBuffer.isEmpty, let chineseReranker else { return [] }
+        let context = document.textBeforeCursor
+        if let shown = chinesePrediction, shown.context == context { return shown.characters }
+        if lastPredictionRequest != context {
+            lastPredictionRequest = context
+            chineseReranker.predictions(after: context) { [weak self] characters in
+                guard let self else { return }
+                // Without an answer the next showing of the strip asks again.
+                guard let characters else {
+                    if self.lastPredictionRequest == context { self.lastPredictionRequest = nil }
+                    return
+                }
+                guard self.document.textBeforeCursor == context else { return }
+                self.chinesePrediction = (context, characters)
+                self.showRow()
+            }
+        }
+        // An answer that came during the call above is for this text too.
+        if let shown = chinesePrediction, shown.context == context { return shown.characters }
+        return []
+    }
+
+    /// Types a Chinese prediction of the strip at the cursor. The strip showed the prediction for
+    /// the text before the cursor, so other text there means that the text changed under the
+    /// finger, and the tap then types nothing. The prediction goes in as a picked candidate does.
+    private func insertChinesePrediction(_ characters: String) {
+        guard document.selectedText == nil, allText == nil, let shown = chinesePrediction,
+            shown.context == document.textBeforeCursor, shown.characters.contains(characters)
+        else { return }
+        clearProofreadSuggestion()
+        clearSpaceRemoval()
+        recentWord = nil
+        previousInsertWasSpace = false
+        lastCorrection = nil
+        insertCommittedPinyin(characters)
+        updateAutoShift()
     }
 
     /// Types a predicted word of the prediction strip in place of the letters the person typed
@@ -1665,6 +1737,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
                 return true
             }
             if text == "\n" || text == KeyboardTextLogic.lineSeparator {
+                if text == "\n", startChineseLanguageModelTest() { return true }
                 commitPinyinLetters()
                 return true
             }
@@ -2091,10 +2164,14 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         beginTypingAction(typing: true)
         defer { endTypingAction() }
         defer { proofreadAfterAPause() }
-        // The strip shows predicted words for typed English letters only, so Chinese mode or a
-        // running replacement mean the strip changed under the finger.
-        guard pending == nil, !chineseMode, pinyinBuffer.isEmpty else { return }
-        insertPredictedWord(word)
+        // The strip shows predictions only while no Pinyin letters wait, so letters or a running
+        // replacement mean the strip changed under the finger.
+        guard pending == nil, pinyinBuffer.isEmpty else { return }
+        if chineseMode {
+            insertChinesePrediction(word)
+        } else {
+            insertPredictedWord(word)
+        }
     }
 
     func keyboardView(_ keyboardView: KeyboardView, didSelectTopRowEmoji emoji: String) {

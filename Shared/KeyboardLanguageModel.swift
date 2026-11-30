@@ -142,6 +142,24 @@ final class LanguageModelScorer: @unchecked Sendable {
         return result == 1 ? .success(numbers) : .failure(LanguageModelError(reason: String(cString: error)))
     }
 
+    /// The natural log of the probability of every token right after the context ids
+    /// (`duo_lm_scorer_next_ids`), one number per token of the vocabulary. Only a scorer of
+    /// `init(idsModelPath:...)` takes ids.
+    func nextTokens(afterIDs contextIDs: [Int32]) -> Result<[Float], LanguageModelError> {
+        let count = Int(duo_lm_scorer_get_info(handle).vocabulary)
+        var numbers = [Float](repeating: 0, count: count)
+        let errorSize = Int(DUO_LM_ERROR_SIZE)
+        var error = [CChar](repeating: 0, count: errorSize)
+        let result = contextIDs.withUnsafeBufferPointer { contextBuffer in
+            numbers.withUnsafeMutableBufferPointer { buffer in
+                duo_lm_scorer_next_ids(
+                    handle, contextBuffer.baseAddress, Int32(contextIDs.count), buffer.baseAddress, Int32(count), &error,
+                    errorSize)
+            }
+        }
+        return result == 1 ? .success(numbers) : .failure(LanguageModelError(reason: String(cString: error)))
+    }
+
     var info: duo_lm_scorer_info { duo_lm_scorer_get_info(handle) }
 }
 
@@ -670,7 +688,11 @@ final class KeyboardLanguageModel: CandidateScoring, LanguageModelLoading, NextT
         case .loading: stateText = "loading"
         case .ready: stateText = String(format: "loaded in %.0f ms", lastLoad?.milliseconds ?? 0)
         case .loadFailed(let reason): stateText = "load failed: \(reason)"
-        case .freed(let reason): stateText = "freed: \(reason)"
+        case .freed(let reason):
+            // The keyboard frees the model at each switch to Chinese, so the line keeps the time
+            // of the last load.
+            stateText = "freed: \(reason)"
+                + (lastLoad.map { String(format: ", the last load took %.0f ms", $0.milliseconds) } ?? ", never loaded")
         }
         let deviceText: String
         switch device {

@@ -1007,6 +1007,29 @@ int duo_lm_scorer_tokenize(duo_lm_scorer *scorer, const char *text, int *tokens,
     return count;
 }
 
+/* The ids of a context of a scorer of token ids, in a buffer from malloc that answer_tokens frees.
+   An empty context still gets a buffer, as in answer_request. Returns NULL with the reason in
+   `error` for an id outside the vocabulary. */
+static llama_token *copy_context_ids(duo_lm_scorer *scorer, const int *context, int context_count, char *error,
+                                     size_t error_size) {
+    llama_token *context_tokens =
+        (llama_token *)malloc(sizeof(llama_token) * (size_t)(context_count > 0 ? context_count : 1));
+    if (context_tokens == NULL) {
+        set_error(error, error_size, "out of memory for the tokens");
+        return NULL;
+    }
+    for (int index = 0; index < context_count; index++) {
+        if (context[index] < 0 || context[index] >= scorer->vocabulary) {
+            set_error(error, error_size, "id %d at place %d of the context is outside the vocabulary of %d tokens",
+                      context[index], index, scorer->vocabulary);
+            free(context_tokens);
+            return NULL;
+        }
+        context_tokens[index] = (llama_token)context[index];
+    }
+    return context_tokens;
+}
+
 int duo_lm_scorer_score_ids(duo_lm_scorer *scorer, const int *context, int context_count,
                             const int *const *candidates, const int *candidate_counts, int count,
                             duo_lm_score *scores, char *error, size_t error_size) {
@@ -1052,24 +1075,37 @@ int duo_lm_scorer_score_ids(duo_lm_scorer *scorer, const int *context, int conte
         }
         candidate_tokens.lengths[candidate] = found;
     }
-    /* answer_tokens frees the buffer. An empty context still gets one, as in answer_request. */
-    llama_token *context_tokens =
-        (llama_token *)malloc(sizeof(llama_token) * (size_t)(context_count > 0 ? context_count : 1));
-    if (context_tokens == NULL) {
-        set_error(error, error_size, "out of memory for the tokens");
-        return -1;
-    }
-    for (int index = 0; index < context_count; index++) {
-        if (context[index] < 0 || context[index] >= scorer->vocabulary) {
-            set_error(error, error_size, "id %d at place %d of the context is outside the vocabulary of %d tokens",
-                      context[index], index, scorer->vocabulary);
-            free(context_tokens);
-            return -1;
-        }
-        context_tokens[index] = (llama_token)context[index];
-    }
+    llama_token *context_tokens = copy_context_ids(scorer, context, context_count, error, error_size);
+    if (context_tokens == NULL) return -1;
     scorer->info.requests++;
     return answer_tokens(scorer, context_tokens, context_count, &candidate_tokens, scores, NULL, error, error_size);
+}
+
+int duo_lm_scorer_next_ids(duo_lm_scorer *scorer, const int *context, int context_count, float *log_probabilities,
+                           int capacity, char *error, size_t error_size) {
+    if (scorer == NULL || (context == NULL && context_count > 0) || log_probabilities == NULL) {
+        set_error(error, error_size, "a pointer of the request is NULL");
+        return -1;
+    }
+    if (!scorer->reads_ids) {
+        set_error(error, error_size, "this scorer reads text (duo_lm_scorer_next); open it with duo_lm_scorer_open_ids");
+        return -1;
+    }
+    if (context_count < 0) {
+        set_error(error, error_size, "the context holds %d ids", context_count);
+        return -1;
+    }
+    if (capacity != scorer->vocabulary) {
+        set_error(error, error_size, "the request has room for %d numbers, and the vocabulary holds %d tokens",
+                  capacity, scorer->vocabulary);
+        return 0;
+    }
+    llama_token *context_tokens = copy_context_ids(scorer, context, context_count, error, error_size);
+    if (context_tokens == NULL) return -1;
+    struct candidate_tokens none;
+    none.count = 0;
+    scorer->info.requests++;
+    return answer_tokens(scorer, context_tokens, context_count, &none, NULL, log_probabilities, error, error_size);
 }
 
 int duo_lm_scorer_start_token(const duo_lm_scorer *scorer) { return scorer != NULL ? (int)scorer->start : -1; }

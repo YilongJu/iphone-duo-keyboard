@@ -134,6 +134,20 @@ final class PinyinEngine {
     /// Loads the dictionary from the bundle and the learned words from the keyboard's own
     /// settings store on the phone. The keyboard cannot offer Chinese without the dictionary
     /// file, so a missing file stops the process.
+    /// The text of `pinyin-dictionary.txt` in the bundle. The keyboard cannot offer Chinese
+    /// without it, so a missing or unreadable file stops the process.
+    static func bundledDictionaryText() -> String {
+        guard let url = Bundle(for: PinyinEngine.self).url(forResource: "pinyin-dictionary", withExtension: "txt")
+        else {
+            fatalError("pinyin-dictionary.txt is missing from the bundle")
+        }
+        do {
+            return try String(contentsOf: url, encoding: .utf8)
+        } catch {
+            fatalError("pinyin-dictionary.txt is unreadable: \(error)")
+        }
+    }
+
     static func bundled() -> PinyinEngine {
         guard let url = Bundle(for: PinyinEngine.self).url(forResource: "pinyin-dictionary", withExtension: "txt")
         else {

@@ -35,6 +35,16 @@ private struct ChineseModelFixture: Decodable {
     let rule: [RuleCase]
     let scorer: [Request]
 
+    struct Next: Decodable {
+        let context: String
+        let ids: [Int32]
+        /// The 10 ids with the highest log probability, best first, as [id, log probability].
+        let top: [[Double]]
+        let design_c: [String]
+    }
+
+    let next: [Next]
+
     static func load() throws -> ChineseModelFixture {
         let url = try XCTUnwrap(
             Bundle(for: ChineseLanguageModelTests.self).url(forResource: "chinese-model-fixture", withExtension: "json"),
@@ -84,6 +94,22 @@ final class ChineseLanguageModelTests: XCTestCase {
         let strict = ChineseRerankRule(weight: 0.5, margin: 0.5)
         XCTAssertEqual(strict.choose(engineScores: [0, -0.5], logProbabilities: [-2, 0]), 0)
         XCTAssertEqual(strict.choose(engineScores: [0, -0.4], logProbabilities: [-2, 0]), 1)
+    }
+
+    func testThePredictionRuleKeepsTheBestPredictableIds() {
+        let numbers: [Float] = [-1, -0.5, -2, -0.5, -3, -0.1]
+        // Id 1 and id 5 are not predictable. Ids 0 and 3 tie with id 3 ahead by its number.
+        XCTAssertEqual(ChinesePredictionRule.best(of: numbers, predictable: [0, 2, 3, 4], count: 3), [3, 0, 2])
+        // Of two equal numbers the lower id comes first.
+        XCTAssertEqual(ChinesePredictionRule.best(of: [-1, -1, -1], predictable: [0, 1, 2], count: 2), [0, 1])
+        XCTAssertEqual(ChinesePredictionRule.best(of: numbers, predictable: [4], count: 3), [4])
+    }
+
+    func testThePredictableIdsAreTheCharactersOfTheDictionary() {
+        let tokenizer = ChineseTokenizer(vocabularyText: ["[PAD]", "[UNK]", "\u{4F60}", "\u{597D}", "a", "\u{3002}", "\u{6211}"].joined(separator: "\n"))
+        let dictionary = ["ni\t\u{4F60}\t900", "ni hao\t\u{4F60}\u{597D}\t700", "wo\t\u{6211}\t1000", "a\ta\t5"].joined(separator: "\n")
+        // "\u{597D}" is a word only inside a longer word, "a" is no Chinese character, and "\u{3002}" is no word.
+        XCTAssertEqual(ChinesePredictionRule.predictableIDs(tokenizer: tokenizer, dictionaryText: dictionary), [2, 6])
     }
 
     func testTheEngineGivesEightReadingsOfAllTheLetters() {
@@ -173,6 +199,47 @@ final class ChineseLanguageModelScorerTests: XCTestCase {
         XCTAssertEqual(model.statistics.failedCount, 0)
     }
 
+    func testTheNextCharacterNumbersAreTheNumbersOfTheBenchmark() throws {
+        let fixture = try ChineseModelFixture.load()
+        let path = try XCTUnwrap(
+            Bundle(for: ChineseLanguageModel.self).path(forResource: ChineseLanguageModel.modelResource, ofType: "gguf"))
+        let scorer = try LanguageModelScorer(
+            idsModelPath: path, threads: ChineseLanguageModel.threads, reuse: ChineseLanguageModel.reuse,
+            device: DUO_LM_DEVICE_CPU, startToken: fixture.start_token)
+        XCTAssertEqual(fixture.next.count, 12)
+        for item in fixture.next {
+            let numbers = try scorer.nextTokens(afterIDs: item.ids).get()
+            for pair in item.top {
+                XCTAssertEqual(Double(numbers[Int(pair[0])]), pair[1], accuracy: Self.tolerance, item.context)
+            }
+            // Two of the benchmark's ids that differ by more than twice the tolerance keep their order.
+            for first in item.top.indices {
+                for second in item.top.indices where item.top[first][1] - item.top[second][1] > 2 * Self.tolerance {
+                    XCTAssertGreaterThan(numbers[Int(item.top[first][0])], numbers[Int(item.top[second][0])], item.context)
+                }
+            }
+        }
+    }
+
+    func testTheModelPredictsTheCharactersOfTheBenchmark() async throws {
+        let fixture = try ChineseModelFixture.load()
+        let model = try model()
+        for item in fixture.next {
+            let characters = await withCheckedContinuation { (continuation: CheckedContinuation<[String]?, Never>) in
+                model.predictions(after: item.context) { continuation.resume(returning: $0) }
+            }
+            let shown = try XCTUnwrap(characters, item.context)
+            XCTAssertEqual(shown.count, ChinesePredictionRule.count)
+            // The first characters agree where the benchmark's first two numbers are far apart.
+            if item.top[0][1] - item.top[1][1] > 2 * Self.tolerance {
+                XCTAssertEqual(shown.first, item.design_c.first, item.context)
+            }
+            // Most of the benchmark's 7 characters are among the 10 of the keyboard.
+            XCTAssertGreaterThanOrEqual(Set(shown).intersection(item.design_c).count, 6, item.context)
+        }
+        XCTAssertEqual(model.statistics.predictionCount, fixture.next.count)
+    }
+
     func testAScorerOfIdsRefusesText() throws {
         let path = try XCTUnwrap(
             Bundle(for: ChineseLanguageModel.self).path(forResource: ChineseLanguageModel.modelResource, ofType: "gguf"))
@@ -201,6 +268,26 @@ final class FakeChineseReranker: ChineseReranking {
     /// With true, the completions wait in `waiting` until the test runs them.
     var holdsCompletions = false
     private(set) var waiting: [() -> Void] = []
+
+    /// The characters that `predictions(after:)` answers, and the contexts it was asked for.
+    var predicted: [String]? = ["\u{7684}", "\u{4E86}"]
+    private(set) var predictionContexts: [String] = []
+    private(set) var waitingPredictions: [() -> Void] = []
+
+    func predictions(after context: String, completion: @escaping @MainActor @Sendable ([String]?) -> Void) {
+        predictionContexts.append(context)
+        let answer = predicted
+        if holdsCompletions {
+            waitingPredictions.append { completion(answer) }
+        } else {
+            completion(answer)
+        }
+    }
+
+    /// Runs the completion of the oldest request for predictions that waits.
+    func runFirstWaitingPrediction() {
+        waitingPredictions.removeFirst()()
+    }
 
     func loadInBackground() { loads += 1 }
     func unloadForOtherLanguage() { unloads += 1 }
@@ -246,13 +333,15 @@ final class ChineseRerankingControllerTests: XCTestCase {
         return engine
     }
 
-    private func makeController(before: String = "") {
+    /// A controller in Chinese mode. `configure` sets up the fake model before the switch to Chinese.
+    private func makeController(before: String = "", configure: (FakeChineseReranker) -> Void = { _ in }) {
         keyboardView = KeyboardView()
         document = FakeDocument(before: before, after: "")
         controller = KeyboardTextController(
             keyboardView: keyboardView, document: document, spellChecker: FakeSpellChecker(),
             pinyinEngine: { [unowned self] in self.engine() })
         reranker = FakeChineseReranker()
+        configure(reranker)
         loader = FakeLoader()
         controller.chineseReranker = reranker
         controller.languageModelLoader = loader
@@ -317,6 +406,83 @@ final class ChineseRerankingControllerTests: XCTestCase {
         reranker.answer = { _ in 0 }
         type(" ")
         XCTAssertEqual(document.text, readings[0].text)
+    }
+
+    func testTheLettersDuolmAndReturnRunTheLanguageModelTestInChinese() async {
+        makeController(before: "")
+        let measurer = FakeLanguageModelMeasurer()
+        controller.languageModelMeasurer = measurer
+        type("duolm")
+        XCTAssertEqual(measurer.runs, 0)
+        controller.keyboardViewReturn(keyboardView)
+        XCTAssertEqual(measurer.runs, 1)
+        await controller.languageModelTask?.value
+        XCTAssertEqual(document.text, "duolm\nmodel       fake\ndone        every step ran")
+        XCTAssertEqual(document.markedText, "")
+    }
+
+    func testOtherLettersAndReturnTypeTheLettersInChinese() {
+        for letters in ["duol", "duolmx", "nihao"] {
+            makeController(before: "")
+            let measurer = FakeLanguageModelMeasurer()
+            controller.languageModelMeasurer = measurer
+            type(letters)
+            controller.keyboardViewReturn(keyboardView)
+            XCTAssertEqual(measurer.runs, 0, letters)
+            XCTAssertEqual(document.text, letters)
+        }
+        // Without a measurer the trigger letters are plain letters.
+        makeController(before: "")
+        type("duolm")
+        controller.keyboardViewReturn(keyboardView)
+        XCTAssertEqual(document.text, "duolm")
+    }
+
+    func testTheStripShowsTheModelsCharactersAndATapTypesOne() {
+        makeController(before: "\u{6211}") { $0.predicted = ["\u{4EEC}", "\u{7684}", "\u{662F}"] }
+        // The switch to Chinese shows the strip of the text before the cursor.
+        XCTAssertEqual(reranker.predictionContexts, ["\u{6211}"])
+        XCTAssertEqual(keyboardView.predictedWords, ["\u{4EEC}", "\u{7684}", "\u{662F}"])
+        reranker.predicted = ["\u{5728}"]
+        controller.keyboardView(keyboardView, didSelectPredictedWord: "\u{7684}")
+        XCTAssertEqual(document.text, "\u{6211}\u{7684}")
+        // The strip shows the predictions after the new text.
+        XCTAssertEqual(reranker.predictionContexts.last, "\u{6211}\u{7684}")
+        XCTAssertEqual(keyboardView.predictedWords, ["\u{5728}"])
+    }
+
+    func testTheStripShowsNoPredictionsWhileLettersWait() {
+        makeController(before: "\u{6211}")
+        XCTAssertFalse(keyboardView.predictedWords.isEmpty)
+        type("ni")
+        XCTAssertEqual(keyboardView.predictedWords, [])
+        // A tap that arrives while letters wait types nothing.
+        controller.keyboardView(keyboardView, didSelectPredictedWord: "\u{7684}")
+        XCTAssertEqual(document.text, "\u{6211}ni")
+    }
+
+    func testALateAnswerForOtherTextShowsNothingAndATapOfItTypesNothing() {
+        makeController(before: "\u{6211}") { $0.holdsCompletions = true }
+        XCTAssertEqual(reranker.waitingPredictions.count, 1)
+        XCTAssertEqual(keyboardView.predictedWords, [])
+        // The text changed before the answer for the text "\u{6211}" came.
+        type("ni ")
+        XCTAssertEqual(reranker.predictionContexts.count, 2)
+        reranker.runFirstWaitingPrediction()
+        XCTAssertEqual(keyboardView.predictedWords, [])
+        let text = document.text
+        controller.keyboardView(keyboardView, didSelectPredictedWord: "\u{7684}")
+        XCTAssertEqual(document.text, text)
+    }
+
+    func testTheStripAsksAgainAfterAnAnswerWithoutCharacters() {
+        // The model was not ready at the first showing of the strip.
+        makeController(before: "\u{6211}") { $0.predicted = nil }
+        XCTAssertEqual(keyboardView.predictedWords, [])
+        reranker.predicted = ["\u{4EEC}"]
+        controller.showChineseModel(.ready)
+        XCTAssertEqual(reranker.predictionContexts, ["\u{6211}", "\u{6211}"])
+        XCTAssertEqual(keyboardView.predictedWords, ["\u{4EEC}"])
     }
 
     func testTheModelReadsTheTextBeforeTheMarkedLetters() {

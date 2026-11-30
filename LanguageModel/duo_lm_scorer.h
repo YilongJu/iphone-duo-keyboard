@@ -148,6 +148,13 @@ int duo_lm_scorer_score_ids(duo_lm_scorer *scorer, const int *context, int conte
                             const int *const *candidates, const int *candidate_counts, int count,
                             duo_lm_score *scores, char *error, size_t error_size);
 
+/* duo_lm_scorer_next for a scorer of duo_lm_scorer_open_ids: the natural log of the probability
+   of every token right after the `context_count` ids of `context` (the start token not included).
+   The window and the reuse of the cache are those of duo_lm_scorer_score_ids. The results are
+   those of duo_lm_scorer_next. The Chinese prediction strip ranks its words with these numbers. */
+int duo_lm_scorer_next_ids(duo_lm_scorer *scorer, const int *context, int context_count, float *log_probabilities,
+                           int capacity, char *error, size_t error_size);
+
 /* Tokenizes `text` the way a request does, with the repair of -1 of duo_lm_scorer.c, and writes
    at most `capacity` tokens into `tokens`. Returns the count of tokens, or -1 with the reason in
    `error`, also when the text needs more than `capacity` tokens. The speed test writes the tokens

@@ -8,6 +8,8 @@ against the code that measured option B of docs/zh-lm-benchmark.md:
   texts with white space, capitals, emoji and a combining mark.
 - rule: dev cases with the engine scores, the model's numbers of zh_score and the index that the
   rule of evaluate.py picks with the setting of the model's result json.
+- next: 12 dev contexts with the 10 most likely next ids of zh_predict_cli and the characters
+  that design C of the prediction benchmark shows (scripts/zh-lm/predict/make_next_fixture.py).
 - scorer: dev requests as texts and as token ids (the start token left out, the last 96 ids of the
   context) with zh_score's log probabilities.
   Each one has a decision gap of more than GAP: the combined score of the chosen reading beats
@@ -27,6 +29,7 @@ MODEL = "wenzhong2-gpt2-110m-ft"
 VOCAB = MODELS / MODEL / "hf" / "vocab.txt"
 SHIPPED_VOCAB = ROOT / "Shared" / "wenzhong2-vocab.txt"
 OUT = ROOT / "Tests" / "chinese-model-fixture.json"
+NEXT = ROOT / "build" / "zh-lm" / "predict" / "next_fixture.json"
 START = 511
 GAP = 0.5
 EXTRA_TEXTS = [
@@ -86,8 +89,11 @@ def main():
                 "candidates": [adapter.encode(text) for text in case["candidates"]],
                 "engine": case["engine_scores"], "lm": lm, "choice": choice,
             })
+    if not NEXT.exists():
+        raise SystemExit(f"{NEXT} is missing; run scripts/zh-lm/predict/make_next_fixture.py in WSL first")
     fixture = {"model": MODEL, "start_token": START, "w": w, "m": m, "decision_gap": GAP,
-               "tokenizer": tokenizer, "rule": rule, "scorer": scorer}
+               "tokenizer": tokenizer, "rule": rule, "scorer": scorer,
+               "next": json.loads(NEXT.read_text(encoding="utf-8"))}
     OUT.write_text(json.dumps(fixture, ensure_ascii=False, indent=0) + "\n", encoding="utf-8", newline="\n")
     print(f"{OUT}: {len(tokenizer)} texts, {len(rule)} rule cases ({changed} changed), {len(scorer)} scorer requests "
           f"({sum(1 for row in scorer if row['choice'] != 0)} changed)")

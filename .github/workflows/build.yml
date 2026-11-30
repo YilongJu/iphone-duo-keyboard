@@ -6,6 +6,11 @@ on:
     paths-ignore:
       - 'docs/**'
   workflow_dispatch:
+    inputs:
+      suites:
+        description: "Test suites to run, with one space between them (all suites when empty)"
+        required: false
+        default: ""
 
 concurrency:
   group: build-${{ github.ref }}
@@ -77,8 +82,11 @@ jobs:
           TEST_RUNNER_TYPING_OUTPUT_DIR: ${{ github.workspace }}/build/typing-evaluation/shipping-keyboard
           # The language model test writes its result lines to this folder.
           TEST_RUNNER_LANGUAGE_MODEL_OUTPUT_DIR: ${{ github.workspace }}/build/language-model-test
+          SUITES: ${{ inputs.suites }}
         run: |
           set -o pipefail
+          only=()
+          for suite in $SUITES; do only+=("-only-testing:DuoKeyboardTests/$suite"); done
           udid=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]
@@ -93,10 +101,18 @@ jobs:
             -project DuoKeyboard.xcodeproj \
             -scheme DuoKeyboard \
             -destination "platform=iOS Simulator,id=$udid" \
-            -derivedDataPath build-test | xcbeautify
+            -derivedDataPath build-test "${only[@]}" | xcbeautify
       - name: Show the language model test of the simulator
         if: always()
-        run: cat build/language-model-test/simulator.txt
+        env:
+          SUITES: ${{ inputs.suites }}
+        run: |
+          # A run of chosen suites without LanguageModelTestTests writes no such file.
+          if [ -n "$SUITES" ] && [ ! -f build/language-model-test/simulator.txt ]; then
+            echo "The chosen suites do not hold the language model test."
+          else
+            cat build/language-model-test/simulator.txt
+          fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:

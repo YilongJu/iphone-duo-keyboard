@@ -23,6 +23,8 @@ struct ChineseTokenizer {
     /// The id of each vocabulary line that is one code point.
     private let idOfScalar: [UInt32: Int32]
     let unknown: Int32
+    /// The text of each line of the vocabulary, at the place of its id.
+    let entries: [String]
     /// The count of lines of the vocabulary, which is the vocabulary of the model.
     let vocabularySize: Int
 
@@ -42,6 +44,7 @@ struct ChineseTokenizer {
         guard let unknown else { fatalError("The vocabulary of the Chinese model has no [UNK] line") }
         self.idOfScalar = ids
         self.unknown = unknown
+        self.entries = lines.map(String.init)
         self.vocabularySize = lines.count
     }
 

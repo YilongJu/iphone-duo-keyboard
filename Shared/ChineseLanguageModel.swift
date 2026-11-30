@@ -31,6 +31,47 @@ struct ChineseRerankRule: Equatable {
     }
 }
 
+/// The rule of the Chinese predictions of the strip, design C of
+/// docs/zh-prediction-benchmark-results.md: the characters with the highest probability right
+/// after the text before the cursor. A character counts when the vocabulary of the model holds it
+/// and `Shared/pinyin-dictionary.txt` lists it as a word. Of two equal numbers the lower id comes
+/// first, as in scripts/zh-lm/predict/zh_predict_cli.c.
+enum ChinesePredictionRule {
+    /// The characters the strip gets. The benchmark measured the first 3 to 7, the count that
+    /// the strip shows on the closed and the opened phone. The strip scrolls to the others.
+    static let count = 10
+
+    /// The ids of the vocabulary that the strip may offer: each a Chinese character that the
+    /// dictionary lists as a word of its own. `dictionaryText` holds the lines of
+    /// `pinyin-dictionary.txt`, "syllables<TAB>word<TAB>frequency".
+    static func predictableIDs(tokenizer: ChineseTokenizer, dictionaryText: String) -> [Int32] {
+        var characters: Set<String> = []
+        for line in dictionaryText.split(separator: "\n") {
+            let fields = line.split(separator: "\t")
+            guard fields.count == 3 else { fatalError("Bad dictionary line: \(line)") }
+            let word = fields[1]
+            if word.unicodeScalars.count == 1, let scalar = word.unicodeScalars.first, (0x4E00...0x9FFF).contains(scalar.value) {
+                characters.insert(String(word))
+            }
+        }
+        return tokenizer.entries.indices.filter { characters.contains(tokenizer.entries[$0]) }.map { Int32($0) }
+    }
+
+    /// The `count` predictable ids with the highest numbers, best first.
+    static func best(of numbers: [Float], predictable: [Int32], count: Int = ChinesePredictionRule.count) -> [Int32] {
+        var kept: [(number: Float, id: Int32)] = []
+        kept.reserveCapacity(count + 1)
+        for id in predictable {
+            let number = numbers[Int(id)]
+            if kept.count == count, let last = kept.last, !(number > last.number) { continue }
+            let place = kept.firstIndex { number > $0.number } ?? kept.count
+            kept.insert((number, id), at: place)
+            if kept.count > count { kept.removeLast() }
+        }
+        return kept.map { $0.id }
+    }
+}
+
 /// The Chinese language model as the text controller sees it.
 @MainActor
 protocol ChineseReranking: AnyObject {
@@ -44,6 +85,11 @@ protocol ChineseReranking: AnyObject {
     /// the place of a request that the model has not started yet, and the completion of that
     /// earlier request never runs.
     func rerank(context: String, readings: [PinyinReading], completion: @escaping @MainActor @Sendable (Int?) -> Void)
+    /// Asks for the predictions of the strip after `context` (`ChinesePredictionRule`).
+    /// `completion` runs on the main thread with the characters, best first, or with nil when the
+    /// model is not ready or failed. A later request takes the place of a request that the model
+    /// has not started yet, and the completion of that earlier request never runs.
+    func predictions(after context: String, completion: @escaping @MainActor @Sendable ([String]?) -> Void)
 }
 
 /// The counts and times of the Chinese model's requests, for the language model test.
@@ -55,6 +101,15 @@ struct ChineseRerankStatistics {
     private(set) var failedCount = 0
     private(set) var recentMilliseconds: [Double] = []
     private(set) var lastProblem: String?
+    /// The requests for predictions, and the time of each.
+    private(set) var predictionCount = 0
+    private(set) var recentPredictionMilliseconds: [Double] = []
+
+    mutating func recordPrediction(milliseconds: Double) {
+        predictionCount += 1
+        recentPredictionMilliseconds.append(milliseconds)
+        if recentPredictionMilliseconds.count > Self.recentLimit { recentPredictionMilliseconds.removeFirst() }
+    }
 
     mutating func recordRead(milliseconds: Double, changed: Bool) {
         readCount += 1
@@ -75,8 +130,16 @@ struct ChineseRerankStatistics {
 
     /// The time at `fraction` (0.5 for the median) of the kept times, or nil before any read.
     func percentileMilliseconds(_ fraction: Double) -> Double? {
-        guard !recentMilliseconds.isEmpty else { return nil }
-        let sorted = recentMilliseconds.sorted()
+        Self.percentile(recentMilliseconds, fraction)
+    }
+
+    func predictionPercentileMilliseconds(_ fraction: Double) -> Double? {
+        Self.percentile(recentPredictionMilliseconds, fraction)
+    }
+
+    private static func percentile(_ values: [Double], _ fraction: Double) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
         return sorted[min(sorted.count - 1, Int(fraction * Double(sorted.count)))]
     }
 }
@@ -88,10 +151,18 @@ private final class ChineseRerankRequest: @unchecked Sendable {
                  completion: @MainActor @Sendable (Int?) -> Void)?
 }
 
+/// The request for predictions that the worker reads next. `wanted` is shared under the lock.
+private final class ChinesePredictionRequest: @unchecked Sendable {
+    let lock = NSLock()
+    var wanted: (context: [Int32], scorer: LanguageModelScorer, predictable: [Int32], entries: [String],
+                 completion: @MainActor @Sendable ([String]?) -> Void)?
+}
+
 /// What a load hands to the main thread.
 private struct ChineseLoadOutcome: Sendable {
     let scorer: LanguageModelScorer?
     let tokenizer: ChineseTokenizer?
+    let predictable: [Int32]
     let error: String?
     let measurement: LanguageModelLoadMeasurement
 }
@@ -128,8 +199,10 @@ final class ChineseLanguageModel: ChineseReranking {
     private(set) var state: KeyboardLanguageModel.State = .notLoaded
     private var scorer: LanguageModelScorer?
     private var tokenizer: ChineseTokenizer?
+    private var predictable: [Int32] = []
     private let worker = LanguageModelWorker()
     private let request = ChineseRerankRequest()
+    private let predictionRequest = ChinesePredictionRequest()
     private var generation = 0
     private(set) var heldReason: String?
     private(set) var lastLoad: LanguageModelLoadMeasurement?
@@ -163,7 +236,7 @@ final class ChineseLanguageModel: ChineseReranking {
         let started = ProcessInfo.processInfo.systemUptime
         func failure(_ reason: String) -> ChineseLoadOutcome {
             ChineseLoadOutcome(
-                scorer: nil, tokenizer: nil, error: reason,
+                scorer: nil, tokenizer: nil, predictable: [], error: reason,
                 measurement: LanguageModelLoadMeasurement(milliseconds: 0, before: before, after: ProcessMemory.now()))
         }
         guard let path else { return failure("\(modelResource).gguf is missing from the bundle") }
@@ -176,9 +249,11 @@ final class ChineseLanguageModel: ChineseReranking {
             guard tokenizer.vocabularySize <= vocabulary else {
                 return failure("the vocabulary file has \(tokenizer.vocabularySize) lines, the model \(vocabulary) tokens")
             }
+            let predictable = ChinesePredictionRule.predictableIDs(
+                tokenizer: tokenizer, dictionaryText: PinyinEngine.bundledDictionaryText())
             let milliseconds = (ProcessInfo.processInfo.systemUptime - started) * 1000
             return ChineseLoadOutcome(
-                scorer: scorer, tokenizer: tokenizer, error: nil,
+                scorer: scorer, tokenizer: tokenizer, predictable: predictable, error: nil,
                 measurement: LanguageModelLoadMeasurement(milliseconds: milliseconds, before: before, after: ProcessMemory.now()))
         } catch let error as LanguageModelError {
             return failure(error.reason)
@@ -227,6 +302,7 @@ final class ChineseLanguageModel: ChineseReranking {
         if let scorer = outcome.scorer, let tokenizer = outcome.tokenizer {
             self.scorer = scorer
             self.tokenizer = tokenizer
+            predictable = outcome.predictable
             lastLoad = outcome.measurement
             state = .ready
             onEvent(.ready)
@@ -245,10 +321,14 @@ final class ChineseLanguageModel: ChineseReranking {
             generation += 1
             scorer = nil
             let request = request
+            let predictionRequest = predictionRequest
             worker.sync {
                 request.lock.lock()
                 request.wanted = nil
                 request.lock.unlock()
+                predictionRequest.lock.lock()
+                predictionRequest.wanted = nil
+                predictionRequest.lock.unlock()
             }
             state = .freed(reason)
             if announced { onEvent(.freed(reason)) }
@@ -313,6 +393,42 @@ final class ChineseLanguageModel: ChineseReranking {
         }
     }
 
+    func predictions(after context: String, completion: @escaping @MainActor @Sendable ([String]?) -> Void) {
+        guard let scorer, let tokenizer else {
+            completion(nil)
+            return
+        }
+        let contextIDs = Array(tokenizer.ids(of: context).suffix(Int(DUO_LM_MAX_CONTEXT_TOKENS)))
+        let request = predictionRequest
+        request.lock.lock()
+        request.wanted = (contextIDs, scorer, predictable, tokenizer.entries, completion)
+        request.lock.unlock()
+        worker.async {
+            request.lock.lock()
+            let wanted = request.wanted
+            request.wanted = nil
+            request.lock.unlock()
+            guard let wanted else { return }
+            let started = ProcessInfo.processInfo.systemUptime
+            let result = wanted.scorer.nextTokens(afterIDs: wanted.context)
+            let characters = (try? result.get()).map { numbers in
+                ChinesePredictionRule.best(of: numbers, predictable: wanted.predictable).map { wanted.entries[Int($0)] }
+            }
+            let milliseconds = (ProcessInfo.processInfo.systemUptime - started) * 1000
+            Task { @MainActor in
+                switch result {
+                case .success:
+                    self.statistics.recordPrediction(milliseconds: milliseconds)
+                    wanted.completion(characters)
+                case .failure(let error):
+                    self.statistics.recordFailed(error.reason)
+                    self.onEvent(.modelError(error.reason))
+                    wanted.completion(nil)
+                }
+            }
+        }
+    }
+
     /// The counts of the C scorer, while the model is loaded.
     var scorerInfo: duo_lm_scorer_info? {
         guard let scorer else { return nil }
@@ -329,7 +445,11 @@ final class ChineseLanguageModel: ChineseReranking {
         case .loading: stateText = "loading"
         case .ready: stateText = String(format: "loaded in %.0f ms", lastLoad?.milliseconds ?? 0)
         case .loadFailed(let reason): stateText = "load failed: \(reason)"
-        case .freed(let reason): stateText = "freed: \(reason)"
+        case .freed(let reason):
+            // The keyboard frees the model at each switch to English, where the test runs, so
+            // the line keeps the time of the last load.
+            stateText = "freed: \(reason)"
+                + (lastLoad.map { String(format: ", the last load took %.0f ms", $0.milliseconds) } ?? ", never loaded")
         }
         let deviceText = device == DUO_LM_DEVICE_GPU ? "GPU (Metal)" : "processor"
         var lines = ["chinese     \(Self.modelResource), \(deviceText), \(Self.threads) threads, \(stateText)"]
@@ -343,6 +463,10 @@ final class ChineseLanguageModel: ChineseReranking {
                 + "\(format(statistics.percentileMilliseconds(0.95))); the model changed the first candidate "
                 + "\(statistics.changedCount) times, \(statistics.refusedCount) requests were outside its limits, "
                 + "\(statistics.failedCount) gave a model error")
+        lines.append(
+            "chinese     \(statistics.predictionCount) predictions for the strip, time of each: median "
+                + "\(format(statistics.predictionPercentileMilliseconds(0.5))), 95th percentile "
+                + "\(format(statistics.predictionPercentileMilliseconds(0.95)))")
         if let problem = statistics.lastProblem { lines.append("chinese     last problem: \(problem)") }
         return lines
     }

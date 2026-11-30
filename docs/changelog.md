@@ -7,6 +7,29 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 78
+
+**What you notice**
+
+- In Chinese mode, the prediction strip shows 10 characters that the Chinese model finds most
+  likely after the text before the cursor, while no Pinyin letters wait. A tap types the
+  character, and the strip then shows the characters after it.
+- The strip shows them also at the start of an empty field.
+- The letters `duolm` and the return key start the language model test in Chinese mode, where
+  the colon of "duo:lm" cannot be typed.
+- The lines of the test give the time of each model's last load, also when the keyboard freed
+  that model at a switch of language.
+- The test has a line for the Chinese predictions: their count and the time of each.
+
+**Behind it**
+
+- A benchmark chose the predictions ([zh-prediction-benchmark-results.md](zh-prediction-benchmark-results.md)).
+  A simulated typist wrote 2,750 test clauses one word at a time and tapped a prediction whenever
+  one started the rest of the clause. With 4 to 7 shown items, single characters saved 17.5% of
+  the key presses. On the dev clauses, whole words of the dictionary saved less, and the
+  dictionary's most frequent words without the model saved 4.3%.
+- The C scorer has a new entry point for the next-character numbers of the Chinese model.
+
 ## Build 77
 
 Commit `ff48210`, uploaded 2026-11-30 01:43 UTC.
