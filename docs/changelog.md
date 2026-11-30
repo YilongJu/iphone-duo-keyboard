@@ -9,6 +9,8 @@ build holds its own entry. The line with the commit and the upload time follows 
 
 ## Build 81
 
+Commit `9aaeeab`, uploaded 2026-11-30 06:44 UTC.
+
 **What you notice**
 
 - The keyboard gives the next word no capital after "etc.", "e.g.", "eg.", "i.e.", "ie.",
