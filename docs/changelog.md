@@ -9,6 +9,8 @@ build holds its own entry. The line with the commit and the upload time follows 
 
 ## Build 82
 
+Commit `469f57e`, uploaded 2026-12-01 06:19 UTC.
+
 **What you notice**
 
 - The keyboard keeps a typed "ai" as typed, in any capitals. The language model changed it to
