@@ -225,9 +225,10 @@ final class EngineSpellChecker: SpellChecking {
     }
 
     func reading(previousWord: String, typed: String, textBefore: String, endsWithSpace: Bool) -> String? {
-        guard let readings = engine.readings(
+        guard let engineReadings = engine.readings(
             previousWord: previousWord, typed: typed, limit: EnglishReranker.readingCount, endsWithSpace: endsWithSpace)
         else { return nil }
+        let readings = WordsKeptAsTyped.keeping(engineReadings, typed: typed)
         guard let reranker else {
             // EnglishTypingEngine.readings holds exactly one chosen reading.
             return readings.first { $0.chosen }!.text
@@ -239,8 +240,9 @@ final class EngineSpellChecker: SpellChecking {
 
     func readAhead(previousWord: String, typed: String, textBefore: String) {
         guard let reranker,
-            let readings = engine.readings(previousWord: previousWord, typed: typed, limit: EnglishReranker.readingCount)
+            let engineReadings = engine.readings(previousWord: previousWord, typed: typed, limit: EnglishReranker.readingCount)
         else { return }
+        let readings = WordsKeptAsTyped.keeping(engineReadings, typed: typed)
         let candidates = preferredCapitals?.keepingNewWords(readings, typed: typed) ?? readings
         reranker.readAhead(readings: candidates, textBefore: textBefore, typed: typed)
     }

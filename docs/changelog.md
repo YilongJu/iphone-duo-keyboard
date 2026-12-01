@@ -7,6 +7,21 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 82
+
+**What you notice**
+
+- The keyboard keeps a typed "ai" as typed, in any capitals. The language model changed it to
+  "api" after texts such as "use the", "an" and "the new", to "air" after "the", and to "aid"
+  after "call the". The engine alone changed "ai work" to "a work" and "the ai is" to "the air is".
+
+**Behind it**
+
+- The step `WordsKeptAsTyped` drops each reading that loses a typed "ai" before the engine's
+  choice and the model's choice. The list holds the one word "ai".
+- `scripts/ai-word-check` types 69 sentences with "ai" and shows the readings of "ai" after 15
+  texts. `scripts/lm-rerank/rerank.py` has the same step.
+
 ## Build 81
 
 Commit `9aaeeab`, uploaded 2026-11-30 06:44 UTC.

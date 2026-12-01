@@ -290,6 +290,32 @@ def engine_choice(readings: list[dict], text_before: str, typed: str | None = No
     return next(r for r in readings if r["chosen"])["text"]
 
 
+# `WordsKeptAsTyped.words` of Shared/EnglishReranking.swift: typed words the keyboard never changes.
+WORDS_KEPT_AS_TYPED = {"ai"}
+
+
+def keeping_typed_words(readings: list[dict], typed: str) -> list[dict]:
+    """`WordsKeptAsTyped.keeping` of Shared/EnglishReranking.swift. The readings that hold each
+    typed word of WORDS_KEPT_AS_TYPED as often as the typed span holds it. The text as typed
+    always stays. When the engine's own choice drops such a word, the text as typed becomes the
+    chosen reading."""
+    def counts(text: str) -> dict[str, int]:
+        found: dict[str, int] = {}
+        for word in text.lower().split(" "):
+            if word:
+                found[word] = found.get(word, 0) + 1
+        return found
+
+    needed = {word: count for word, count in counts(typed).items() if word in WORDS_KEPT_AS_TYPED}
+    if not needed:
+        return readings
+    staying = [reading for reading in readings if reading["as_typed"]
+               or all(counts(reading["text"]).get(word, 0) >= count for word, count in needed.items())]
+    if any(reading["chosen"] for reading in staying):
+        return staying
+    return [dict(reading, chosen=reading["as_typed"]) for reading in staying]
+
+
 def oracle_chooser(target: str):
     """A chooser that knows the intended text: it takes the reading that keeps the field a
     prefix of the intended text, when the list holds one, and the engine's choice otherwise.
@@ -669,6 +695,7 @@ def type_case(case: dict, engine: Engine, chooser, capitals: "PreferredCapitals 
                     readings = engine.readings(word_before_space(text_before), typed_span.lower(), character == " ")
                     if readings is None:
                         return None
+                    readings = keeping_typed_words(readings, typed_span.lower())
                     if capitals is not None and protect_new_words:
                         readings = capitals.keeping_new_words(readings, typed_span.lower())
                     return chooser(readings, text_before, typed_span.lower())

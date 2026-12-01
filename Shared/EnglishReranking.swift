@@ -19,6 +19,34 @@ struct EnglishReading: Equatable {
     var typedWordsKnown = true
 }
 
+/// Typed words that the keyboard never changes. After texts such as "use the" or "the", the
+/// language model read a typed "ai" as "api", "air" or "aid", and the engine alone read
+/// "how does ai" as "how does a" (scripts/ai-word-check/README.md).
+/// `keeping_typed_words` of scripts/lm-rerank/rerank.py is the same step for the harness.
+enum WordsKeptAsTyped {
+    static let words: Set<String> = ["ai"]
+
+    /// The readings that hold each typed word of `words` as often as the typed span holds it.
+    /// The text as typed always stays. When the engine's own choice drops such a word, the text
+    /// as typed becomes the chosen reading.
+    static func keeping(_ readings: [EnglishReading], typed: String) -> [EnglishReading] {
+        func counts(_ text: String) -> [Substring: Int] {
+            text.lowercased().split(separator: " ").reduce(into: [:]) { $0[$1, default: 0] += 1 }
+        }
+        let needed = counts(typed).filter { words.contains(String($0.key)) }
+        guard !needed.isEmpty else { return readings }
+        let staying = readings.filter { reading in
+            let held = counts(reading.text)
+            return reading.asTyped || needed.allSatisfy { held[$0.key, default: 0] >= $0.value }
+        }
+        guard !staying.contains(where: { $0.chosen }) else { return staying }
+        return staying.map {
+            EnglishReading(text: $0.text, score: $0.score, slipCost: $0.slipCost, asTyped: $0.asTyped,
+                           chosen: $0.asTyped, typedWordsKnown: $0.typedWordsKnown)
+        }
+    }
+}
+
 /// The language model's two numbers for one candidate text, as natural logarithms.
 struct CandidateScore: Equatable {
     /// Probability of the candidate's tokens right after the context.
