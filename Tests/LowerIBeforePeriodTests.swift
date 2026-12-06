@@ -56,4 +56,12 @@ final class LowerIBeforePeriodTests: XCTestCase {
         type("and I. ")
         XCTAssertEqual(document.text, "and I. ")
     }
+
+    func testTheRuleReadsTheLastWordOnly() {
+        XCTAssertEqual(KeyboardTextLogic.keepingLowerIBeforePeriod("and I", typedWord: "i", terminator: "."), "and i")
+        XCTAssertEqual(KeyboardTextLogic.keepingLowerIBeforePeriod("I", typedWord: "i", terminator: "."), "i")
+        XCTAssertEqual(KeyboardTextLogic.keepingLowerIBeforePeriod("and I", typedWord: "i", terminator: ","), "and I")
+        XCTAssertEqual(KeyboardTextLogic.keepingLowerIBeforePeriod("and I", typedWord: "I", terminator: "."), "and I")
+        XCTAssertEqual(KeyboardTextLogic.keepingLowerIBeforePeriod("I am", typedWord: "i", terminator: "."), "I am")
+    }
 }

@@ -4,7 +4,8 @@
 #
 # The TestFlight workflow archives with signing off. An unsigned bundle holds no entitlements,
 # and the export takes the entitlements from the signatures of the archive, so without this step
-# the exported build would lack the app group of the speed test models. The export then signs
+# the exported build would lack the app group, which shares the settings and the kept words
+# between the app and the keyboard. The export then signs
 # again with the distribution certificate and keeps these entitlements.
 # Usage: sign_with_entitlements.sh ARCHIVE.xcarchive
 set -euo pipefail

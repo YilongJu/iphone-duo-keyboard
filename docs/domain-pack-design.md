@@ -28,7 +28,7 @@ What to do:
 
 1. Install a build of `engine/domain-pack` on the phone through TestFlight.
 2. Type the lines of "Phone checks" at the end of this page.
-3. Type `duo:work` and a space to turn the work area off, and type it again to turn it on.
+3. Turn the switch "AI and software words" in the app off and on again.
 4. Read "Decisions for the user" and say which of the 7 choices to change.
 
 The page does not settle the time and memory on the phone with the pack. The keyboard does not
@@ -251,7 +251,7 @@ flowchart LR
     protect --> model["SmolLM2 re-ranker"]
     model --> capitals["preferred capitals<br/>533 words"]
     capitals --> field["field: pytorch or PyTorch"]
-    setting["work area on or off<br/>duo:work"] -.-> supplement
+    setting["work area on or off<br/>switch in the app"] -.-> supplement
     setting -.-> protect
     setting -.-> capitals
 ```
@@ -385,9 +385,10 @@ the typed form back. The keyboard keeps that word as typed from then on.
 
 ## Work area setting
 
-The work area is on in a new install. The text `duo:work` and a space turns the work area off or
-on. The user decided both points. The keyboard takes the text out of the field and names the
-new state on the space bar. The keyboard extension stores the switch in its own settings.
+The work area is on in a new install. The switch "AI and software words" in the app's section
+"Typing" turns the work area off or on. The user decided both points. The switch lives in the
+settings store of the app group (`KeyboardSettings.workAreaIsOn`), and the keyboard reads it each
+time it appears.
 
 ## Test cases of the pack
 
@@ -808,8 +809,8 @@ The page does not build these changes.
 ## Decisions for the user
 
 The user decided three points of this page. The protection of a typed new word stays on. The
-switch stays the typed text `duo:work`, and the work area is on in a new install. The pack
-holds the 16 further words that the user asked for.
+switch is in the app, and the work area is on in a new install. The pack holds the 16 further
+words that the user asked for.
 
 Table 21. Choices that are still the user's, with what ships now.
 
@@ -888,7 +889,7 @@ Table 22. Lines to type on the phone, each followed by a space.
 | it is hard coded | no change, two words |
 | It was Monday and Tom saw us | no change |
 | we trained it with Pytorch, then one backspace | "PyTorch", then "Pytorch", and "Pytorch" stays from then on |
-| duo:work | the text goes away, and the space bar shows "AI and software words off" |
+| the switch "AI and software words" off, then "I trained the pytorch" | "porch" |
 
 ## Files of the pack
 

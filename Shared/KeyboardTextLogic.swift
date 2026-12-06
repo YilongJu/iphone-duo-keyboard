@@ -574,6 +574,17 @@ enum KeyboardTextLogic {
         return words.joined(separator: " ")
     }
 
+    /// Leaves a typed lone "i" in lower case when a period ends it. The period can be the first
+    /// of "i.e.", and a list can number its items "i.", "ii.". The last word of `text` goes back
+    /// to "i" when the typed word is "i" and the terminator is a period. A typed "I" stays.
+    static func keepingLowerIBeforePeriod(_ text: String, typedWord: String, terminator: String) -> String {
+        guard terminator == ".", typedWord == "i" else { return text }
+        var words = text.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+        guard words.last == "I" else { return text }
+        words[words.count - 1] = "i"
+        return words.joined(separator: " ")
+    }
+
     /// Gives corrected lower-case words the capitals of the typed words. A typed word that
     /// starts with a capital gives its capital to the word in the same place, or to the first
     /// word when the correction changed the count of words. The word "i" and its contractions

@@ -7,6 +7,33 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 83
+
+**What you notice**
+
+- A lone "i" before a period stays in lower case, so "i.e." and a list item "i." come out as
+  typed. Before a space, a comma or a question mark, "i" still becomes "I".
+- The app has a page "Kept words" under "Typing". The page lists the words that the keyboard
+  never corrects, and the words taken back once. Tap a word to change it, swipe to delete it,
+  tap the plus button to add one, or delete all of them.
+- The page shows the keyboard's words only while Duo Keyboard has Full Access. Without Full
+  Access, iOS does not let the keyboard write to the store that the app reads.
+- The command `duo:forget` is gone. The page "Kept words" deletes words one by one or all at once.
+- The switch "AI and software words" under "Typing" takes the place of the command `duo:work`.
+  The keyboard reads the switch each time it appears. The switch starts on. If you turned the
+  words off with `duo:work`, turn the switch off once.
+- The app is shorter. The speed test of small language models is gone: the download buttons,
+  the Core ML runs, and the commands `duo:speed` and `duo:speedreset`. The display measurements,
+  the button "Run language model test" and the field with the system-selected keyboard are gone
+  too. The field "Try Duo Keyboard" stays, and `duo:lm` in the keyboard still runs the test.
+
+**Behind it**
+
+- The kept words move from the keyboard's own store to the store of the app group the first
+  time the keyboard runs with Full Access. Words kept by earlier builds stay kept.
+- If "i" is on the list after its correction was taken back twice, delete it on the page, so
+  "i" becomes "I" again before a space.
+
 ## Build 82
 
 Commit `469f57e`, uploaded 2026-12-01 06:19 UTC.

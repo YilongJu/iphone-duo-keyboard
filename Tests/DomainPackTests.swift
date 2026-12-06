@@ -455,28 +455,25 @@ final class WorkAreaKeyboardTests: XCTestCase {
         XCTAssertEqual(document.text, "I have a lot to do ")
     }
 
-    func testTheTriggerTurnsTheWorkAreaOffAndOnAndTheStoreRemembersIt() {
-        makeController(before: "")
-        type("duo:work ")
-        XCTAssertEqual(document.text, "")
+    /// The app's switch "AI and software words" (`KeyboardSettings.workAreaIsOn`) reaches the
+    /// keyboard when the keyboard appears.
+    func testTheSwitchOfTheAppTurnsTheWorkAreaOffAndOn() {
+        let store = UserDefaults(suiteName: Self.storeName)!
+        makeController(before: "the ")
+        store.set(true, forKey: KeyboardSettings.workAreaOffKey)
+        XCTAssertTrue(spellChecker.workAreaIsOn)
+        controller.keyboardWillAppear()
         XCTAssertFalse(spellChecker.workAreaIsOn)
         XCTAssertNil(spellChecker.preferredCapitals)
-        type("the pytorch ")
+        type("pytorch ")
         XCTAssertEqual(document.text, "the porch ")
         // A new keyboard reads the stored switch.
         makeController(before: "the ")
         XCTAssertFalse(spellChecker.workAreaIsOn)
-        type("duo:work ")
-        XCTAssertEqual(document.text, "the ")
+        store.set(false, forKey: KeyboardSettings.workAreaOffKey)
+        controller.keyboardWillAppear()
         XCTAssertTrue(spellChecker.workAreaIsOn)
         type("pytorch ")
         XCTAssertEqual(document.text, "the pytorch ")
-    }
-
-    func testTheTriggerInsideALongerTextIsTypedAsText() {
-        makeController(before: "@")
-        type("duo:work ")
-        XCTAssertEqual(document.text, "@duo:work ")
-        XCTAssertTrue(spellChecker.workAreaIsOn)
     }
 }

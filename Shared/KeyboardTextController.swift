@@ -71,13 +71,11 @@ protocol SpellChecking: AnyObject {
     func keeps(_ word: String) -> Bool
     /// The words the person brought back after a correction, in alphabetical order.
     var keptWords: [String] { get }
-    /// Forgets every kept word, so the keyboard corrects them again. Returns their count.
-    func forgetKeptWords() -> Int
     /// The preferred capitals of the work area that is on, or nil without one.
     var preferredCapitals: PreferredCapitals? { get }
-    /// Turns the work area on or off, and returns a short text that names the new state. The
-    /// result is nil for a checker without a work area.
-    func toggleWorkArea() -> String?
+    /// Reads the settings that the person changes in the app, such as the switch of the work
+    /// area. The keyboard calls it each time it appears.
+    func readSettings()
 }
 
 extension SpellChecking {
@@ -94,10 +92,10 @@ extension SpellChecking {
         whenReady: @escaping @MainActor @Sendable () -> Void
     ) -> [String]? { nil }
     var preferredCapitals: PreferredCapitals? { nil }
-    func toggleWorkArea() -> String? { nil }
-    /// A checker that keeps no list has no kept words to name or forget.
+    /// A checker without settings has nothing to read.
+    func readSettings() {}
+    /// A checker that keeps no list has no kept words to name.
     var keptWords: [String] { [] }
-    func forgetKeptWords() -> Int { 0 }
 }
 
 /// A work area: the words of one field of work that the keyboard reads beside its lexicon, with
@@ -126,14 +124,9 @@ struct WorkArea {
 /// text before them.
 @MainActor
 final class EngineSpellChecker: SpellChecking {
-    private static let keptWordsKey = "englishKeptWords"
-    /// The words whose correction the person took back once. A second take-back keeps them.
-    private static let takenBackOnceKey = "englishTakenBackOnce"
     /// 1 after build 80 emptied the kept words of the earlier builds, which kept a word at its
     /// first take-back. The keyboard empties that list once.
     private static let keptWordsResetKey = "englishKeptWordsReset"
-    /// True in the store after the person turned the work area off.
-    private static let workAreaOffKey = "workAreaOff"
     private let engine: EnglishTypingEngine
     /// The work area of this checker, or nil. The engine reads its words while the area is on.
     private let workArea: WorkArea?
@@ -141,11 +134,14 @@ final class EngineSpellChecker: SpellChecking {
     /// Re-ranks the engine's readings. Without it the engine's own choice stays.
     let reranker: EnglishReranker?
     /// Words the person brought back after a correction, kept across keyboard launches.
-    private var keptWordSet: Set<String>
-    private var takenBackOnce: Set<String>
-    /// The store of the kept words. A test passes a store of its own, so the words it brings
-    /// back do not reach the keyboard or another test.
+    let keptWordList: KeptWords
+    /// The store of the checker's own marks, such as the reset of the kept words of build 80. A
+    /// test passes a store of its own, so the words it brings back do not reach the keyboard or
+    /// another test.
     private let store: UserDefaults
+    /// The store of the settings that the app changes, such as the switch of the work area
+    /// (`KeyboardSettings.workAreaOffKey`).
+    private let settingsStore: UserDefaults
 
     /// How the checker orders and writes the predicted words with the numbers of the model. The
     /// values are the choice of the benchmark (docs/prediction-strip-benchmark-results.md).
@@ -169,28 +165,36 @@ final class EngineSpellChecker: SpellChecking {
     private var requestedContext: String?
 
     /// With a work area, the checker lays the area's supplement over the engine's lexicon, unless
-    /// the store says that the person turned the area off. The checker then owns the engine's
+    /// the settings say that the person turned the area off. The checker then owns the engine's
     /// supplement, so another checker must not share that engine.
+    ///
+    /// `keptWordStore` holds the kept words, and `store` without it. When the two stores differ,
+    /// the kept words of `store` move into `keptWordStore` (`KeptWords.moveLists`).
+    /// `settingsStore` holds the settings of the app, and `store` without it.
     init(
         engine: EnglishTypingEngine, reranker: EnglishReranker?, store: UserDefaults, workArea: WorkArea? = nil,
-        predictor: NextTokenScoring? = nil
+        predictor: NextTokenScoring? = nil, keptWordStore: UserDefaults? = nil, settingsStore: UserDefaults? = nil
     ) {
         self.engine = engine
         self.predictor = predictor
         self.reranker = reranker
         self.store = store
+        let settings = settingsStore ?? store
+        self.settingsStore = settings
         self.workArea = workArea
         // A phone on which nobody has brought a word back yet does not have the stored list.
         if store.integer(forKey: Self.keptWordsResetKey) < 1 {
-            store.removeObject(forKey: Self.keptWordsKey)
+            store.removeObject(forKey: KeptWords.wordsKey)
             store.set(1, forKey: Self.keptWordsResetKey)
         }
-        keptWordSet = Set(store.stringArray(forKey: Self.keptWordsKey) ?? [])
-        takenBackOnce = Set(store.stringArray(forKey: Self.takenBackOnceKey) ?? [])
+        let kept = KeptWords(store: keptWordStore ?? store)
+        kept.moveLists(from: store)
+        keptWordList = kept
         // A store without the value gives false, so the area is on until the person turns it off.
-        workAreaIsOn = workArea != nil && !store.bool(forKey: Self.workAreaOffKey)
+        let areaOn = workArea != nil && !settings.bool(forKey: KeyboardSettings.workAreaOffKey)
+        workAreaIsOn = areaOn
         if let workArea {
-            engine.setSupplement(workAreaIsOn ? workArea.supplement : nil)
+            engine.setSupplement(areaOn ? workArea.supplement : nil)
         }
     }
 
@@ -200,24 +204,35 @@ final class EngineSpellChecker: SpellChecking {
 
     /// The engine with the English lexicon and the work area "AI and software" of the app bundle.
     /// `predictor` is the language model that orders the predicted words, or nil.
-    static func bundled(reranker: EnglishReranker?, predictor: NextTokenScoring? = nil) -> EngineSpellChecker {
-        EngineSpellChecker(
+    ///
+    /// The settings of the app come from the store of the app group (`KeyboardSettings`). With
+    /// `sharesKeptWords` the kept words live in that store too, where the app lists them. A
+    /// keyboard without Full Access cannot write to that store, so it passes false and keeps its
+    /// words in its own store.
+    static func bundled(
+        reranker: EnglishReranker?, predictor: NextTokenScoring? = nil, sharesKeptWords: Bool
+    ) -> EngineSpellChecker {
+        guard let shared = KeyboardSettings.store else {
+            preconditionFailure("this process has no access to the app group \(KeyboardSettings.appGroup)")
+        }
+        return EngineSpellChecker(
             engine: EnglishTypingEngine(
                 lexicon: TypingLexicon(resource: "lexicon-english", fullCheck: false),
                 wordTable: WordTable(resource: wordTableResource)),
-            reranker: reranker, store: .standard, workArea: .aiAndSoftware(), predictor: predictor)
+            reranker: reranker, store: .standard, workArea: .aiAndSoftware(), predictor: predictor,
+            keptWordStore: sharesKeptWords ? shared : nil, settingsStore: shared)
     }
 
     var preferredCapitals: PreferredCapitals? {
         workAreaIsOn ? workArea?.capitals : nil
     }
 
-    func toggleWorkArea() -> String? {
-        guard let workArea else { return nil }
-        workAreaIsOn.toggle()
-        store.set(!workAreaIsOn, forKey: Self.workAreaOffKey)
-        engine.setSupplement(workAreaIsOn ? workArea.supplement : nil)
-        return "\(workArea.title) words \(workAreaIsOn ? "on" : "off")"
+    func readSettings() {
+        guard let workArea else { return }
+        let on = !settingsStore.bool(forKey: KeyboardSettings.workAreaOffKey)
+        guard on != workAreaIsOn else { return }
+        workAreaIsOn = on
+        engine.setSupplement(on ? workArea.supplement : nil)
     }
 
     func reading(previousWord: String, typed: String, textBefore: String) -> String? {
@@ -312,31 +327,14 @@ final class EngineSpellChecker: SpellChecking {
     }
 
     func learn(_ word: String) {
-        let lower = word.lowercased()
-        guard !keptWordSet.contains(lower) else { return }
-        if takenBackOnce.remove(lower) != nil {
-            keptWordSet.insert(lower)
-            store.set(Array(keptWordSet), forKey: Self.keptWordsKey)
-        } else {
-            takenBackOnce.insert(lower)
-        }
-        store.set(Array(takenBackOnce), forKey: Self.takenBackOnceKey)
+        keptWordList.learn(word)
     }
 
     func keeps(_ word: String) -> Bool {
-        keptWordSet.contains(word.lowercased())
+        keptWordList.contains(word)
     }
 
-    var keptWords: [String] { keptWordSet.sorted() }
-
-    func forgetKeptWords() -> Int {
-        let count = keptWordSet.count
-        keptWordSet = []
-        takenBackOnce = []
-        store.removeObject(forKey: Self.keptWordsKey)
-        store.removeObject(forKey: Self.takenBackOnceKey)
-        return count
-    }
+    var keptWords: [String] { keptWordList.words }
 }
 
 /// Turns the keys' actions into edits of the document. The keyboard extension and the host app's
@@ -462,41 +460,16 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
 
     /// The text that starts the language model test when a space follows it.
     static let languageModelTrigger = "duo:lm"
-    /// The text that, with a space, forgets every kept word (`SpellChecking.forgetKeptWords`).
-    static let forgetKeptWordsTrigger = "duo:forget"
     /// The Pinyin letters that start the language model test in Chinese mode, with the return
     /// key. Chinese mode types a full-width colon, so "duo:lm" cannot be typed there. The return
     /// key types the letters as plain text, and nobody needs "duolm" as plain text.
     static let chineseLanguageModelTrigger = "duolm"
 
-    /// The text that turns the work area on or off when a space follows it.
-    static let workAreaTrigger = "duo:work"
-
-    /// The text that starts the speed test of the language models when a space follows it.
-    static let speedTestTrigger = "duo:speed"
-
-    /// The text that deletes the record of the speed test when a space follows it.
-    static let speedResetTrigger = "duo:speedreset"
-
     /// Runs the language model test. Without a measurer the trigger text is typed as any
     /// other text, and the test does not load a model.
     var languageModelMeasurer: LanguageModelMeasuring?
-    /// Runs the speed test of the language models (Shared/ModelSpeedTest.swift), in the same
-    /// way. The speed test and the language model test never run at the same time.
-    var speedTestMeasurer: LanguageModelMeasuring?
-    /// Deletes the record of the speed test, so the next speed test starts at the first pair.
-    var speedResetMeasurer: LanguageModelMeasuring?
-    /// Sets the pair the next speed test starts at: the number after "duo:speed", or nil.
-    var speedTestStart: ((Int?) -> Void)?
     /// The run of the test that is under way now. The tests wait for it.
     private(set) var languageModelTask: Task<Void, Never>?
-    /// The time between two writes of the progress line of a running test.
-    var progressIntervalSeconds: Double = 2
-    /// The progress line at the end of the field, as the keyboard last typed it.
-    private var progressLine: String?
-    /// True after the text before the cursor stopped ending with the progress line (the person
-    /// moved the cursor or typed). The keyboard then leaves the field alone until the next run.
-    private var progressLineStopped = false
 
     /// Loads the language model of the English corrections. The controller asks for a load
     /// when the keyboard appears in English and when the person switches to English, so
@@ -1088,6 +1061,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
 
     /// The owner calls this when the keyboard appears.
     func keyboardWillAppear() {
+        spellChecker.readSettings()
         loadTheModelOfTheLanguage()
     }
 
@@ -1320,37 +1294,9 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// A capital first letter also counts, because the keyboard capitalizes the start of a
     /// sentence. Returns false when the space should be typed by the normal rules.
     private func startLanguageModelTest() -> Bool {
-        if forgetKeptWords() { return true }
-        if let languageModelMeasurer,
-            startTest(trigger: Self.languageModelTrigger, measurer: languageModelMeasurer,
-                      notice: "Language model test is running")
-        {
-            return true
-        }
-        if let speedResetMeasurer,
-            startTest(trigger: Self.speedResetTrigger, measurer: speedResetMeasurer, notice: "Speed test record deleted")
-        {
-            return true
-        }
-        // "duo:speed" may carry the pair to start at, as in "duo:speed16".
-        if let speedTestMeasurer, let found = speedTrigger() {
-            if languageModelTask == nil { speedTestStart?(found.start) }
-            if startTest(trigger: found.trigger, measurer: speedTestMeasurer, notice: "Speed test is running") {
-                return true
-            }
-        }
-        return false
-    }
-
-    /// The speed test trigger at the end of the text before the cursor, with the start pair when
-    /// one or two digits follow "duo:speed". Nil when the text does not end with the trigger.
-    private func speedTrigger() -> (trigger: String, start: Int?)? {
-        let before = document.textBeforeCursor.lowercased()
-        let digits = String(before.reversed().prefix { $0.isASCII && $0.isNumber }.reversed())
-        guard digits.count <= 2 else { return nil }
-        let trigger = Self.speedTestTrigger + digits
-        guard before.hasSuffix(trigger) else { return nil }
-        return (trigger, digits.isEmpty ? nil : Int(digits))
+        guard let languageModelMeasurer else { return false }
+        return startTest(
+            trigger: Self.languageModelTrigger, measurer: languageModelMeasurer, notice: "Language model test is running")
     }
 
     /// Starts `measurer` when `trigger` stands right before the cursor as a word of its own.
@@ -1369,28 +1315,12 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         return true
     }
 
-    /// Forgets every kept word when `forgetKeptWordsTrigger` stands right before the cursor as a
-    /// word of its own, and types the space. The space bar names the count of forgotten words.
-    private func forgetKeptWords() -> Bool {
-        let trigger = Self.forgetKeptWordsTrigger
-        let before = document.textBeforeCursor
-        guard languageModelTask == nil, before.lowercased().hasSuffix(trigger) else { return false }
-        if let preceding = before.dropLast(trigger.count).last, !preceding.isWhitespace { return false }
-        let count = spellChecker.forgetKeptWords()
-        lastCorrection = nil
-        recentWord = nil
-        previousInsertWasSpace = false
-        document.insertText(" ")
-        showNotice(count == 1 ? "Forgot 1 kept word" : "Forgot \(count) kept words")
-        return true
-    }
-
     /// The line of the language model test (`duo:lm`) that names the kept words.
     func keptWordsLine() -> String {
         let words = spellChecker.keptWords
         return "kept        \(words.count) words stay as typed after a correction was taken back"
             + (words.isEmpty ? "" : ": " + words.joined(separator: ", "))
-            + "; \(Self.forgetKeptWordsTrigger) and a space forgets them"
+            + "; the app's page Kept words changes them"
     }
 
     /// Starts the language model test in Chinese mode when the Pinyin letters are
@@ -1415,78 +1345,18 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         showNotice(notice)
         // The run starts here, before the task below gets its turn on the main thread.
         let lines = languageModelMeasurer.resultLines()
-        progressLine = nil
-        progressLineStopped = false
-        let interval = progressIntervalSeconds
-        let ticker = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
-                guard !Task.isCancelled else { return }
-                self?.writeProgressLine(languageModelMeasurer.progressText())
-                if let caption = languageModelMeasurer.progressCaption() {
-                    self?.showNotice(caption)
-                }
-            }
-        }
         languageModelTask = Task { [weak self] in
             for await line in lines {
                 self?.insertResultLine(line)
             }
-            ticker.cancel()
-            self?.writeProgressLine(nil)
             self?.languageModelTask = nil
             self?.updateAutoShift()
         }
     }
 
-    /// Types a result line before the progress line, so the progress line stays last.
+    /// Types a result line on a line of its own.
     private func insertResultLine(_ line: String) {
-        let progress = progressLine
-        writeProgressLine(nil)
         withoutTypingCount { document.insertText("\n" + line) }
-        if let progress { writeProgressLine(progress) }
-    }
-
-    /// Takes the progress line out of the field and types `text` in its place, on a line of its
-    /// own. The keyboard deletes only when the text before the cursor ends with the line it
-    /// typed, so the person's own text is never deleted.
-    private func writeProgressLine(_ text: String?) {
-        if let old = progressLine {
-            progressLine = nil
-            // Some apps hand the keyboard only the text of the current line, without the line
-            // break before it, so the line break counts when the text shows it.
-            let before = document.textBeforeCursor
-            let rest = before.dropLast(old.count)
-            guard before.hasSuffix(old), rest.isEmpty || rest.hasSuffix("\n") else {
-                progressLineStopped = true
-                return
-            }
-            withoutTypingCount { deleteBackward(count: old.count + 1) }
-        }
-        guard let text, !progressLineStopped else { return }
-        withoutTypingCount { document.insertText("\n" + text) }
-        progressLine = text
-    }
-
-    // MARK: Work area
-
-    /// Turns the work area on or off when the trigger text stands right before the cursor as a
-    /// word of its own, takes the trigger text out of the field, and names the new state on the
-    /// space bar. A capital first letter also counts, as for the language model test. Returns
-    /// false when the space should be typed by the normal rules.
-    private func toggleWorkArea() -> Bool {
-        let before = document.textBeforeCursor
-        guard before.lowercased().hasSuffix(Self.workAreaTrigger) else { return false }
-        if let preceding = before.dropLast(Self.workAreaTrigger.count).last, !preceding.isWhitespace {
-            return false
-        }
-        guard let state = spellChecker.toggleWorkArea() else { return false }
-        lastCorrection = nil
-        recentWord = nil
-        previousInsertWasSpace = false
-        deleteBackward(count: Self.workAreaTrigger.count)
-        showNotice(state)
-        return true
     }
 
     // MARK: Chinese
@@ -1979,10 +1849,6 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             updateAutoShift()
             return
         }
-        if text == " ", !chineseMode, toggleWorkArea() {
-            updateAutoShift()
-            return
-        }
         let now = ProcessInfo.processInfo.systemUptime
         if text == " ", !chineseMode, previousInsertWasSpace, now - lastSpaceTime < 1.5,
             KeyboardTextLogic.shouldReplaceDoubleSpace(before: document.textBeforeCursor) {
@@ -2086,12 +1952,15 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         let wordsRead = comma ? reading.map { String($0.dropLast()) } : reading
         let typedLetters = comma ? String(typedSpan.dropLast()) : typedSpan
         // A reading of two words together replaces an earlier reading of the first word alone.
-        // Without a reading the shown text stays, and only a lone "i" gets its capital.
+        // Without a reading the shown text stays, and only a lone "i" gets its capital, except
+        // before a period, as in "i.e." (`keepingLowerIBeforePeriod`).
         // A lone "j" before a space becomes "I" (`readingLoneJAsI`).
-        let restored = KeyboardTextLogic.readingLoneJAsI(
-            wordsRead.map { KeyboardTextLogic.restoringCapitals(in: $0, from: typedLetters) }
-                ?? KeyboardTextLogic.restoringCapitals(in: shownSpan, from: shownSpan),
-            typedWord: word, followedBySpace: followedBySpace)
+        let restored = KeyboardTextLogic.keepingLowerIBeforePeriod(
+            KeyboardTextLogic.readingLoneJAsI(
+                wordsRead.map { KeyboardTextLogic.restoringCapitals(in: $0, from: typedLetters) }
+                    ?? KeyboardTextLogic.restoringCapitals(in: shownSpan, from: shownSpan),
+                typedWord: word, followedBySpace: followedBySpace),
+            typedWord: word, terminator: terminator)
         // A word whose first letter was typed as a symbol key gets the capital that the
         // keyboard types by itself at that place, as in "[lease" at the start of a sentence.
         let repaired = KeyboardTextLogic.capitalizingRepairedFirstLetters(

@@ -69,7 +69,7 @@ final class LoneJTests: XCTestCase {
         return (checker, store)
     }
 
-    func testASecondTakeBackKeepsAWordUntilTheForgetCommand() {
+    func testASecondTakeBackKeepsAWordUntilTheListDropsIt() {
         let suite = "LoneJTests.kept"
         let (checker, store) = engineChecker(suite: suite)
         defer { store.removePersistentDomain(forName: suite) }
@@ -96,13 +96,12 @@ final class LoneJTests: XCTestCase {
         XCTAssertTrue(controller.keptWordsLine().contains("1 words stay as typed after a correction was taken back: thst"))
         type(" thst ")
         XCTAssertEqual(document.text, "thst \nthst thst ")
-        // The command forgets the kept words, and the next "thst" is corrected again.
-        type("\nduo:forget ")
+        // The page Kept words of the app deletes the word, and the next "thst" is corrected again.
+        checker.keptWordList.remove("thst")
         XCTAssertEqual(checker.keptWords, [])
         XCTAssertNil(store.stringArray(forKey: "englishKeptWords"))
-        XCTAssertNil(store.stringArray(forKey: "englishTakenBackOnce"))
-        type("thst ")
-        XCTAssertEqual(document.text, "thst \nthst thst \nduo:forget that ")
+        type("\nthst ")
+        XCTAssertEqual(document.text, "thst \nthst thst \nthat ")
     }
 
     func testTheCheckerEmptiesTheKeptWordsOfEarlierBuildsOnce() {

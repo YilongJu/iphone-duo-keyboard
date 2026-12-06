@@ -75,7 +75,7 @@ enum ChinesePredictionRule {
 /// The Chinese language model as the text controller sees it.
 @MainActor
 protocol ChineseReranking: AnyObject {
-    /// Starts a load on a thread of its own, unless the model is loaded, loading or held.
+    /// Starts a load on a thread of its own, unless the model is loaded or loading.
     func loadInBackground()
     /// Frees the model without a notice on the space bar, because the person switched to English.
     func unloadForOtherLanguage()
@@ -204,7 +204,6 @@ final class ChineseLanguageModel: ChineseReranking {
     private let request = ChineseRerankRequest()
     private let predictionRequest = ChinesePredictionRequest()
     private var generation = 0
-    private(set) var heldReason: String?
     private(set) var lastLoad: LanguageModelLoadMeasurement?
     private(set) var statistics = ChineseRerankStatistics()
     /// Receives each change of the model on the main thread.
@@ -263,7 +262,6 @@ final class ChineseLanguageModel: ChineseReranking {
     }
 
     func loadInBackground() {
-        if heldReason != nil { return }
         switch state {
         case .loading, .ready: return
         case .notLoaded, .loadFailed, .freed: break
@@ -339,16 +337,6 @@ final class ChineseLanguageModel: ChineseReranking {
 
     func unloadForOtherLanguage() {
         unload(reason: "the keyboard types English", announced: false)
-    }
-
-    /// Frees the model and keeps it freed until `release()`, as for the speed test.
-    func hold(reason: String) {
-        heldReason = reason
-        unload(reason: reason, announced: false)
-    }
-
-    func release() {
-        heldReason = nil
     }
 
     func rerank(context: String, readings: [PinyinReading], completion: @escaping @MainActor @Sendable (Int?) -> Void) {

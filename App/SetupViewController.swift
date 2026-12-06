@@ -1,32 +1,10 @@
 import UIKit
 
-/// The host app's only screen. The screen has five parts: setup steps, a field that uses the
-/// system-selected keyboard, a field that always shows this app's keyboard, the display
-/// measurements that decide which layout appears, and the language model test.
+/// The host app's main screen. The screen has three parts: setup steps, the typing settings with
+/// the page of kept words, and a field that always shows this app's keyboard.
 final class SetupViewController: UIViewController, UITextViewDelegate {
     private let scrollView = UIScrollView()
     private let stack = UIStackView()
-    private let diagnosticsLabel = UILabel()
-    private let languageModelButton = UIButton(type: .system)
-    private let languageModelResults = UITextView()
-    private let languageModelTest = BundledLanguageModelTest()
-    private let speedModelStatus = UITextView()
-    private var speedModelButtons: [UIButton] = []
-    private let appSpeedButton = UIButton(type: .system)
-    private let appSpeedResults = UITextView()
-    /// The progress line of the running test, written again every 2 seconds.
-    private let appSpeedProgress = UILabel()
-    /// The pair the app's run starts at, as in "duo:speed6". Empty starts at the first pair.
-    private let appSpeedStart = UITextField()
-    /// The record of the app's run, so a run that stopped goes on at the next tap, as in the
-    /// keyboard. It is apart from the keyboard's record, in the app's own container.
-    private let appSpeedFolder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("model-speed-progress-app", isDirectory: true)
-    /// The MetricKit diagnostics of the app, such as a crash during an earlier run.
-    private let appDiagnostics = ModelSpeedDiagnostics(
-        file: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("model-speed-diagnostics-app.txt"))
-    private let systemField = UITextView()
     private let previewField = UITextView()
     private let previewKeyboard = KeyboardView()
     private let previewContainer = UIInputView(frame: .zero, inputViewStyle: .keyboard)
@@ -40,7 +18,8 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
     private let chineseModel = ChineseLanguageModel.bundled(device: DUO_LM_DEVICE_GPU)
     private lazy var textController = KeyboardTextController(
         keyboardView: previewKeyboard, document: previewDocument,
-        spellChecker: EngineSpellChecker.bundled(reranker: reranker, predictor: languageModel), pinyinEngine: { PinyinEngine.bundled() })
+        spellChecker: EngineSpellChecker.bundled(reranker: reranker, predictor: languageModel, sharesKeptWords: true),
+        pinyinEngine: { PinyinEngine.bundled() })
     private var didAutoFocus = false
 
     override func viewDidLoad() {
@@ -88,43 +67,36 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
         }))
 
         stack.addArrangedSubview(makeLabel("Typing", style: .headline))
-        stack.addArrangedSubview(makeBackspaceSetting())
+        stack.addArrangedSubview(makeSetting(
+            title: "Backspace takes back a correction",
+            note: "On: one backspace right after an autocorrection brings back what you typed. "
+                + "Off: that backspace deletes one character. The Backward key takes a correction back either way.",
+            identifier: "backspaceTakesBackCorrection", isOn: KeyboardSettings.backspaceTakesBackCorrection
+        ) { KeyboardSettings.backspaceTakesBackCorrection = $0 })
+        stack.addArrangedSubview(makeSetting(
+            title: "AI and software words",
+            note: "On: the keyboard knows words such as PyTorch, GPU and LLM, writes them in their usual "
+                + "capitals, and leaves them as typed. The keyboard reads the switch each time it appears.",
+            identifier: "workAreaIsOn", isOn: KeyboardSettings.workAreaIsOn
+        ) { KeyboardSettings.workAreaIsOn = $0 })
+        // The page of the words that the keyboard keeps as typed.
+        var keptConfiguration = UIButton.Configuration.bordered()
+        keptConfiguration.title = "Kept words"
+        let keptButton = UIButton(configuration: keptConfiguration, primaryAction: UIAction { [weak self] _ in
+            guard let self else { return }
+            guard let store = KeyboardSettings.store else {
+                preconditionFailure("the app has no access to the app group \(KeyboardSettings.appGroup)")
+            }
+            self.present(
+                UINavigationController(rootViewController: KeptWordsViewController(list: KeptWords(store: store))),
+                animated: true)
+        })
+        keptButton.accessibilityIdentifier = "keptWordsButton"
+        stack.addArrangedSubview(keptButton)
 
-        stack.addArrangedSubview(makeLabel("Field with the system-selected keyboard", style: .headline))
-        configure(systemField, identifier: "systemField")
-        stack.addArrangedSubview(systemField)
-
-        stack.addArrangedSubview(makeLabel("Field that always shows Duo Keyboard", style: .headline))
+        stack.addArrangedSubview(makeLabel("Try Duo Keyboard", style: .headline))
         configure(previewField, identifier: "previewField")
         stack.addArrangedSubview(previewField)
-
-        stack.addArrangedSubview(makeLabel("Display measurements", style: .headline))
-        diagnosticsLabel.numberOfLines = 0
-        diagnosticsLabel.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
-        diagnosticsLabel.accessibilityIdentifier = "diagnostics"
-        stack.addArrangedSubview(diagnosticsLabel)
-
-        stack.addArrangedSubview(makeLabel("Language model test", style: .headline))
-        var testConfiguration = UIButton.Configuration.filled()
-        testConfiguration.title = "Run language model test"
-        languageModelButton.configuration = testConfiguration
-        languageModelButton.accessibilityIdentifier = "languageModelButton"
-        languageModelButton.addAction(UIAction { [weak self] _ in
-            self?.runLanguageModelTest()
-        }, for: .touchUpInside)
-        stack.addArrangedSubview(languageModelButton)
-        // A text view lets the person select and copy the result lines.
-        languageModelResults.isEditable = false
-        languageModelResults.isScrollEnabled = false
-        languageModelResults.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
-        languageModelResults.backgroundColor = .clear
-        languageModelResults.textContainerInset = .zero
-        languageModelResults.textContainer.lineFragmentPadding = 0
-        languageModelResults.accessibilityIdentifier = "languageModelResults"
-        languageModelResults.text = "The test runs in this app. For the keyboard's own numbers, "
-            + "type duo:lm and a space with Duo Keyboard in the Notes app."
-        stack.addArrangedSubview(languageModelResults)
-        addSpeedModelSection()
 
         textController.proofreader = SystemModelProofreader()
         textController.languageModelLoader = languageModel
@@ -137,10 +109,6 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
         }
         reranker.onModelError = { [weak self] reason in
             self?.textController.show(.modelError(reason))
-        }
-        languageModelTest.keyboardLines = { [weak self, languageModel, reranker, chineseModel] in
-            languageModel.reportLines(statistics: reranker.statistics) + chineseModel.reportLines()
-                + [self?.textController.keptWordsLine()].compactMap { $0 }
         }
         textController.rememberLanguage()
         textController.onDismiss = { [weak self] in
@@ -172,7 +140,6 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         updatePreviewKeyboardSize()
-        updateDiagnostics()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -189,26 +156,24 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
         }
     }
 
-    /// The switch of `KeyboardSettings.backspaceTakesBackCorrection`, with a line that says what
-    /// it does. The keyboard reads the setting at each backspace.
-    private func makeBackspaceSetting() -> UIView {
-        let title = makeLabel("Backspace takes back a correction", style: .body)
+    /// A switch of a setting in `KeyboardSettings`, with a line under it that says what it does.
+    private func makeSetting(
+        title: String, note: String, identifier: String, isOn: Bool, onChange: @escaping (Bool) -> Void
+    ) -> UIView {
+        let label = makeLabel(title, style: .body)
         let toggle = UISwitch()
-        toggle.isOn = KeyboardSettings.backspaceTakesBackCorrection
-        toggle.accessibilityIdentifier = "backspaceTakesBackCorrection"
+        toggle.isOn = isOn
+        toggle.accessibilityIdentifier = identifier
         toggle.addAction(UIAction { action in
             guard let toggle = action.sender as? UISwitch else { return }
-            KeyboardSettings.backspaceTakesBackCorrection = toggle.isOn
+            onChange(toggle.isOn)
         }, for: .valueChanged)
-        let row = UIStackView(arrangedSubviews: [title, toggle])
+        let row = UIStackView(arrangedSubviews: [label, toggle])
         row.alignment = .center
         row.spacing = 12
-        let note = makeLabel(
-            "On: one backspace right after an autocorrection brings back what you typed. "
-                + "Off: that backspace deletes one character. The Backward key takes a correction back either way.",
-            style: .footnote)
-        note.textColor = .secondaryLabel
-        let group = UIStackView(arrangedSubviews: [row, note])
+        let noteLabel = makeLabel(note, style: .footnote)
+        noteLabel.textColor = .secondaryLabel
+        let group = UIStackView(arrangedSubviews: [row, noteLabel])
         group.axis = .vertical
         group.spacing = 4
         return group
@@ -250,220 +215,10 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
         }
     }
 
-    private func updateDiagnostics() {
-        let screen = view.window?.windowScene?.screen
-        let screenSize = screen?.bounds.size ?? .zero
-        let layout: String
-        switch KeyboardView.style(forWidth: view.bounds.width) {
-        case .compact: layout = "compact"
-        case .wide: layout = "wide"
-        case .split: layout = "split"
-        }
-        let idiom = traitCollection.userInterfaceIdiom == .pad ? "pad" : "phone"
-        let sizeClass = traitCollection.horizontalSizeClass == .regular ? "regular" : "compact"
-        let heightClass = traitCollection.verticalSizeClass == .regular ? "regular" : "compact"
-        var systemInfo = utsname()
-        uname(&systemInfo)
-        let model = withUnsafeBytes(of: systemInfo.machine) { bytes in
-            String(decoding: bytes.prefix(while: { $0 != 0 }), as: UTF8.self)
-        }
-        diagnosticsLabel.text = [
-            "window     \(Int(view.bounds.width)) x \(Int(view.bounds.height)) pt",
-            "screen     \(Int(screenSize.width)) x \(Int(screenSize.height)) pt, scale \(screen?.scale ?? 0)",
-            "idiom      \(idiom)",
-            "width      \(sizeClass) size class",
-            "height     \(heightClass) size class",
-            "layout     \(layout) (wide starts at \(Int(KeyboardView.wideMinimumWidth)) pt)",
-            "model      \(model)",
-            "system     iOS \(UIDevice.current.systemVersion)",
-        ].joined(separator: "\n")
-    }
-
-    /// Runs the language model test in the app's own process and shows each result line when
-    /// the line exists. iOS allows an app far more memory than a keyboard, so the numbers
-    /// to hold against the keyboard's limit come from the same test inside the keyboard.
-    private func runLanguageModelTest() {
-        languageModelButton.isEnabled = false
-        languageModelResults.text = ""
-        let lines = languageModelTest.resultLines()
-        Task { [weak self] in
-            for await line in lines {
-                guard let self else { return }
-                self.languageModelResults.text = (self.languageModelResults.text ?? "") + line + "\n"
-            }
-            self?.languageModelButton.isEnabled = true
-        }
-    }
-
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
         languageModel.unload(reason: "memory warning")
         chineseModel.unload(reason: "memory warning")
-    }
-
-    // MARK: Speed test models
-
-    /// One button per test model of the speed test (docs/model-speed-design.md). A tap downloads
-    /// the model into the shared container of the app group. The keyboard then runs it when the
-    /// person types duo:speed and a space.
-    private func addSpeedModelSection() {
-        stack.addArrangedSubview(makeLabel("Speed test models", style: .headline))
-        speedModelStatus.isEditable = false
-        speedModelStatus.isScrollEnabled = false
-        speedModelStatus.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
-        speedModelStatus.backgroundColor = .clear
-        speedModelStatus.textContainerInset = .zero
-        speedModelStatus.textContainer.lineFragmentPadding = 0
-        speedModelStatus.accessibilityIdentifier = "speedModelStatus"
-        let catalog: ModelSpeedCatalog
-        do {
-            catalog = try ModelSpeedCatalog.bundled()
-        } catch {
-            speedModelStatus.text = "The catalog did not load: \(error)"
-            stack.addArrangedSubview(speedModelStatus)
-            return
-        }
-        guard let folder = ModelSpeedCatalog.sharedFolder() else {
-            speedModelStatus.text = "This build has no access to the app group \(ModelSpeedCatalog.appGroup)."
-            stack.addArrangedSubview(speedModelStatus)
-            return
-        }
-        let downloader = ModelSpeedDownloader(session: .shared, folder: folder)
-        for model in catalog.models {
-            var configuration = UIButton.Configuration.bordered()
-            configuration.title = String(format: "Download %@ (%.0f MB)", model.title, Double(model.bytes) / 1_048_576)
-            let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
-                self?.download(model, with: downloader)
-            })
-            button.accessibilityIdentifier = "download-\(model.id)"
-            speedModelButtons.append(button)
-            stack.addArrangedSubview(button)
-        }
-        var removeConfiguration = UIButton.Configuration.bordered()
-        removeConfiguration.title = "Remove every speed test model"
-        let removeButton = UIButton(configuration: removeConfiguration, primaryAction: UIAction { [weak self] _ in
-            guard let self else { return }
-            do {
-                for model in catalog.models { try downloader.remove(model) }
-                self.speedModelStatus.text = "Every speed test model is removed."
-            } catch {
-                self.speedModelStatus.text = "The removal failed: \(error)"
-            }
-        })
-        speedModelButtons.append(removeButton)
-        stack.addArrangedSubview(removeButton)
-        speedModelStatus.text = "Tap a model to download it. Then type duo:speed and a space with Duo Keyboard "
-            + "in the Notes app. The keyboard runs every model that is in place."
-        stack.addArrangedSubview(speedModelStatus)
-        addAppSpeedTest()
-    }
-
-    /// Runs the Core ML pairs of the speed test in this app, which iOS allows far more memory
-    /// than a keyboard and which is in the foreground. When a pair runs here and stops the
-    /// keyboard, the cause is the keyboard's limits and not the model or the code.
-    private func addAppSpeedTest() {
-        appDiagnostics.start()
-        stack.addArrangedSubview(makeLabel("Core ML pairs in this app", style: .headline))
-        var configuration = UIButton.Configuration.filled()
-        configuration.title = "Run the Core ML pairs in this app"
-        appSpeedButton.configuration = configuration
-        appSpeedButton.accessibilityIdentifier = "appSpeedButton"
-        appSpeedButton.addAction(UIAction { [weak self] _ in
-            self?.runAppSpeedTest()
-        }, for: .touchUpInside)
-        appSpeedStart.placeholder = "Start at pair (empty: the first pair)"
-        appSpeedStart.keyboardType = .numberPad
-        appSpeedStart.borderStyle = .roundedRect
-        appSpeedStart.accessibilityIdentifier = "appSpeedStart"
-        stack.addArrangedSubview(appSpeedStart)
-        stack.addArrangedSubview(appSpeedButton)
-        appSpeedProgress.font = .monospacedSystemFont(ofSize: 13, weight: .semibold)
-        appSpeedProgress.numberOfLines = 0
-        appSpeedProgress.accessibilityIdentifier = "appSpeedProgress"
-        stack.addArrangedSubview(appSpeedProgress)
-        var resetConfiguration = UIButton.Configuration.bordered()
-        resetConfiguration.title = "Delete the record of the app's run"
-        stack.addArrangedSubview(UIButton(configuration: resetConfiguration, primaryAction: UIAction { [weak self] _ in
-            guard let self else { return }
-            do {
-                try ModelSpeedProgress.reset(self.appSpeedFolder)
-                self.appSpeedResults.text = "The record is deleted. The next run starts at the first pair."
-            } catch {
-                self.appSpeedResults.text = "The record was not deleted: \(error)"
-            }
-        }))
-        var copyConfiguration = UIButton.Configuration.bordered()
-        copyConfiguration.title = "Copy the result lines"
-        stack.addArrangedSubview(UIButton(configuration: copyConfiguration, primaryAction: UIAction { [weak self] _ in
-            UIPasteboard.general.string = self?.appSpeedResults.text
-        }))
-        appSpeedResults.isEditable = false
-        appSpeedResults.isScrollEnabled = false
-        appSpeedResults.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
-        appSpeedResults.backgroundColor = .clear
-        appSpeedResults.textContainerInset = .zero
-        appSpeedResults.textContainer.lineFragmentPadding = 0
-        appSpeedResults.accessibilityIdentifier = "appSpeedResults"
-        appSpeedResults.text = "Runs pairs 13 to 22 in this app. Keep the app open: the screen stays on during the run. "
-            + "After a stop, tap the button again: the run shows the kept lines and goes on."
-        stack.addArrangedSubview(appSpeedResults)
-    }
-
-    private func runAppSpeedTest() {
-        appSpeedButton.isEnabled = false
-        appSpeedResults.text = ""
-        // The screen stays on, so the app stays in the foreground for the whole run.
-        UIApplication.shared.isIdleTimerDisabled = true
-        let test = ModelSpeedTest(
-            runtimes: [.coreMLGPU, .coreMLNeuralEngine], progressFolder: appSpeedFolder,
-            diagnosticsFile: appDiagnostics.file)
-        appSpeedStart.resignFirstResponder()
-        let startText = (appSpeedStart.text ?? "").trimmingCharacters(in: .whitespaces)
-        if !startText.isEmpty {
-            guard let start = Int(startText) else {
-                appSpeedResults.text = "The start pair \"\(startText)\" is not a number."
-                UIApplication.shared.isIdleTimerDisabled = false
-                appSpeedButton.isEnabled = true
-                return
-            }
-            test.startPair = start
-        }
-        let lines = test.resultLines()
-        let ticker = Task { [weak self] in
-            while !Task.isCancelled {
-                self?.appSpeedProgress.text = test.progressCaption()
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
-            }
-        }
-        Task { [weak self] in
-            for await line in lines {
-                guard let self else { return }
-                self.appSpeedResults.text = (self.appSpeedResults.text ?? "") + line + "\n"
-            }
-            ticker.cancel()
-            self?.appSpeedProgress.text = "The run ended."
-            UIApplication.shared.isIdleTimerDisabled = false
-            self?.appSpeedButton.isEnabled = true
-        }
-    }
-
-    private func download(_ model: ModelSpeedCatalog.Model, with downloader: ModelSpeedDownloader) {
-        speedModelButtons.forEach { $0.isEnabled = false }
-        speedModelStatus.text = ""
-        Task { [weak self] in
-            do {
-                try await downloader.download(model) { line in
-                    Task { @MainActor in self?.appendSpeedStatus(line) }
-                }
-            } catch {
-                self?.appendSpeedStatus("\(model.title): failed: \(error)")
-            }
-            self?.speedModelButtons.forEach { $0.isEnabled = true }
-        }
-    }
-
-    private func appendSpeedStatus(_ line: String) {
-        speedModelStatus.text = (speedModelStatus.text ?? "") + line + "\n"
     }
 
     // MARK: UITextViewDelegate

@@ -26,12 +26,14 @@ final class KeyboardViewController: UIInputViewController {
     private static let sharedChineseModel = ChineseLanguageModel.bundled(device: DUO_LM_DEVICE_GPU)
     private let chineseModel = KeyboardViewController.sharedChineseModel
     private lazy var reranker = EnglishReranker(scorer: languageModel, rule: KeyboardLanguageModel.rule)
+    /// The kept words go to the store of the app group, where the app lists them, when the
+    /// person gave the keyboard Full Access. Without it iOS does not let the keyboard write there.
     private lazy var textController = KeyboardTextController(
-        keyboardView: keyboardView, document: document, spellChecker: EngineSpellChecker.bundled(reranker: reranker, predictor: languageModel),
+        keyboardView: keyboardView, document: document,
+        spellChecker: EngineSpellChecker.bundled(
+            reranker: reranker, predictor: languageModel, sharesKeptWords: hasFullAccess),
         pinyinEngine: { PinyinEngine.bundled() })
     private var heightConstraint: NSLayoutConstraint?
-    /// Keeps the MetricKit diagnostics, such as a stop at the memory limit, for the speed test.
-    private var speedDiagnostics: ModelSpeedDiagnostics?
 
     override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
         super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
@@ -68,36 +70,6 @@ final class KeyboardViewController: UIInputViewController {
             self?.textController.keyboardWillAppear()
         }
         textController.languageModelMeasurer = languageModelTest
-        // The speed test of the language models (docs/model-speed-design.md) starts with
-        // "duo:speed" and a space. It holds the keyboard's model freed for the whole run, so
-        // neither a load that was under way nor a new load (the keyboard appearing again, a
-        // switch of language) puts a second model beside the pair under test. The progress folder
-        // keeps the lines of each pair that ended until "duo:speedreset", so a run that iOS
-        // stopped goes on at the next "duo:speed". The folder is in Application Support, which
-        // iOS does not clear the way it may clear caches.
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let speedProgress = support.appendingPathComponent("model-speed-progress", isDirectory: true)
-        let diagnostics = ModelSpeedDiagnostics(file: support.appendingPathComponent("model-speed-diagnostics.txt"))
-        diagnostics.start()
-        speedDiagnostics = diagnostics
-        let speedTest = ModelSpeedTest(progressFolder: speedProgress, diagnosticsFile: diagnostics.file)
-        textController.speedResetMeasurer = ModelSpeedReset(progressFolder: speedProgress)
-        textController.speedTestStart = { [speedTest] start in
-            speedTest.startPair = start
-        }
-        speedTest.keyboardLines = { [languageModel, reranker, chineseModel] in
-            languageModel.reportLines(statistics: reranker.statistics) + chineseModel.reportLines()
-        }
-        speedTest.onRunStart = { [languageModel, chineseModel] ready in
-            chineseModel.hold(reason: "the speed test runs")
-            languageModel.hold(reason: "the speed test runs", ready: ready)
-        }
-        speedTest.onRunEnd = { [weak self, languageModel, chineseModel] in
-            languageModel.release()
-            chineseModel.release()
-            self?.textController.keyboardWillAppear()
-        }
-        textController.speedTestMeasurer = speedTest
         textController.languageModelLoader = languageModel
         textController.chineseReranker = chineseModel
         chineseModel.onEvent = { [weak self] event in
