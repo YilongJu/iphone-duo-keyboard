@@ -5,13 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Duo Keyboard preview</title>
 <style>
+  /* The key colors are the colors of KeyColors in Shared/KeyView.swift. The label colors are
+     the iOS label, secondaryLabel and tertiaryLabel colors, and the action color is systemBlue. */
   :root {
-    --page: #f2f2f7; --ink: #1c1c1e; --muted: #6b6b70; --panel: #ffffff; --line: #d1d1d6;
-    --board: #d3d6dc; --key: #ffffff; --fn: #adb2bd; --key-ink: #000000; --accent: #0a84ff;
+    --page: #f2f2f7; --ink: #1c1c1e; --muted: #6b6b70; --panel: #ffffff; --line: #d1d1d6; --accent: #0a84ff;
+    --board: #dadde3; --key: #ffffff; --fn: #c3c8d1; --key-ink: #000000;
+    --edge-key: #b9bec8; --edge-fn: #9da3ae; --top-line: transparent;
+    --upper-ink: #5b616c; --gray-ink: rgba(60, 60, 67, 0.6); --dim-ink: rgba(60, 60, 67, 0.3);
+    --trail: #ffe2b8; --action: #007aff;
   }
   :root[data-theme="dark"] {
-    --page: #111113; --ink: #f2f2f7; --muted: #9a9aa0; --panel: #1c1c1e; --line: #3a3a3c;
-    --board: #2b2b2d; --key: #6b6b6b; --fn: #454547; --key-ink: #ffffff; --accent: #0a84ff;
+    --page: #111113; --ink: #f2f2f7; --muted: #9a9aa0; --panel: #1c1c1e; --line: #3a3a3c; --accent: #0a84ff;
+    --board: #17181c; --key: rgba(255, 255, 255, 0.11); --fn: rgba(255, 255, 255, 0.05); --key-ink: #ffffff;
+    --edge-key: transparent; --edge-fn: transparent; --top-line: rgba(255, 255, 255, 0.10);
+    --upper-ink: #9ca3af; --gray-ink: rgba(235, 235, 245, 0.6); --dim-ink: rgba(235, 235, 245, 0.3);
+    --trail: rgba(255, 170, 60, 0.42); --action: #0a84ff;
   }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 20px 16px 48px; background: var(--page); color: var(--ink);
@@ -36,20 +44,42 @@
     outline: 3px solid transparent; transition: outline-color 0.2s; }
   .device.flash { outline-color: var(--accent); }
   .board { position: relative; background: var(--board); touch-action: none; user-select: none; }
-  .key { position: absolute; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; border-radius: 5px; background: var(--key); color: var(--key-ink);
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); overflow: hidden; white-space: nowrap; }
-  .key.fn { background: var(--fn); }
+  /* A key as KeyView draws it. The page sets the corner radius and the height of the lower edge
+     for each key: the radius is min(12, 0.22 of the shorter side), and the edge is 3 pt under a
+     key of 50 pt or more and 2 pt under a shorter key. The edge is a solid shadow with no blur. */
+  .key { position: absolute; background: var(--key); color: var(--key-ink); --edge: var(--edge-key);
+    box-shadow: 0 var(--edge-height, 2px) 0 var(--edge), inset 0 1px 0 var(--top-line);
+    overflow: hidden; white-space: nowrap;
+    font-family: -apple-system, "SF Pro", "SF Pro Text", system-ui, sans-serif; }
+  .key.fn { background: var(--fn); --edge: var(--edge-fn); }
+  .key.action { background: var(--action); color: #ffffff; --edge: var(--edge-fn); }
   .strip { position: absolute; display: flex; align-items: center; padding: 0 10px; box-sizing: border-box;
     border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; }
-  .key.pressed { background: var(--fn); }
+  /* A pressed key or a key whose mode is on takes the other key color. A pressed key whose mode
+     is on takes its own color again, as in KeyView.updateBackground. */
+  .key.pressed, .key.on { background: var(--fn); }
   .key.fn.pressed, .key.fn.on { background: var(--key); }
-  .key .top { font-size: 14px; line-height: 1; margin-bottom: 3px; }
-  .key .main { line-height: 1; }
+  .key.on.pressed { background: var(--key); }
+  .key.fn.on.pressed { background: var(--fn); }
+  /* The trail tint lies over a pressed key. The blue return key gets no tint. */
+  .key::after { content: ""; position: absolute; inset: 0; background: var(--trail); opacity: 0;
+    pointer-events: none; }
+  .key.pressed:not(.action)::after { opacity: 1; }
+  /* The text sits in the key less 2 pt at each side. A two-character key and a slide key set
+     --main-top and --main-height to place the main text lower, as KeyView.layoutSubviews does. */
+  .key .main, .key .top, .key .slide { position: absolute; left: 2px; right: 2px; z-index: 1;
+    display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .key .main { top: var(--main-top, 2px); height: var(--main-height, calc(100% - 4px)); }
+  .key.alt .main { top: 2px; height: calc(100% - 4px); }
+  .key .top { top: 2px; height: var(--top-height); font-size: 14px; color: var(--upper-ink); }
   .key.alt .top { display: none; }
-  .key .slide { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-size: 11px;
-    line-height: 1; color: var(--muted); }
+  .key .slide { top: 2px; height: var(--top-height); font-size: 11px; color: var(--gray-ink); }
   .key.alt .slide { display: none; }
+  .key .gray { color: var(--gray-ink); }
+  .key.dimmed .main { color: var(--dim-ink); }
+  .key svg { width: 22px; height: 22px; display: block; }
+  .key .select-all { width: 24px; height: 24px; background: currentColor;
+    -webkit-mask: var(--select-all-image) center / contain no-repeat; mask: var(--select-all-image) center / contain no-repeat; }
   table { border-collapse: collapse; margin-top: 22px; font-size: 14px; }
   caption { text-align: left; color: var(--muted); padding-bottom: 6px; }
   th, td { text-align: left; padding: 4px 14px 4px 0; border-bottom: 1px solid var(--line); }
@@ -80,7 +110,8 @@ it opens.</p>
   <caption>Differences between this preview and the phone</caption>
   <tr><th>Topic</th><th>Preview</th><th>Phone</th></tr>
   <tr><td>Layers</td><td>All three at once</td><td>One at a time</td></tr>
-  <tr><td>Icons</td><td>Text symbols</td><td>Apple&#39;s SF Symbols</td></tr>
+  <tr><td>Icons</td><td>The closest Lucide icons</td><td>Apple&#39;s SF Symbols</td></tr>
+  <tr><td>Font</td><td>SF Pro on a Mac, the computer&#39;s system font elsewhere</td><td>SF Pro</td></tr>
   <tr><td>Corner radius</td><td>The slider's value</td><td>The display's real radius</td></tr>
   <tr><td>Cut, copy, paste</td><td>A notice on the space bar</td><td>The system clipboard, with Full Access on</td></tr>
   <tr><td>Space bar hold</td><td>Not simulated</td><td>Moves the cursor</td></tr>
@@ -104,11 +135,83 @@ const PRESETS = [
   { name: "iPad mini, portrait", width: 744, compactHeight: false, pad: true, landscape: false },
   { name: "iPad mini, landscape", width: 1133, compactHeight: false, pad: true, landscape: true },
 ];
-const FN_LABEL = {
-  backspace: "⌫", forwardDelete: "⌦", shift: "⇧", capsLock: "⇪", tab: "⇥", globe: "🌐", dismiss: "⌨↓",
-  left: "←", right: "→", up: "↑", down: "↓", home: "Home", end: "End", selectAll: "\u2B1A",
-  cut: "✂", copy: "⧉", paste: "📋", undo: "↶", redo: "↷", symbols: ".?123", letters: "ABC", more: "#+=", language: "\u4E2D", space: "", return: "⏎", newline: "↵",
+// The phone draws its icons with Apple's SF Symbols, which a web page cannot use. The page draws
+// the closest Lucide icon for each symbol instead, from lucide-static 1.88.0
+// (https://unpkg.com/lucide-static@1.88.0/icons/NAME.svg).
+// Lucide icons: ISC License, Copyright (c) Lucide Contributors, https://lucide.dev/license
+// Each entry holds the inside of a 24 by 24 Lucide drawing. "fill" fills the shape, as the
+// ".fill" symbols do, and "flip" mirrors the icon from left to right.
+const ICONS = {
+  // Lucide arrow-right-to-line
+  "arrow.right.to.line": { svg: '<path d="M17 12H3"/><path d="m11 18 6-6-6-6"/><path d="M21 5v14"/>' },
+  // Lucide delete
+  "delete.left": { svg: '<path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>' },
+  // Lucide delete, mirrored, because Lucide has no forward delete icon
+  "delete.right": { svg: '<path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>', flip: true },
+  // Lucide arrow-big-up
+  "shift": { svg: '<path d="M9 19a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-6a1 1 0 0 1 1-1h3.293a.707.707 0 0 0 .5-1.207l-7.086-7.086a1 1 0 0 0-1.414 0l-7.086 7.086a.707.707 0 0 0 .5 1.207H8a1 1 0 0 1 1 1z"/>' },
+  // Lucide arrow-big-up, filled
+  "shift.fill": { svg: '<path d="M9 19a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-6a1 1 0 0 1 1-1h3.293a.707.707 0 0 0 .5-1.207l-7.086-7.086a1 1 0 0 0-1.414 0l-7.086 7.086a.707.707 0 0 0 .5 1.207H8a1 1 0 0 1 1 1z"/>', fill: true },
+  // Lucide arrow-big-up-dash
+  "capslock": { svg: '<path d="M14 16a1 1 0 0 0 1-1v-2a1 1 0 0 1 1-1h3.293a.707.707 0 0 0 .5-1.207l-6.939-6.939a1.207 1.207 0 0 0-1.708 0l-6.94 6.94a.707.707 0 0 0 .5 1.206H8a1 1 0 0 1 1 1v2a1 1 0 0 0 1 1z"/><path d="M9 20h6"/>' },
+  // Lucide arrow-big-up-dash, filled
+  "capslock.fill": { svg: '<path d="M14 16a1 1 0 0 0 1-1v-2a1 1 0 0 1 1-1h3.293a.707.707 0 0 0 .5-1.207l-6.939-6.939a1.207 1.207 0 0 0-1.708 0l-6.94 6.94a.707.707 0 0 0 .5 1.206H8a1 1 0 0 1 1 1v2a1 1 0 0 0 1 1z"/><path d="M9 20h6"/>', fill: true },
+  // Lucide corner-down-left
+  "return.left": { svg: '<path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/>' },
+  // Lucide globe
+  "globe": { svg: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>' },
+  // Lucide keyboard, because Lucide has no keyboard with a chevron under it
+  "keyboard.chevron.compact.down": { svg: '<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>' },
+  // Lucide scissors
+  "scissors": { svg: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>' },
+  // Lucide copy
+  "doc.on.doc": { svg: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>' },
+  // Lucide clipboard-paste
+  "doc.on.clipboard": { svg: '<path d="M12 14h8"/><path d="M16 4h2a2 2 0 0 1 2 2v2.37"/><path d="m17 17 3-3-3-3"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37"/><rect x="8" y="2" width="8" height="4" rx="1"/>' },
+  // Lucide undo-2
+  "arrow.uturn.backward": { svg: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>' },
+  // Lucide redo-2
+  "arrow.uturn.forward": { svg: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/>' },
+  // Lucide arrow-left, arrow-right, arrow-up and arrow-down
+  "arrow.left": { svg: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>' },
+  "arrow.right": { svg: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>' },
+  "arrow.up": { svg: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>' },
+  "arrow.down": { svg: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>' },
+  // Lucide search
+  "magnifyingglass": { svg: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>' },
+  // Lucide send
+  "paperplane": { svg: '<path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/>' },
+  // Lucide check
+  "checkmark": { svg: '<path d="M20 6 9 17l-5-5"/>' },
 };
+// The symbol of the return key for each kind of field (KeyboardTextLogic.returnKeySymbol). The
+// page's field has no action, so the page draws the "default" return key. A field with an action
+// draws a blue return key with a white symbol (the CSS class "action").
+const RETURN_SYMBOL = { default: "return.left", search: "magnifyingglass", send: "paperplane", go: "arrow.right", done: "checkmark" };
+const RETURN_KEY_TYPE = "default";
+// The SF Symbol of each function key, as KeyboardView.display(for:) chooses it.
+const FN_SYMBOL = {
+  backspace: "delete.left", forwardDelete: "delete.right", shift: "shift", capsLock: "capslock",
+  tab: "arrow.right.to.line", globe: "globe", dismiss: "keyboard.chevron.compact.down",
+  left: "arrow.left", right: "arrow.right", up: "arrow.up", down: "arrow.down",
+  cut: "scissors", copy: "doc.on.doc", paste: "doc.on.clipboard", undo: "arrow.uturn.backward",
+  redo: "arrow.uturn.forward", return: RETURN_SYMBOL[RETURN_KEY_TYPE], newline: "return.left",
+};
+// The function keys that show a word, at 16 pt.
+const FN_TEXT = { home: "Home", end: "End", symbols: ".?123", letters: "ABC", more: "#+=" };
+// The function keys that the page draws in a way of their own.
+const FN_OTHER = ["selectAll", "language", "space"];
+// The image of the Select All key, Shared/select-all@2x.png, which build_preview.py puts in.
+const SELECT_ALL_IMAGE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAEE0lEQVR42u2Zy29UdRTHP/fRB0EkJQIFJXHnkg0LN+jCCkQTAkFgZQwu2HShWwIuIK6IC0wX+Ah/AInRBIw1lBJeEhMJ4MqgJC4MCS3SFqQ4ndd1wfdnTn/87mWmlLldzEl+udPpued33q+BLnShC11YKhADkT7vAs4CfwP/6twFdhrcl4CfgSowB9TaPHN6dxx4EUhE+0NgWndWgEngB2CbuTsOCZDofAVk3mnqOW7w3wvgLfQMGbq/FuAdk5KTPCscF2LVvPQQmAWmgA+MFl4BrktTs8AjY63Q8f8/q+cVWdMx9TFw39zr+KgZIf6HyHzeBowKsQc4CRyVCRNdNql3IlmlFxgU4ahNl3Xv3AYaUopjdhDo0x0bgMOyUlV3bgHGfIJjeqEJnMm5NDECxM8h/vLcowe4Zvj7MURk2mhgu4j1iXjiXWKFSJ7xFNGNgX7xt9/wd9cxnRoB+gyCE6Zhvstzg+w5ZERLtyGhJqX9eda3AiwzcZEVpNhOQGTcBcNP7PE6Dz5T9I8BK0y+jUqsTZHhYRC4ofrxeSgLAayXqerm5QbwOjCsDNAJgSrACPCLYsHVoRckyK12JI+BPxaxaLV6fvP4iPLSl4OdSk8HPOYz4GYJ7nPTKNPx8onaindCLlRVvgV4A7ikv+sy3dtyoaxNH84C39lClnm4kfx8TJU4VXF9Ezgv3EfAcj8LxUJMgFVe9P8DfFtSEDseBkxaT0JpNDPFo+5pKzXW6RTUxLCDuvjLDH/zBIhyzOxerpdkgcLPaQs9Sh14TX16/wIbt3YbvApwAvjdJJpg7KUtEIzVmW7ssPaHgE1ekBem0SIhZkpwn5kixlu1gBNgj+pEb4eYnwO+awUxbdEnJ4EvSwriZqsCZIHsYweZng70Qba41TzmnxrEkSkUvmUaXk4uI40mofkk9ZjszQmgZcBbJo0uZoUl0FJUtAGpGB4eFm0j0Bg5ChyUYLGZgb8poRs9aWbkWBPjMbXY+9ptp/8sQYBb5v641Sy0DpgwweMGmn3ARx0M5Kq07Qpp02wnBpQVn4ARjZSjS3SkXA38pIXDoaJNQAZsNhZyfph2+Lj4c13wDsPfTMiFKl6ltZpvlrx4jowrRRponhCgqkh35srMQJ1XTKKCqYqnpNyoYLfk5/8asNYEcy1E8JzZxVxcYqvFXm2tHX+nQ5K+C3xvFqingCPAX2ZOnfGWuymwpo3i5lsmAu6Ill3uDhh3fhX41Fvubs3b34bW69NarU8A7xuNvQxc1bz8QM92zn09L3vr9WHtPqeksMzj6QsK3CMxQoTOBYO/exGL1hZDt+gHjq9Nhsr1Q9dWnOHxT0wVnSlgr8FdLe1ZbS7EAuPASsPUflm0Ire9J5xdXkbqQhe60IUlAP8B7wrf4fjoYHkAAAAASUVORK5CYII=";
+document.documentElement.style.setProperty("--select-all-image", `url("${SELECT_ALL_IMAGE}")`);
+function icon(symbolName) {
+  const entry = ICONS[symbolName];
+  if (entry === undefined) throw new Error("No icon for SF Symbol " + symbolName);
+  const fill = entry.fill ? "currentColor" : "none";
+  const flip = entry.flip ? ' style="transform:scaleX(-1)"' : "";
+  return `<svg viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="1.75" ` +
+    `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${flip}>${entry.svg}</svg>`;
+}
 const state = {
   width: 669, compactHeight: false, pad: false, landscape: false, shift: "off", autoShift: false,
   text: "", cursor: 0, allSelected: false, notice: null, noticeTimer: null,
@@ -131,7 +234,9 @@ function normalize(key, layer) {
   if (key.f === "empty") return { type: "gap", w: key.w ?? 1, layer };
   // The typing speed is a place in the top row and no key.
   if (key.f === "typingSpeed") return { type: "speed", w: key.w ?? 1, layer };
-  if (FN_LABEL[key.f] === undefined) throw new Error("Unknown key: " + key.f);
+  if (FN_SYMBOL[key.f] === undefined && FN_TEXT[key.f] === undefined && !FN_OTHER.includes(key.f)) {
+    throw new Error("Unknown key: " + key.f);
+  }
   return { type: "fn", name: key.f, w: key.w ?? 1, layer };
 }
 // Shift changes the case on the letters layer only, so "π" on another layer keeps its form.
@@ -278,8 +383,25 @@ function render() {
         el.className = "key" + (key.type === "fn" && key.name !== "space" ? " fn" : "");
         el.style.left = (x + M.gapX) + "px";
         el.style.top = (y + gapY) + "px";
-        el.style.width = (key.w * unit - 2 * M.gapX) + "px";
-        el.style.height = (h - 2 * gapY) + "px";
+        const keyWidth = key.w * unit - 2 * M.gapX, keyHeight = h - 2 * gapY;
+        el.style.width = keyWidth + "px";
+        el.style.height = keyHeight + "px";
+        // KeyView.layoutSubviews: round corners of up to 12 pt, and a lower edge of 3 pt under a
+        // key of 50 pt or more.
+        el.style.borderRadius = Math.min(12, 0.22 * Math.min(keyWidth, keyHeight)) + "px";
+        el.style.setProperty("--edge-height", (keyHeight >= 50 ? 3 : 2) + "px");
+        // The text of a two-character key and of a slide key sits lower in the key. The content
+        // is the key less 2 pt at each side.
+        const content = keyHeight - 4;
+        if (key.type === "dual") {
+          const topHeight = content * 0.42;
+          el.style.setProperty("--top-height", topHeight + "px");
+          el.style.setProperty("--main-top", (2 + topHeight - 2) + "px");
+          el.style.setProperty("--main-height", (content - topHeight) + "px");
+        } else if (key.type === "slide") {
+          el.style.setProperty("--top-height", Math.min(13, content * 0.4) + "px");
+          el.style.setProperty("--main-top", (2 + Math.min(4, content * 0.12)) + "px");
+        }
         paint(el, key, style);
         attach(el, key, rowHeight);
         board.appendChild(el);
@@ -328,22 +450,39 @@ function paint(el, key, style) {
       slide.className = "slide";
       slide.textContent = key.alt;
       el.appendChild(slide);
-      main.style.marginTop = "8px";
     }
-  } else {
-    let label = FN_LABEL[key.name];
+  } else if (key.name === "space") {
+    // The space bar shows a notice small in the middle. With no notice the compact layout shows
+    // the word "space" and the wide layouts show nothing.
     const caption = state.notice ?? (state.allSelected ? "All text selected" : null);
-    if (key.name === "space") label = caption ?? (style === "compact" ? "space" : "");
-    if (key.name === "symbols" && style === "compact") label = "123";
-    if (key.name === "shift" && state.shift === "locked") label = "⇪";
-    main.textContent = label;
-    if (key.name === "language") {
-      // Both languages in a fixed order. The active one is large and bold, the other small and gray.
-      // The preview types English only, so "A" is the active one here.
-      main.innerHTML = '<span style="font-size:15px;opacity:.6">\u4E2D/</span><span style="font-size:20px;font-weight:700">A</span>';
+    if (caption !== null) {
+      main.textContent = caption;
+      main.style.fontSize = "13px";
+    } else {
+      main.textContent = style === "compact" ? "space" : "";
+      main.style.fontSize = "16px";
     }
-    const small = key.name === "space" && caption;
-    main.style.fontSize = small ? "13px" : label.length > 2 ? "16px" : "20px";
+  } else if (key.name === "language") {
+    // Both languages in a fixed order, as KeyboardView.languageKeyText draws them. The active one
+    // is large and bold, the other small and gray. The preview types English only, so "A" is the
+    // active one here. One inner span keeps the parts on one text baseline.
+    main.innerHTML = '<span><span class="gray" style="font-size:15px">中/</span>' +
+      '<span style="font-size:20px;font-weight:700">A</span></span>';
+  } else if (key.name === "selectAll") {
+    main.innerHTML = '<span class="select-all"></span>';
+  } else if (FN_TEXT[key.name] !== undefined) {
+    main.textContent = key.name === "symbols" && style === "compact" ? "123" : FN_TEXT[key.name];
+    main.style.fontSize = "16px";
+  } else {
+    let symbol = FN_SYMBOL[key.name];
+    if (key.name === "shift") symbol = { off: "shift", on: "shift.fill", locked: "capslock.fill" }[state.shift];
+    if (key.name === "capsLock" && state.shift === "locked") symbol = "capslock.fill";
+    main.innerHTML = icon(symbol);
+    // The Backward key draws its symbol in gray while the page holds no step to take back.
+    el.classList.toggle("dimmed", key.name === "undo" && state.past.length === 0);
+    el.classList.toggle("action", key.name === "return" && RETURN_KEY_TYPE !== "default");
+  }
+  if (key.type === "fn") {
     const on = (key.name === "shift" && state.shift !== "off")
       || (key.name === "capsLock" && state.shift === "locked")
       || (key.name === "selectAll" && state.allSelected);
@@ -361,7 +500,6 @@ function attach(el, key, rowHeight) {
     el.classList.toggle("alt", value);
     el.querySelector(".main").textContent = value ? key.alt : key.type === "slide" ? characterText(key) : key.base;
     el.querySelector(".main").style.fontSize = value ? "26px" : baseSize;
-    if (key.type === "slide") el.querySelector(".main").style.marginTop = value ? "0" : "8px";
   };
   el.addEventListener("pointerdown", event => {
     el.setPointerCapture(event.pointerId);
