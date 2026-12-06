@@ -35,6 +35,8 @@ build holds its own entry. The line with the commit and the upload time follows 
   calls such as "he", and clear letters keep their language.
 - This build comes from the branch `explore/auto-language`.
 
+Commit `7e96924`, uploaded 2026-12-06 10:44 UTC.
+
 ## Build 83
 
 **What you notice**
@@ -61,6 +63,8 @@ build holds its own entry. The line with the commit and the upload time follows 
   time the keyboard runs with Full Access. Words kept by earlier builds stay kept.
 - If "i" is on the list after its correction was taken back twice, delete it on the page, so
   "i" becomes "I" again before a space.
+
+Commit `76fa787`, uploaded 2026-12-06 10:44 UTC.
 
 ## Build 82
 
