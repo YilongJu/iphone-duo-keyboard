@@ -41,6 +41,20 @@ final class AutoLanguageDetectorTests: XCTestCase {
         }
     }
 
+    func testClearEnglishInASentenceThatStartedInChineseSwitchesBackFromTwoLetters() {
+        let detector = Self.detector
+        XCTAssertEqual(AutoLanguageDetector.englishShowThreshold, -3.6755, accuracy: 1e-4)
+        XCTAssertLessThan(AutoLanguageDetector.englishShowThreshold, AutoLanguageDetector.commitThreshold)
+        // One letter never switches, and "th" is not clearly English yet.
+        XCTAssertFalse(detector.showsEnglish("t", previousWasChinese: true))
+        XCTAssertFalse(detector.showsEnglish("th", previousWasChinese: true))
+        XCTAssertTrue(detector.showsEnglish("tha", previousWasChinese: true))
+        // Pinyin letters stay Pinyin.
+        for letters in ["ni", "nihao", "wo", "zhong", "xian"] {
+            XCTAssertFalse(detector.showsEnglish(letters, previousWasChinese: true), letters)
+        }
+    }
+
     func testTextOutsideTheModelGivesNoOdds() {
         XCTAssertNil(Self.detector.logRatio("abc1"))
         XCTAssertNil(Self.detector.logOdds("^a", previousWasChinese: false))
@@ -196,6 +210,42 @@ final class AutoLanguageKeyboardTests: XCTestCase {
         type("thank")
         XCTAssertFalse(controller.chineseMode)
         XCTAssertTrue(document.text.hasSuffix("\nThank"), document.text)
+    }
+
+    func testASwitchBackInAFieldOfCapitalsGivesCapitalsAndTheShift() {
+        makeController()
+        document.autocapitalizationType = .allCharacters
+        typeAChineseSentence()
+        type("th")
+        // Chinese mode has no automatic shift.
+        XCTAssertEqual(keyboardView.shiftState, .off)
+        type("a")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}THA")
+        // English mode shows the automatic shift of the field at once.
+        XCTAssertEqual(keyboardView.shiftState, .on)
+    }
+
+    func testTheLettersMoveAtMostOnceBeforeTheFirstSpace() {
+        makeController()
+        typeAChineseSentence()
+        type("tha")
+        XCTAssertFalse(controller.chineseMode)
+        for _ in 0..<3 { controller.keyboardViewDeleteBackward(keyboardView) }
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}")
+        // "nih" looks like Pinyin, but the sentence already moved once, so the letters stay
+        // English until the first space chooses.
+        type("nih")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(controller.pinyinBuffer, "")
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}nih")
+    }
+
+    func testAPeriodAfterAnAbbreviationKeepsItEnglish() {
+        makeController()
+        type("dr.")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "dr.")
     }
 
     func testAMarkDecidesTheLanguageAsASpaceDoes() {

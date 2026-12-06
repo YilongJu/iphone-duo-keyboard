@@ -35,4 +35,9 @@ do {
 } catch LetterModel.ReadError.notAModel {
     print("a file that is not a model is refused")
 }
+precondition(!detector.showsEnglish("th", previousWasChinese: true), "th is not clearly English yet")
+precondition(detector.showsEnglish("tha", previousWasChinese: true), "tha is clearly English")
+precondition(!detector.showsEnglish("t", previousWasChinese: true), "one letter never switches")
+precondition(!detector.showsEnglish("nihao", previousWasChinese: true), "nihao stays Pinyin")
+print("showsEnglish: th false, tha true, t false, nihao false")
 print("startsSentence: \(AutoLanguageDetector.startsSentence(after: "Hi. ")) \(AutoLanguageDetector.startsSentence(after: "hello "))")

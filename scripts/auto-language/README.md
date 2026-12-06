@@ -211,3 +211,8 @@ calibration, the lean and the thresholds of the context study (`context/`).
 - `export/check_swift.sh` compiles `Shared/AutoLanguage.swift` in WSL and checks the 315 vectors.
   `export/install_swift_wsl.sh` installs the Swift toolchain there.
 - `export/show_log_odds.py` prints the keyboard's log odds for typed prefixes.
+- `context/english_early_threshold.py` sets the log odds at which a sentence that started in
+  Chinese switches to English before its first space: -3.68 from 2 letters on. At that threshold
+  0.49% of dev and 0.16% of test Pinyin sentences switch early by mistake, and 61.7% of dev and
+  61.2% of test English sentences switch before their first space. The numbers are in
+  `context/english_early_threshold.json`.

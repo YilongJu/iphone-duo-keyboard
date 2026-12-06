@@ -1,0 +1,33 @@
+{
+ "threshold": -3.6755005952233084,
+ "target": 0.005,
+ "min_letters": 2,
+ "dev": {
+  "chinese_switched_early": 0.0049,
+  "english_switched_early": 0.6171,
+  "median_letters_for_english": 4,
+  "per_category": {
+   "en_domain": 0.6571,
+   "en_tatoeba": 0.5965,
+   "en_tatoeba_slip": 0.587,
+   "zh_clause": 0.0,
+   "zh_clause_slip": 0.0079,
+   "zh_initials": 0.0167,
+   "zh_word_commit": 0.001
+  }
+ },
+ "test": {
+  "chinese_switched_early": 0.0016,
+  "english_switched_early": 0.6116,
+  "median_letters_for_english": 4,
+  "per_category": {
+   "en_domain": 0.6403,
+   "en_tatoeba": 0.6028,
+   "en_tatoeba_slip": 0.572,
+   "zh_clause": 0.0,
+   "zh_clause_slip": 0.0022,
+   "zh_initials": 0.0067,
+   "zh_word_commit": 0.0
+  }
+ }
+}

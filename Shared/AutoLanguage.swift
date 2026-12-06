@@ -169,6 +169,12 @@ struct AutoLanguageDetector {
     /// Before the first space, the candidate row shows Chinese at these log odds or more: the
     /// benchmark's early threshold p >= 0.6491, for 0.5 percent English early switches on dev.
     static let showThreshold = calibrationSlope * log(0.6491197021529092 / (1 - 0.6491197021529092)) + calibrationIntercept
+    /// Before the first space of a sentence that started in Chinese, the letters go into the field
+    /// as English at these log odds or less, from this many letters on. The threshold lets at most
+    /// 0.5 percent of the dev Chinese streams switch early (scripts/auto-language/context/
+    /// english_early_threshold.py).
+    static let englishShowThreshold = -3.6755005952233084
+    static let englishShowMinimumLetters = 2
     /// The benchmark scored streams of up to 40 characters.
     static let streamLimit = 40
 
@@ -226,6 +232,14 @@ struct AutoLanguageDetector {
     func showsChinese(_ stream: String, previousWasChinese: Bool) -> Bool {
         guard let odds = logOdds(stream, previousWasChinese: previousWasChinese) else { return false }
         return odds >= Self.showThreshold
+    }
+
+    /// True when the Pinyin letters typed so far are clearly English, so they go into the field as
+    /// typed and the keyboard switches to English before the first space.
+    func showsEnglish(_ stream: String, previousWasChinese: Bool) -> Bool {
+        guard stream.count >= Self.englishShowMinimumLetters,
+              let odds = logOdds(stream, previousWasChinese: previousWasChinese) else { return false }
+        return odds <= Self.englishShowThreshold
     }
 
     /// True when the letters of the first segment become Chinese text at the first space.

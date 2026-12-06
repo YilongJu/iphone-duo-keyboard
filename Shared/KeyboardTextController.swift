@@ -667,6 +667,10 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         var isDelete = false
         /// True when the action put new text in the place of all the text of select all.
         var replacesAll = false
+        /// True when the auto language mode moved the typed English letters into the Pinyin
+        /// buffer during the action. The key and the move are then one step, so the Backward key
+        /// brings back the letters without the key's text.
+        var movedLettersIntoPinyin = false
         /// The words as the person typed them, when the action corrected them.
         var keeps: [String] = []
     }
@@ -811,7 +815,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         if open.isDelete {
             whole.run = .deleting
             history.record(whole)
-        } else if let typed = open.typed, open.typedCount == 1, !open.replacesAll, !open.hadSelection {
+        } else if let typed = open.typed, open.typedCount == 1, !open.replacesAll, !open.hadSelection,
+                  !open.movedLettersIntoPinyin {
             if open.letters.isEmpty, pinyinBuffer.isEmpty {
                 history.record(EditStep(
                     removed: "", added: typed, quotesBefore: open.quotes, quotesAfter: quotes,
@@ -1779,6 +1784,16 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// True while the keyboard chooses the language of each sentence from its letters.
     private var autoLanguageActive: Bool { autoLanguageIsOn() && !autoLanguageLocked }
 
+    /// True once the letters of the open sentence moved to the other language before its first
+    /// space. One such move per sentence keeps the keyboard from switching back and forth while
+    /// the person types; the first space or mark makes the choice that stays.
+    private var autoLanguageSwitchedEarly = false
+
+    /// The marks that end the first word of a sentence and choose its language, as a space does.
+    /// The period is not one of them: English puts a period after an abbreviation such as "Dr."
+    /// or "Jr.", and those letters often score as Pinyin.
+    private static let marksThatChooseTheLanguage: Set<String> = [",", "?", "!", ";", ":"]
+
     private func loadedAutoLanguageDetector() -> AutoLanguageDetector {
         if let autoLanguageDetector { return autoLanguageDetector }
         let detector = AutoLanguageDetector.bundled()
@@ -1798,6 +1813,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             let field = before.hasSuffix(markedPinyin) ? String(before.dropLast(markedPinyin.count)) : before
             autoLanguageSentence = pinyinBuffer.isEmpty && AutoLanguageDetector.startsSentence(after: field)
                 ? .open(stream: "", previousWasChinese: chineseMode) : .decided
+            autoLanguageSwitchedEarly = false
         }
         guard case .open(let stream, let previousWasChinese) = autoLanguageSentence else { return }
         if isLetter || text == "'" {
@@ -1806,8 +1822,10 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
                 ? .open(stream: longer, previousWasChinese: previousWasChinese) : .decided
             return
         }
-        guard text == " ", !stream.isEmpty else {
-            // A digit, a mark or a line break: the model reads only letters, the apostrophe and the space.
+        // A mark such as a comma ends the first word as a space does. The model reads the word
+        // with a space after it, the form of the end of a word that it learned.
+        guard text == " " || Self.marksThatChooseTheLanguage.contains(text), !stream.isEmpty else {
+            // A digit, another symbol or a line break: the language stays as it is.
             autoLanguageSentence = .decided
             return
         }
@@ -1816,14 +1834,16 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         if chinese, !chineseMode {
             moveFirstSegmentIntoPinyin(stream)
         } else if !chinese, chineseMode, !pinyinBuffer.isEmpty {
-            // The letters go into the field as typed, and the space then ends an English word.
-            commitPinyinLetters()
-            setChineseMode(false)
+            // The letters go into the field as typed, and the space or mark then ends an English
+            // word. Letters typed in Chinese mode had no automatic shift, so they get the capitals
+            // the field asks for. Letters that moved over from English keep the capitals they had.
+            commitPinyinLettersAsEnglish(addsCapitals: previousWasChinese)
         }
     }
 
-    /// Runs after a typed character took its path. Before the first space, letters that look
-    /// like Pinyin move into the Pinyin buffer, so the candidate row shows Chinese. A sentence
+    /// Runs after a typed character took its path. Before the first space, English letters that
+    /// look like Pinyin move into the Pinyin buffer, so the candidate row shows Chinese, and Pinyin
+    /// letters that are clearly English go into the field as typed, in English mode. A sentence
     /// mark or a line break ends the sentence.
     private func autoLanguageAfterTyping(_ text: String) {
         guard autoLanguageActive else { return }
@@ -1831,11 +1851,40 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             autoLanguageSentence = .idle
             return
         }
-        guard case .open(let stream, let previousWasChinese) = autoLanguageSentence, !chineseMode,
-              !stream.isEmpty, text != " " else { return }
-        if loadedAutoLanguageDetector().showsChinese(stream, previousWasChinese: previousWasChinese) {
+        guard case .open(let stream, let previousWasChinese) = autoLanguageSentence, !stream.isEmpty,
+              text != " ", !autoLanguageSwitchedEarly else { return }
+        let detector = loadedAutoLanguageDetector()
+        if !chineseMode {
+            guard detector.showsChinese(stream, previousWasChinese: previousWasChinese) else { return }
+            autoLanguageSwitchedEarly = true
             moveFirstSegmentIntoPinyin(stream)
+        } else if pinyinBuffer.lowercased() == stream,
+                  detector.showsEnglish(stream, previousWasChinese: previousWasChinese) {
+            // The buffer holds exactly the letters of the sentence, so none of them is lost.
+            autoLanguageSwitchedEarly = true
+            commitPinyinLettersAsEnglish(addsCapitals: true)
         }
+    }
+
+    /// Puts the Pinyin letters into the field as typed and switches to English. With
+    /// `addsCapitals` the letters get the capitals that English typing would have given them: all
+    /// of them in a field of capitals, and the first one where the field asks for a capital, as at
+    /// the start of a sentence.
+    private func commitPinyinLettersAsEnglish(addsCapitals: Bool) {
+        if addsCapitals {
+            let before = document.textBeforeCursor
+            let field = before.hasSuffix(markedPinyin) ? String(before.dropLast(markedPinyin.count)) : before
+            if document.autocapitalizationType == .allCharacters {
+                pinyinBuffer = pinyinBuffer.uppercased()
+            } else if let first = pinyinBuffer.first,
+                      KeyboardTextLogic.shouldAutoCapitalize(before: field, type: document.autocapitalizationType) {
+                pinyinBuffer = first.uppercased() + pinyinBuffer.dropFirst()
+            }
+        }
+        commitPinyinLetters()
+        setChineseMode(false)
+        // The shift key shows the automatic capital of English mode at once.
+        updateAutoShift()
     }
 
     /// Takes the letters of the first segment out of the field and puts them into the Pinyin
@@ -1848,6 +1897,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             autoLanguageSentence = .decided
             return
         }
+        openStep?.movedLettersIntoPinyin = true
         withoutTypingCount { deleteBackward(count: stream.count) }
         setChineseMode(true)
         pinyinBuffer = typed

@@ -7,6 +7,33 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 88
+
+**What you notice**
+
+- With auto language on, a sentence that starts in Chinese now switches back to English while
+  you type, once the letters are clearly English. "tha" is enough, and many words switch after
+  about 4 letters. The letters stay in the field as you typed them, with a capital where the
+  field asks for one, and the keyboard types English from there.
+- A comma, question mark, exclamation mark, semicolon or colon right after the first word
+  chooses the language as a space does. "ok," after a Chinese sentence stays English, and "wo,"
+  at the start of an English sentence becomes 我，. A period does not choose, so "Dr." and "Jr."
+  stay English.
+- In a field of capitals, the letters that switch back come out in capitals, and the shift key
+  shows the field's capitals at once.
+- The Backward key after a mark that chose Chinese brings back the typed letters without the mark.
+- The keyboard moves the letters to the other language at most once before the first space, so
+  it does not switch back and forth while you type. The first space or mark makes the choice
+  that stays.
+
+**Behind it**
+
+- The switch back uses the letter 4-gram model with the lean toward Chinese, at log odds of
+  -3.68 or less from 2 letters on. On the benchmark's dev half, 0.49% of Pinyin sentences would
+  switch early by mistake and 61.7% of English sentences switch before their first space. On the
+  test half the numbers are 0.16% and 61.2%. The rest still switch at the first space.
+- `scripts/auto-language/context/english_early_threshold.py` sets the threshold.
+
 ## Build 87
 
 **What you notice**
