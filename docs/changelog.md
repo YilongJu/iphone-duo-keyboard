@@ -29,6 +29,8 @@ build holds its own entry. The line with the commit and the upload time follows 
 - `scripts/app-icon/make_key_logo.py` draws the logo from the app icon into `Shared`, because the
   keyboard cannot read the app's icon.
 
+Commit `8aaaba7`, uploaded 2026-12-06 18:01 UTC.
+
 ## Build 85
 
 **What you notice**
