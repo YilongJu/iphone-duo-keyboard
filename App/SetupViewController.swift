@@ -138,9 +138,18 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
         case let other?: fatalError("Unknown launch argument -returnKeyType \(other)")
         }
         previewKeyboard.returnKeyType = previewField.returnKeyType
-        previewKeyboard.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         previewContainer.allowsSelfSizing = false
         previewContainer.addSubview(previewKeyboard)
+        // The keys fill the space that iOS gives the input view, above its safe area. iOS can
+        // give the input view less height than its frame asks for, and a keyboard of a fixed
+        // height then runs off the bottom of the screen.
+        previewKeyboard.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            previewKeyboard.leadingAnchor.constraint(equalTo: previewContainer.leadingAnchor),
+            previewKeyboard.trailingAnchor.constraint(equalTo: previewContainer.trailingAnchor),
+            previewKeyboard.topAnchor.constraint(equalTo: previewContainer.topAnchor),
+            previewKeyboard.bottomAnchor.constraint(equalTo: previewContainer.safeAreaLayoutGuide.bottomAnchor),
+        ])
         previewField.inputView = previewContainer
     }
 
@@ -214,9 +223,6 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
         let size = CGSize(width: width, height: height)
         guard previewContainer.frame.size != size else { return }
         previewContainer.frame = CGRect(origin: .zero, size: size)
-        previewKeyboard.frame = CGRect(
-            x: 0, y: 0, width: width, height: height - view.safeAreaInsets.bottom)
-        previewKeyboard.autoresizingMask = [.flexibleWidth]
         if previewField.isFirstResponder {
             previewField.reloadInputViews()
         }

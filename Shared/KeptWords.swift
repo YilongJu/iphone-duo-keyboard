@@ -24,17 +24,24 @@ struct KeptWords {
         (store.stringArray(forKey: Self.wordsKey) ?? []).contains(word.lowercased())
     }
 
-    /// Counts one take-back of a correction of `word`. The second take-back keeps the word.
+    /// Counts one take-back of a correction of `word`. The second take-back keeps the word. A
+    /// word with a capital after its first letter, as "pyTorch", is kept at the first take-back,
+    /// because a person types such a capital on purpose.
     func learn(_ word: String) {
         let lower = word.lowercased()
         guard !contains(lower) else { return }
         var once = Set(store.stringArray(forKey: Self.takenBackOnceKey) ?? [])
-        if once.remove(lower) != nil {
+        if once.remove(lower) != nil || Self.hasInnerCapital(word) {
             write(Set(words).union([lower]))
         } else {
             once.insert(lower)
         }
         store.set(once.sorted(), forKey: Self.takenBackOnceKey)
+    }
+
+    /// True for a word with a capital letter after its first character, as "pyTorch" or "GPU".
+    static func hasInnerCapital(_ word: String) -> Bool {
+        word.dropFirst().contains { $0.isUppercase }
     }
 
     /// The form of a word that the person typed into the list: no spaces around it, in lower

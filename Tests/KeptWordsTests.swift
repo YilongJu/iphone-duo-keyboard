@@ -42,6 +42,17 @@ final class KeptWordsTests: XCTestCase {
         XCTAssertTrue(list.contains("THST"))
     }
 
+    func testAWordWithACapitalInsideIsKeptAtTheFirstTakeBack() {
+        let list = KeptWords(store: shared)
+        list.learn("pyTorch")
+        XCTAssertEqual(list.words, ["pytorch"])
+        XCTAssertEqual(list.takenBackOnce, [])
+        // A capital at the first letter only still waits for the second take-back.
+        list.learn("Whst")
+        XCTAssertEqual(list.words, ["pytorch"])
+        XCTAssertEqual(list.takenBackOnce, ["whst"])
+    }
+
     func testTheAppAddsChangesAndDeletesWords() {
         let list = KeptWords(store: shared)
         list.learn("whst")
