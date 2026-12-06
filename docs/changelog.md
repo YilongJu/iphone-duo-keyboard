@@ -7,6 +7,25 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 87
+
+**What you notice**
+
+- The logo at the lower right is gone. In a field without an action, the space bar is two keys
+  longer, and the key that hides the keyboard ends the bottom row. The newline key at the end of
+  the home row types the line break.
+- In a field with an action, such as search or send, the blue return key comes back at the end
+  of the row.
+
+**Behind it**
+
+- The return key has no width in such a field, and the space bar before it takes its two key
+  units. The bottom row takes its new widths at once when the field changes, so a tap right
+  after the change finds the keys where they are drawn.
+- The preview page `docs/keyboard-preview.html` draws the current layout again, with the colors,
+  corners, edges and font sizes of the phone. Its icons are the closest Lucide icons, because a
+  web page cannot use the phone's SF Symbols.
+
 ## Build 86
 
 **What you notice**
