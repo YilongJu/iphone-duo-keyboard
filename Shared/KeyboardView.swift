@@ -453,6 +453,18 @@ final class KeyboardView: UIView {
         }
     }
 
+    /// The image of the app's logo in the bundle (scripts/app-icon/make_key_logo.py).
+    static let logoImageName = "duo-logo"
+
+    /// True when the return key shows the app's logo in place of a key. In a field without an
+    /// action the return key types a line break, and so does the newline key of the wide layout,
+    /// so the return key would only repeat the newline key. The compact layout has no newline
+    /// key, so its return key stays.
+    var returnKeyShowsLogo: Bool {
+        !KeyboardTextLogic.returnKeyPerformsAction(for: returnKeyType)
+            && layout.rows.joined().contains { $0.kind == .newline }
+    }
+
     private func display(for kind: KeyKind) -> KeyDisplay {
         let letterSize: CGFloat = style == .compact ? 23 : 24
         let wordSize: CGFloat = 16
@@ -483,6 +495,9 @@ final class KeyboardView: UIView {
         case .tab:
             return KeyDisplay(symbolName: "arrow.right.to.line")
         case .returnKey:
+            if returnKeyShowsLogo {
+                return KeyDisplay(logoName: Self.logoImageName)
+            }
             return KeyDisplay(
                 symbolName: KeyboardTextLogic.returnKeySymbol(for: returnKeyType),
                 performsAction: KeyboardTextLogic.returnKeyPerformsAction(for: returnKeyType))
@@ -686,7 +701,8 @@ final class KeyboardView: UIView {
             commitPendingTextTouches()
             let point = touch.location(in: self)
             if candidateRowTakesTouch(at: point, time: touch.timestamp) { continue }
-            guard let keyView = keyView(at: point) else { continue }
+            // A logo in place of a key takes no touch.
+            guard let keyView = keyView(at: point), !keyView.showsLogo else { continue }
             let state = TouchState(keyView: keyView)
             state.startPoint = point
             state.latestX = point.x

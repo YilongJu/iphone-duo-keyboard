@@ -201,7 +201,8 @@ enum KeyKind: Equatable {
 /// character, and `{"f": "shift", "w": 2.25}` for a function key. A key holds "s" or "a", never both.
 struct Key: Decodable {
     let kind: KeyKind
-    /// Width in key units. A letter key is 1 unit.
+    /// Width in key units. A key without a width in the layout file is 1 unit. The letter keys of
+    /// the wide layout are 1.04 units, so the keys of its left column are narrower.
     let weight: CGFloat
 
     init(_ kind: KeyKind, _ weight: CGFloat = 1) {
