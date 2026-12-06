@@ -85,8 +85,14 @@ final class KeyboardView: UIView {
 
     /// The return key type of the field. The return key shows the symbol of the type, and the
     /// key is blue when the type does an action, such as search or send, in place of a line break.
+    /// A field without an action hides the return key of the wide layout (`hidesReturnKey`), so a
+    /// new type can change the widths of the bottom row.
     var returnKeyType: UIReturnKeyType = .default {
-        didSet { if oldValue != returnKeyType { refreshLabels() } }
+        didSet {
+            guard oldValue != returnKeyType else { return }
+            refreshLabels()
+            setNeedsLayout()
+        }
     }
 
     /// Small text on the space bar, for a short notice such as "Copied".
@@ -453,14 +459,11 @@ final class KeyboardView: UIView {
         }
     }
 
-    /// The image of the app's logo in the bundle (scripts/app-icon/make_key_logo.py).
-    static let logoImageName = "duo-logo"
-
-    /// True when the return key shows the app's logo in place of a key. In a field without an
-    /// action the return key types a line break, and so does the newline key of the wide layout,
-    /// so the return key would only repeat the newline key. The compact layout has no newline
-    /// key, so its return key stays.
-    var returnKeyShowsLogo: Bool {
+    /// True when the return key has no width and the space bar takes its place. In a field
+    /// without an action the return key types a line break, and so does the newline key of the
+    /// wide layout, so the return key would only repeat the newline key. The compact layout has
+    /// no newline key, so its return key stays.
+    var hidesReturnKey: Bool {
         !KeyboardTextLogic.returnKeyPerformsAction(for: returnKeyType)
             && layout.rows.joined().contains { $0.kind == .newline }
     }
@@ -495,9 +498,6 @@ final class KeyboardView: UIView {
         case .tab:
             return KeyDisplay(symbolName: "arrow.right.to.line")
         case .returnKey:
-            if returnKeyShowsLogo {
-                return KeyDisplay(logoName: Self.logoImageName)
-            }
             return KeyDisplay(
                 symbolName: KeyboardTextLogic.returnKeySymbol(for: returnKeyType),
                 performsAction: KeyboardTextLogic.returnKeyPerformsAction(for: returnKeyType))
@@ -612,7 +612,8 @@ final class KeyboardView: UIView {
             let y = metrics.rowEdges[rowIndex]
             let height = metrics.rowEdges[rowIndex + 1] - y
             var cells: [CGRect] = []
-            for weight in KeyboardLayout.drawnWeights(of: row.map { $0.key }, showsRedo: showsRedo) {
+            for weight in KeyboardLayout.drawnWeights(
+                of: row.map { $0.key }, showsRedo: showsRedo, hidesReturn: hidesReturnKey) {
                 let width = weight * unit
                 cells.append(CGRect(x: x, y: y, width: width, height: height))
                 x += width
@@ -701,8 +702,7 @@ final class KeyboardView: UIView {
             commitPendingTextTouches()
             let point = touch.location(in: self)
             if candidateRowTakesTouch(at: point, time: touch.timestamp) { continue }
-            // A logo in place of a key takes no touch.
-            guard let keyView = keyView(at: point), !keyView.showsLogo else { continue }
+            guard let keyView = keyView(at: point) else { continue }
             let state = TouchState(keyView: keyView)
             state.startPoint = point
             state.latestX = point.x

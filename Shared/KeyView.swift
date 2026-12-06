@@ -13,10 +13,6 @@ struct KeyDisplay {
     /// The name of an image of the bundle that the key shows as its icon, in the color of the
     /// key's text. The Select All key has an image of its own (scripts/select-all-icon).
     var imageName: String?
-    /// The name of an image of the bundle that the key shows in its own colors, with no drawn
-    /// key around it. The return key shows the app's logo (scripts/app-icon/make_key_logo.py)
-    /// when it would only type the line break of the newline key beside it.
-    var logoName: String?
     var primaryFontSize: CGFloat = 22
     /// A key drawn in the pressed color while a mode is on, such as shift.
     var emphasized = false
@@ -243,14 +239,6 @@ final class KeyView: UIView {
     private(set) var isDimmed = false
     /// The name of the bundle image that the key shows, or nil. The unit tests read this value.
     private(set) var shownImageName: String?
-    /// True while the key shows a logo in place of a key. Such a key draws no key shape, takes
-    /// no touch and does nothing. The keyboard and the unit tests read this value.
-    private(set) var showsLogo = false
-    /// The side of a logo, in points, at most. The image files hold this size at 2x and 3x.
-    static let logoSide: CGFloat = 40
-
-    /// True while the key draws its key shape. The unit tests read this value.
-    var drawsKey: Bool { !background.isHidden }
 
     /// The color of the drawn key now. The unit tests read this value, so the tests do not
     /// depend on which view draws the key.
@@ -265,7 +253,7 @@ final class KeyView: UIView {
     /// Starts a ripple at `point`, in the key's coordinates. With Reduce Motion on, the key shows
     /// only its trail tint.
     func showRipple(at point: CGPoint) {
-        guard !UIAccessibility.isReduceMotionEnabled, !performsAction, !showsLogo else { return }
+        guard !UIAccessibility.isReduceMotionEnabled, !performsAction else { return }
         // The circle reaches every corner of the key from any touch point.
         TapRipple.show(
             in: rippleClip.layer, at: point, radius: hypot(bounds.width, bounds.height), traits: traitCollection)
@@ -302,21 +290,10 @@ final class KeyView: UIView {
             // A wrong image name would leave the key blank, so a debug build stops here.
             assert(image != nil, "No image \(imageName) in the bundle")
             iconView.image = image
-        } else if let logoName = display.logoName {
-            let image = UIImage(named: logoName)?.withRenderingMode(.alwaysOriginal)
-            // A missing logo would leave an empty place in the keyboard, so a debug build stops here.
-            assert(image != nil, "No image \(logoName) in the bundle")
-            iconView.image = image
         } else {
             iconView.image = nil
         }
-        shownImageName = display.imageName ?? display.logoName
-        showsLogo = display.logoName != nil
-        // A logo stands on the keyboard's own background, with no key shape, edge or tint.
-        for part in [background, trailView, rippleClip, topLineClip] {
-            part.isHidden = showsLogo
-        }
-        iconView.contentMode = showsLogo ? .scaleAspectFit : .center
+        shownImageName = display.imageName
         shownSymbolName = display.symbolName
         isDimmed = display.dimmed
         emphasized = display.emphasized
@@ -359,12 +336,7 @@ final class KeyView: UIView {
                 label.frame = label.frame.offsetBy(dx: offset.dx, dy: offset.dy)
             }
         }
-        if showsLogo {
-            let side = min(Self.logoSide, content.width, content.height * 0.8)
-            iconView.frame = CGRect(x: content.midX - side / 2, y: content.midY - side / 2, width: side, height: side)
-        } else {
-            iconView.frame = content
-        }
+        iconView.frame = content
         slideCharacterLabel.frame = .zero
         if slideCharacterLabel.text != nil {
             // The slide character sits at the top centre of the key and the letter a little
