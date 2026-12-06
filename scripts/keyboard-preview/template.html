@@ -174,6 +174,16 @@ function splitRow(row, keys) {
   }
   return left.concat(keys.slice(row.split + 1));
 }
+// The page's field has no action, so its return key types the line break of the newline key.
+// A layer with a newline key then hides the return key, and the space bar before it takes its
+// width (KeyboardView.hidesReturnKey). The compact layout has no newline key and keeps it.
+function withoutLineBreakReturn(keys, layerHasNewline) {
+  const returnKey = keys.find(k => k.type === "fn" && k.name === "return");
+  if (!returnKey || !layerHasNewline) return keys;
+  const spaceIndex = keys.findLastIndex((k, i) => i < keys.indexOf(returnKey) && k.type === "fn" && k.name === "space");
+  if (spaceIndex === -1) return keys;
+  return keys.filter(k => k !== returnKey).map((k, i) => (i === spaceIndex ? { ...k, w: k.w + returnKey.w } : k));
+}
 // The Redo key shows only while the page holds a step to redo. While the key is hidden, the
 // prediction strip of its row takes its width too.
 function withoutHiddenRedo(keys) {
@@ -202,9 +212,10 @@ function render() {
   let boardHeight = 0;
   let letterKeyWidth = 0;
   for (const layer of LAYERS) {
+    const layerHasNewline = SPEC[specName()][layer.name].some(r => r.keys.some(k => k.f === "newline"));
     const rows = SPEC[specName()][layer.name].map(r => {
       const keys = r.keys.map(k => normalize(k, layer.name));
-      return { height: r.height, keys: withoutHiddenRedo(style === "split" ? splitRow(r, keys) : keys) };
+      return { height: r.height, keys: withoutLineBreakReturn(withoutHiddenRedo(style === "split" ? splitRow(r, keys) : keys), layerHasNewline) };
     });
     const heading = document.createElement("h2");
     heading.textContent = layer.title + " ";
