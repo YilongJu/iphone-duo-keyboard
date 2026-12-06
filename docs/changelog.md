@@ -7,6 +7,25 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 85
+
+**What you notice**
+
+- One backspace after a correction of a word with a capital inside, such as "pyTorch", "iPhone"
+  or "GPU", keeps the word as typed from then on. A word whose only capital is its first letter
+  still needs two take-backs.
+- The keyboard of the field "Try Duo Keyboard" in the app shows its bottom row in full.
+- In other apps the gap under the keyboard stays. iOS 26 and later draws that frame around every
+  keyboard from another maker, and a keyboard cannot change it.
+
+**Behind it**
+
+- The fixes come from the branch `lm/chinese-reranker`, and this build holds auto language from
+  `explore/auto-language` too.
+- The keyboard of the app's field now fills the height that iOS gives the field's input view,
+  above the safe area. Before, the keyboard had a fixed height and ran off the screen when iOS
+  gave the field less room.
+
 ## Build 84
 
 **What you notice**
