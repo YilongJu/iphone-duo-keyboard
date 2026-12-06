@@ -7,6 +7,28 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 86
+
+**What you notice**
+
+- On the iPad and the open phone, the letter and digit keys are a little wider. The left column
+  gives up the room: the backquote key, Tab, Caps Lock and the left Shift are narrower.
+- In a field without an action, such as a note or a chat box that sends with its own button,
+  the key at the lower right shows the app's logo. The newline key at the end of the home row
+  types the line break. The logo has no key shape and does nothing when tapped.
+- In a field with an action, such as search or send, the blue key at the lower right comes back.
+- The narrow phone layout has no separate newline key, so its return key stays.
+
+**Behind it**
+
+- Letters are 1.04 key units wide and digits 0.94. The backquote key goes from 1.0 to 0.6 units,
+  Tab from 1.35 to 0.95, Caps Lock from 1.75 to 1.39 and the left Shift from 2.3 to 1.9. Comma,
+  period and slash stay as wide as a letter, and every row still fills 13.5 units.
+- The new widths keep the digit and symbol keys beside each letter, so the engine repairs the
+  same slips such as "2hat" for "what".
+- `scripts/app-icon/make_key_logo.py` draws the logo from the app icon into `Shared`, because the
+  keyboard cannot read the app's icon.
+
 ## Build 85
 
 **What you notice**
