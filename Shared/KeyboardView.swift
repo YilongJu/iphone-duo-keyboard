@@ -86,12 +86,14 @@ final class KeyboardView: UIView {
     /// The return key type of the field. The return key shows the symbol of the type, and the
     /// key is blue when the type does an action, such as search or send, in place of a line break.
     /// A field without an action hides the return key of the wide layout (`hidesReturnKey`), so a
-    /// new type can change the widths of the bottom row.
+    /// new type can change the widths of the bottom row. The row takes its new widths at once, so
+    /// a touch right after the change finds the keys where they are drawn.
     var returnKeyType: UIReturnKeyType = .default {
         didSet {
             guard oldValue != returnKeyType else { return }
             refreshLabels()
             setNeedsLayout()
+            layoutIfNeeded()
         }
     }
 
