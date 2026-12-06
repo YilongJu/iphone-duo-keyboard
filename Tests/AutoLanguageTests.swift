@@ -161,6 +161,59 @@ final class AutoLanguageKeyboardTests: XCTestCase {
         XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}you ")
     }
 
+    /// Types a Chinese sentence and its mark, so the next sentence starts in Chinese mode with no
+    /// switch by hand.
+    private func typeAChineseSentence() {
+        type("nihao ")
+        type(".")
+        XCTAssertTrue(controller.chineseMode)
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}")
+    }
+
+    func testEnglishLettersInASentenceThatStartedInChineseSwitchBackBeforeTheSpace() {
+        makeController()
+        typeAChineseSentence()
+        type("th")
+        XCTAssertTrue(controller.chineseMode)
+        XCTAssertEqual(controller.pinyinBuffer, "th")
+        // At the third letter the letters are clearly English: they go into the field as typed.
+        type("a")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(controller.pinyinBuffer, "")
+        XCTAssertEqual(document.markedText, "")
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}tha")
+        type("nks ")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}thanks ")
+    }
+
+    func testLettersThatSwitchBackGetTheCapitalThatTheFieldAsksFor() {
+        makeController()
+        document.autocapitalizationType = .sentences
+        type("nihao ")
+        type("\n")
+        XCTAssertTrue(controller.chineseMode)
+        type("thank")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertTrue(document.text.hasSuffix("\nThank"), document.text)
+    }
+
+    func testAMarkDecidesTheLanguageAsASpaceDoes() {
+        // English letters at the start of a sentence that started in Chinese stay English.
+        makeController()
+        typeAChineseSentence()
+        type("ok,")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}ok,")
+        // Pinyin letters at the start of a sentence that started in English become Chinese.
+        makeController()
+        type("wo")
+        XCTAssertFalse(controller.chineseMode)
+        type(",")
+        XCTAssertTrue(controller.chineseMode)
+        XCTAssertEqual(document.text, "\u{6211}\u{FF0C}")
+    }
+
     func testATapOnTheLanguageKeyFixesTheSentenceUntilItsEnd() {
         makeController()
         type("niha")
