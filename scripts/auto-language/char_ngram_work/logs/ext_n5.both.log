@@ -1,0 +1,3 @@
+char_ngram_ext_n5: fit on dev in 43.4 s, ships 487440 bytes
+wrote char_ngram_ext_n5.dev.tsv: 10791 streams, 298889 calls, 3.38 us per call (median 3.30, 99th percentile 6.80)
+wrote char_ngram_ext_n5.test.tsv: 10778 streams, 297415 calls, 3.49 us per call (median 3.30, 99th percentile 6.90)

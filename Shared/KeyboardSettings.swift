@@ -20,6 +20,15 @@ enum KeyboardSettings {
         set { store?.set(newValue, forKey: backspaceTakesBackCorrectionKey) }
     }
 
+    static let autoLanguageKey = "autoLanguage"
+
+    /// True while the keyboard chooses English or Chinese for each sentence from the letters
+    /// typed (`AutoLanguageDetector`). The setting is off until the person turns it on.
+    static var autoLanguageIsOn: Bool {
+        get { store?.bool(forKey: autoLanguageKey) ?? false }
+        set { store?.set(newValue, forKey: autoLanguageKey) }
+    }
+
     /// True in the store after the person turned the work area "AI and software" off.
     static let workAreaOffKey = "workAreaOff"
 

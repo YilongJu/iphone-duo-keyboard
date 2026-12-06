@@ -1,0 +1,2 @@
+{'use_words': True} rounds [223, 234, 216, 228, 222] tree bytes [80726, 84708, 78192, 82536, 80364] (493 s)
+    AUC fs 0.9990 | recall@1% fs 0.979 (fsr 0.0098) @0.5% 0.967 | k3 0.819 k5 0.979 | ss 0.997 | policy 0.980/0.0127 early 0.866 letters 3.0 | clause 1.000 slip 0.988 words 0.981 initials 0.900 | en_pinyinlike fsr 0.0357

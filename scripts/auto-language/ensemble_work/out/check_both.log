@@ -1,0 +1,25 @@
+ensemble_cn_lb dev: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+   negative control (next fold's weights): 400 of 400 streams differ by more than 1e-9 -> pass
+   among the 100 highest English first-space scores, values shared by different first segments: 0; highest p in the file 0.9999978053478024 -> pass
+ensemble_cn_lb test: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+ensemble_cn_gl dev: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+   negative control (next fold's weights): 400 of 400 streams differ by more than 1e-9 -> pass
+   among the 100 highest English first-space scores, values shared by different first segments: 0; highest p in the file 0.9977637061019966 -> pass
+ensemble_cn_gl test: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+ensemble_cn_gru dev: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+   negative control (next fold's weights): 400 of 400 streams differ by more than 1e-9 -> pass
+   among the 100 highest English first-space scores, values shared by different first segments: 0; highest p in the file 0.9992164809903231 -> pass
+ensemble_cn_gru test: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+ensemble_top3 dev: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+   negative control (next fold's weights): 400 of 400 streams differ by more than 1e-9 -> pass
+   among the 100 highest English first-space scores, values shared by different first segments: 0; highest p in the file 0.9997765767040429 -> pass
+ensemble_top3 test: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+ensemble_top3_sticky dev: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+   negative control (next fold's weights): 400 of 400 streams differ by more than 1e-9 -> pass
+   among the 100 highest English first-space scores, values shared by different first segments: 0; highest p in the file 0.9990678634433721 -> pass
+ensemble_top3_sticky test: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+ensemble_top3_length dev: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+   negative control (next fold's weights): 400 of 400 streams differ by more than 1e-9 -> pass
+   among the 100 highest English first-space scores, values shared by different first segments: 0; highest p in the file 0.9998502965769641 -> pass
+ensemble_top3_length test: largest |p - recomputed p| over 400 streams = 2.220e-16 -> pass
+all checks pass

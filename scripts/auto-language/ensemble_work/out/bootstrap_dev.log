@@ -1,0 +1,44 @@
+Paired bootstrap by source on dev, 2000 rounds, 6060 English and 2970 Chinese sources.
+Reference: discriminative_gbdt_lex. Intervals are 2.5th to 97.5th percentiles.
+
+== policy_recall
+   discriminative_gbdt_lex       98.36% [ 97.70,  98.89]
+   char_ngram_n4_aug             97.80% [ 96.41,  98.67]   minus discriminative_gbdt_lex: -0.56 [-1.87, +0.36] points
+   lexicon_bayes                 98.06% [ 97.50,  98.82]   minus discriminative_gbdt_lex: -0.30 [-0.95, +0.46] points
+   char_ngram_n5_aug             98.22% [ 97.32,  98.77]   minus discriminative_gbdt_lex: -0.14 [-0.96, +0.53] points
+   ensemble_cn_sticky            97.80% [ 96.37,  98.68]   minus discriminative_gbdt_lex: -0.56 [-1.91, +0.36] points
+   ensemble_cn_lb                99.22% [ 98.88,  99.53]   minus discriminative_gbdt_lex: +0.86 [+0.36, +1.48] points
+   ensemble_cn_gl                99.16% [ 98.64,  99.49]   minus discriminative_gbdt_lex: +0.80 [+0.37, +1.28] points
+   ensemble_cn_gru               98.85% [ 98.45,  99.21]   minus discriminative_gbdt_lex: +0.48 [+0.02, +1.07] points
+   ensemble_cn_rules             98.93% [ 98.21,  99.30]   minus discriminative_gbdt_lex: +0.57 [-0.09, +1.18] points
+   ensemble_top3                 99.39% [ 98.95,  99.69]   minus discriminative_gbdt_lex: +1.03 [+0.59, +1.55] points
+   ensemble_top3_sticky          99.40% [ 98.95,  99.70]   minus discriminative_gbdt_lex: +1.03 [+0.60, +1.55] points
+   ensemble_top3_length          99.38% [ 98.99,  99.71]   minus discriminative_gbdt_lex: +1.02 [+0.56, +1.57] points
+== first_space_recall
+   discriminative_gbdt_lex       98.29% [ 97.59,  98.85]
+   char_ngram_n4_aug             97.78% [ 96.31,  98.67]   minus discriminative_gbdt_lex: -0.51 [-1.91, +0.44] points
+   lexicon_bayes                 98.02% [ 97.44,  98.78]   minus discriminative_gbdt_lex: -0.28 [-0.92, +0.48] points
+   char_ngram_n5_aug             98.18% [ 97.27,  98.73]   minus discriminative_gbdt_lex: -0.12 [-0.94, +0.56] points
+   ensemble_cn_sticky            97.77% [ 96.30,  98.68]   minus discriminative_gbdt_lex: -0.52 [-1.96, +0.43] points
+   ensemble_cn_lb                99.22% [ 98.88,  99.53]   minus discriminative_gbdt_lex: +0.93 [+0.40, +1.59] points
+   ensemble_cn_gl                99.16% [ 98.64,  99.49]   minus discriminative_gbdt_lex: +0.86 [+0.42, +1.39] points
+   ensemble_cn_gru               98.84% [ 98.45,  99.21]   minus discriminative_gbdt_lex: +0.55 [+0.07, +1.16] points
+   ensemble_cn_rules             98.93% [ 98.21,  99.30]   minus discriminative_gbdt_lex: +0.64 [-0.02, +1.28] points
+   ensemble_top3                 99.39% [ 98.95,  99.69]   minus discriminative_gbdt_lex: +1.10 [+0.64, +1.63] points
+   ensemble_top3_sticky          99.40% [ 98.95,  99.70]   minus discriminative_gbdt_lex: +1.10 [+0.66, +1.66] points
+   ensemble_top3_length          99.38% [ 98.99,  99.71]   minus discriminative_gbdt_lex: +1.09 [+0.61, +1.65] points
+== policy_false_switch
+   discriminative_gbdt_lex        1.23% [  1.12,   1.33]
+   char_ngram_n4_aug              1.17% [  1.08,   1.27]   minus discriminative_gbdt_lex: -0.06 [-0.19, +0.06] points
+   lexicon_bayes                  1.22% [  1.10,   1.36]   minus discriminative_gbdt_lex: -0.01 [-0.18, +0.16] points
+   char_ngram_n5_aug              1.21% [  1.08,   1.31]   minus discriminative_gbdt_lex: -0.01 [-0.18, +0.13] points
+   ensemble_cn_sticky             1.17% [  1.08,   1.27]   minus discriminative_gbdt_lex: -0.06 [-0.19, +0.06] points
+   ensemble_cn_lb                 1.32% [  1.21,   1.40]   minus discriminative_gbdt_lex: +0.09 [-0.03, +0.21] points
+   ensemble_cn_gl                 1.24% [  1.14,   1.34]   minus discriminative_gbdt_lex: +0.02 [-0.08, +0.11] points
+   ensemble_cn_gru                1.22% [  1.12,   1.32]   minus discriminative_gbdt_lex: -0.01 [-0.13, +0.13] points
+   ensemble_cn_rules              1.25% [  1.13,   1.34]   minus discriminative_gbdt_lex: +0.02 [-0.13, +0.14] points
+   ensemble_top3                  1.30% [  1.21,   1.38]   minus discriminative_gbdt_lex: +0.07 [-0.05, +0.19] points
+   ensemble_top3_sticky           1.31% [  1.22,   1.40]   minus discriminative_gbdt_lex: +0.09 [-0.02, +0.21] points
+   ensemble_top3_length           1.28% [  1.19,   1.37]   minus discriminative_gbdt_lex: +0.06 [-0.06, +0.18] points
+
+wrote D:\Github\iphone-duo-keyboard\build\worktrees\auto-lang\scripts\auto-language\ensemble_work\out\bootstrap_vs_discriminative_gbdt_lex.tsv

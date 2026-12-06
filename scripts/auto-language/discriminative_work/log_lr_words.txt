@@ -1,0 +1,4 @@
+featurized 148032 prefixes, 13672274 nonzeros, bits 18, n 5, words True: 11.5 s
+bits 18 n 5 words True C 1.0 fsw 4.0 norm False (89 s)
+    AUC fs 0.9988 | recall@1% fs 0.970 (fsr 0.0097) @0.5% 0.950 | k3 0.830 k5 0.967 | ss 0.995 | policy 0.973/0.0122 early 0.861 letters 3.0 | clause 0.998 slip 0.973 words 0.972 initials 0.890 | en_pinyinlike fsr 0.0320
+    in-sample thresholds applied to out-of-fold numbers: first space recall 0.997, false switches 0.0429; policy 0.997/0.0468

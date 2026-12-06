@@ -1,0 +1,7 @@
+char_ngram_n4: fit on all dev in 2.0 s, ships 126,072 bytes (float32 values would take 272,526), n-grams {'english': [28, 630, 5095, 14220], 'pinyin': [28, 721, 5442, 13990]}
+  fold 0: 122,465 bytes
+  fold 1: 122,007 bytes
+  fold 2: 122,049 bytes
+  fold 3: 121,843 bytes
+wrote char_ngram_n4.dev.tsv: 10791 streams, 298889 calls, 3.15 us per call
+wrote char_ngram_n4.test.tsv: 10778 streams, 297415 calls, 3.19 us per call

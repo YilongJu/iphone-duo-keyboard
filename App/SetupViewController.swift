@@ -79,6 +79,13 @@ final class SetupViewController: UIViewController, UITextViewDelegate {
                 + "capitals, and leaves them as typed. The keyboard reads the switch each time it appears.",
             identifier: "workAreaIsOn", isOn: KeyboardSettings.workAreaIsOn
         ) { KeyboardSettings.workAreaIsOn = $0 })
+        stack.addArrangedSubview(makeSetting(
+            title: "Auto language",
+            note: "On: each sentence starts in the language you typed last, and Pinyin letters switch "
+                + "the keyboard to Chinese at the first space. Tap the language key to switch one sentence "
+                + "by hand. Hold it to keep the language until you hold it again.",
+            identifier: "autoLanguageIsOn", isOn: KeyboardSettings.autoLanguageIsOn
+        ) { KeyboardSettings.autoLanguageIsOn = $0 })
         // The page of the words that the keyboard keeps as typed.
         var keptConfiguration = UIButton.Configuration.bordered()
         keptConfiguration.title = "Kept words"

@@ -530,6 +530,21 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
 
     /// True while the keyboard types Simplified Chinese through Pinyin.
     private(set) var chineseMode = false
+
+    // MARK: Auto language
+
+    /// Reads the setting "Auto language" (`KeyboardSettings.autoLanguageIsOn`) at each
+    /// sentence start. A test passes its own value.
+    var autoLanguageIsOn: () -> Bool = { KeyboardSettings.autoLanguageIsOn }
+    /// The detector of the auto language mode. The controller loads the bundled one the first
+    /// time the setting is on. A test passes its own.
+    var autoLanguageDetector: AutoLanguageDetector?
+    /// Where the auto language mode stands in the sentence that the person types now.
+    private(set) var autoLanguageSentence = AutoLanguageSentence.idle
+    /// True after a long press on the language key: the keyboard keeps its language and stops
+    /// choosing one, until the next long press. The keyboard stores it, so a new start keeps it.
+    private(set) var autoLanguageLocked = UserDefaults.standard.bool(forKey: KeyboardTextController.autoLanguageLockedKey)
+    private static let autoLanguageLockedKey = "autoLanguageLocked"
     /// The Pinyin letters typed so far that are not Chinese text yet. The field shows them as
     /// marked text, so the person sees what the keys typed. A picked candidate takes the place
     /// of the letters it covers, and the return key leaves the letters as plain text.
@@ -1056,13 +1071,24 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     private func refreshCaption() {
         keyboardView.selectAllActive = allText != nil
         keyboardView.spaceCaption = notice
-            ?? (allText != nil ? "All text selected" : (chineseMode ? "\u{62FC}\u{97F3}" : englishCaption))
+            ?? (allText != nil ? "All text selected" : languageCaption())
+    }
+
+    /// The caption of the language on the space bar. With the auto language mode on, it also says
+    /// whether the keyboard chooses the language ("auto") or keeps it ("locked").
+    private func languageCaption() -> String? {
+        guard autoLanguageIsOn() else { return chineseMode ? "\u{62FC}\u{97F3}" : englishCaption }
+        let language = chineseMode ? "\u{62FC}\u{97F3}" : (englishCaption ?? "English")
+        return language + (autoLanguageLocked ? " \u{00B7} locked" : " \u{00B7} auto")
     }
 
     /// The owner calls this when the keyboard appears.
     func keyboardWillAppear() {
         spellChecker.readSettings()
         loadTheModelOfTheLanguage()
+        // A new field or a new start opens no sentence, and the setting may have changed.
+        autoLanguageSentence = .idle
+        refreshCaption()
     }
 
     /// Names a change of the language model on the space bar. A model that did not load also
@@ -1737,6 +1763,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// Types one character from a key: through the Pinyin buffer while the keyboard types
     /// Chinese, and through the English typing rules otherwise.
     private func typeCharacter(_ text: String) {
+        autoLanguageBeforeTyping(text)
+        defer { autoLanguageAfterTyping(text) }
         let keepsSpace = takeKeptSpace()
         restoreSpace(beforeTyping: text)
         if chineseMode, handleChineseInput(text, keepsSpace: keepsSpace) {
@@ -1744,6 +1772,119 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             return
         }
         insert(text, keepsSpace: keepsSpace)
+    }
+
+    // MARK: Auto language
+
+    /// True while the keyboard chooses the language of each sentence from its letters.
+    private var autoLanguageActive: Bool { autoLanguageIsOn() && !autoLanguageLocked }
+
+    private func loadedAutoLanguageDetector() -> AutoLanguageDetector {
+        if let autoLanguageDetector { return autoLanguageDetector }
+        let detector = AutoLanguageDetector.bundled()
+        autoLanguageDetector = detector
+        return detector
+    }
+
+    /// Runs before a typed character takes its path. A letter at a sentence start opens the
+    /// sentence. The first space decides the language, so the space then takes the path of
+    /// that language: Chinese commits a candidate, and English ends the word.
+    private func autoLanguageBeforeTyping(_ text: String) {
+        guard autoLanguageActive else { return }
+        let isLetter = text.count == 1 && text.first!.isASCII && text.first!.isLetter
+        if case .idle = autoLanguageSentence, isLetter {
+            // The marked Pinyin letters are not text of the field yet.
+            let before = document.textBeforeCursor
+            let field = before.hasSuffix(markedPinyin) ? String(before.dropLast(markedPinyin.count)) : before
+            autoLanguageSentence = pinyinBuffer.isEmpty && AutoLanguageDetector.startsSentence(after: field)
+                ? .open(stream: "", previousWasChinese: chineseMode) : .decided
+        }
+        guard case .open(let stream, let previousWasChinese) = autoLanguageSentence else { return }
+        if isLetter || text == "'" {
+            let longer = stream + text.lowercased()
+            autoLanguageSentence = longer.count < AutoLanguageDetector.streamLimit
+                ? .open(stream: longer, previousWasChinese: previousWasChinese) : .decided
+            return
+        }
+        guard text == " ", !stream.isEmpty else {
+            // A digit, a mark or a line break: the model reads only letters, the apostrophe and the space.
+            autoLanguageSentence = .decided
+            return
+        }
+        autoLanguageSentence = .decided
+        let chinese = loadedAutoLanguageDetector().commitsChinese(stream + " ", previousWasChinese: previousWasChinese)
+        if chinese, !chineseMode {
+            moveFirstSegmentIntoPinyin(stream)
+        } else if !chinese, chineseMode, !pinyinBuffer.isEmpty {
+            // The letters go into the field as typed, and the space then ends an English word.
+            commitPinyinLetters()
+            setChineseMode(false)
+        }
+    }
+
+    /// Runs after a typed character took its path. Before the first space, letters that look
+    /// like Pinyin move into the Pinyin buffer, so the candidate row shows Chinese. A sentence
+    /// mark or a line break ends the sentence.
+    private func autoLanguageAfterTyping(_ text: String) {
+        guard autoLanguageActive else { return }
+        if [".", "?", "!", "\n", KeyboardTextLogic.lineSeparator].contains(text) {
+            autoLanguageSentence = .idle
+            return
+        }
+        guard case .open(let stream, let previousWasChinese) = autoLanguageSentence, !chineseMode,
+              !stream.isEmpty, text != " " else { return }
+        if loadedAutoLanguageDetector().showsChinese(stream, previousWasChinese: previousWasChinese) {
+            moveFirstSegmentIntoPinyin(stream)
+        }
+    }
+
+    /// Takes the letters of the first segment out of the field and puts them into the Pinyin
+    /// buffer, in Chinese mode. The letters keep the capitals the field shows. When the field
+    /// does not end with the letters, the keyboard leaves the text and the language as they are.
+    private func moveFirstSegmentIntoPinyin(_ stream: String) {
+        let typed = String(document.textBeforeCursor.suffix(stream.count))
+        guard !chineseMode, pinyinBuffer.isEmpty, document.selectedText == nil,
+              typed.lowercased() == stream else {
+            autoLanguageSentence = .decided
+            return
+        }
+        withoutTypingCount { deleteBackward(count: stream.count) }
+        setChineseMode(true)
+        pinyinBuffer = typed
+        refreshCandidates()
+        updateAutoShift()
+    }
+
+    /// A tap on a candidate or a predicted word fixes the language of an open sentence.
+    private func decideOpenSentence() {
+        if case .open = autoLanguageSentence { autoLanguageSentence = .decided }
+    }
+
+    /// A tap on the language key. With the auto language mode on, the tap fixes the language of
+    /// the sentence until its end, and letters that wait move with it: English letters of an open
+    /// sentence move into the Pinyin buffer.
+    private func switchLanguageByHand() {
+        if autoLanguageActive, !chineseMode, case .open(let stream, _) = autoLanguageSentence, !stream.isEmpty {
+            autoLanguageSentence = .decided
+            moveFirstSegmentIntoPinyin(stream)
+            if chineseMode { return }
+        }
+        if autoLanguageActive { autoLanguageSentence = .decided }
+        commitPinyinLetters()
+        setChineseMode(!chineseMode)
+    }
+
+    /// A long press on the language key locks the language, or hands the choice back to the
+    /// keyboard. Without the auto language mode the press says where to turn it on.
+    private func lockLanguageByHand() {
+        guard autoLanguageIsOn() else {
+            showNotice("Turn on auto language in the app")
+            return
+        }
+        autoLanguageLocked.toggle()
+        UserDefaults.standard.set(autoLanguageLocked, forKey: Self.autoLanguageLockedKey)
+        autoLanguageSentence = autoLanguageLocked ? .decided : .idle
+        refreshCaption()
     }
 
     // MARK: Space before a mark
@@ -2142,6 +2283,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         // The strip shows predictions only while no Pinyin letters wait, so letters or a running
         // replacement mean the strip changed under the finger.
         guard pending == nil, pinyinBuffer.isEmpty else { return }
+        decideOpenSentence()
         if chineseMode {
             insertChinesePrediction(word)
         } else {
@@ -2168,6 +2310,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         defer { proofreadAfterAPause() }
         clearSpaceRemoval()
         guard rowItems.indices.contains(index) else { return }
+        decideOpenSentence()
         switch rowItems[index] {
         case .proofread:
             applyProofreadSuggestion()
@@ -2188,6 +2331,11 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         guard pending == nil else { return }
         openStep?.isDelete = true
         keptSpaceContext = nil
+        if case .open(let stream, let previousWasChinese) = autoLanguageSentence {
+            // A delete of the first letter of the sentence closes it, and the next letter opens it again.
+            autoLanguageSentence = stream.isEmpty
+                ? .idle : .open(stream: String(stream.dropLast()), previousWasChinese: previousWasChinese)
+        }
         if !pinyinBuffer.isEmpty {
             pinyinBuffer.removeLast()
             refreshCandidates()
@@ -2220,6 +2368,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         lastCorrection = nil
         recentWord = nil
         clearSpaceRemoval()
+        // The letters of an open sentence no longer stand before the cursor.
+        autoLanguageSentence = .idle
         document.moveCursor(byUTF16Offset: utf16Offset(forCharacters: offset))
         showRow()
     }
@@ -2233,6 +2383,14 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         lastCorrection = nil
         recentWord = nil
         clearSpaceRemoval()
+        if command == .lockLanguage {
+            // The Pinyin letters that wait stay, because the language does not change.
+            lockLanguageByHand()
+            return
+        }
+        // An edit moves the text, so the letters of an open sentence no longer stand before the
+        // cursor. A tap on the language key fixes the language of the sentence instead.
+        if command != .toggleLanguage { autoLanguageSentence = .idle }
         if command == .undo || command == .redo {
             // The Pinyin letters that wait are part of a step, so they stay as they are.
             stepThroughHistory(back: command == .undo)
@@ -2243,8 +2401,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         switch command {
         case .toggleLanguage:
             setAllText(nil)
-            setChineseMode(!chineseMode)
-        case .undo, .redo:
+            switchLanguageByHand()
+        case .undo, .redo, .lockLanguage:
             break
         case .selectAll:
             if allText != nil {

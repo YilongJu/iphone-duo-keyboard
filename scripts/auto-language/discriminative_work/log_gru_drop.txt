@@ -1,0 +1,6 @@
+{'dropout': 0.2} params 16657 epochs [20, 22, 13, 25, 22] (478 s)
+    AUC fs 0.9974 | recall@1% fs 0.970 (fsr 0.0098) @0.5% 0.943 | k3 0.726 k5 0.936 | ss 0.997 | policy 0.970/0.0114 early 0.838 letters 3.0 | clause 0.995 slip 0.981 words 0.958 initials 0.900 | en_pinyinlike fsr 0.0295
+{'dropout': 0.3, 'hidden': 96} params 33969 epochs [29, 19, 20, 18, 20] (616 s)
+    AUC fs 0.9977 | recall@1% fs 0.969 (fsr 0.0098) @0.5% 0.934 | k3 0.680 k5 0.935 | ss 0.999 | policy 0.970/0.0116 early 0.830 letters 3.0 | clause 0.995 slip 0.981 words 0.961 initials 0.887 | en_pinyinlike fsr 0.0295
+{'dropout': 0.2, 'patience': 12, 'embed': 24} params 18425 epochs [15, 12, 15, 10, 17] (526 s)
+    AUC fs 0.9977 | recall@1% fs 0.970 (fsr 0.0098) @0.5% 0.945 | k3 0.709 k5 0.949 | ss 0.996 | policy 0.971/0.0116 early 0.836 letters 3.0 | clause 0.995 slip 0.980 words 0.959 initials 0.903 | en_pinyinlike fsr 0.0332

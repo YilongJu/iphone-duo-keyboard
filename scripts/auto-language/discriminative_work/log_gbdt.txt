@@ -1,0 +1,6 @@
+{} rounds [256, 218, 235, 253, 181] tree bytes [92672, 78916, 85070, 91586, 65522] (541 s)
+    AUC fs 0.9986 | recall@1% fs 0.976 (fsr 0.0098) @0.5% 0.956 | k3 0.814 k5 0.955 | ss 0.996 | policy 0.977/0.0119 early 0.847 letters 3.0 | clause 0.995 slip 0.984 words 0.970 initials 0.922 | en_pinyinlike fsr 0.0344
+{'num_leaves': 63, 'learning_rate': 0.05} rounds [275, 270, 316, 249, 205] tree bytes [205150, 201420, 235736, 185754, 152930] (641 s)
+    AUC fs 0.9985 | recall@1% fs 0.978 (fsr 0.0098) @0.5% 0.951 | k3 0.810 k5 0.954 | ss 0.996 | policy 0.979/0.0119 early 0.853 letters 3.0 | clause 0.997 slip 0.984 words 0.972 initials 0.927 | en_pinyinlike fsr 0.0381
+{'hash_bits': 16} rounds [210, 200, 293, 265, 197] tree bytes [76020, 72400, 106066, 95930, 71314] (514 s)
+    AUC fs 0.9987 | recall@1% fs 0.973 (fsr 0.0098) @0.5% 0.952 | k3 0.811 k5 0.956 | ss 0.996 | policy 0.974/0.0124 early 0.854 letters 3.0 | clause 0.997 slip 0.981 words 0.965 initials 0.908 | en_pinyinlike fsr 0.0332

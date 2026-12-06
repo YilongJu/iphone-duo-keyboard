@@ -1,0 +1,2 @@
+# Out-of-fold log-ratios of each tuned configuration, about 4 MB each. tune.py rebuilds them.
+tuning/*.oof.npz

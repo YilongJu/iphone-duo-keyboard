@@ -1,0 +1,17 @@
+featurized 148032 prefixes, 13372467 nonzeros, bits 18, n 5, words False: 10.2 s
+bits 18 n 5 words False C 0.1 fsw 4.0 norm False (60 s)
+    AUC fs 0.9986 | recall@1% fs 0.971 (fsr 0.0098) @0.5% 0.948 | k3 0.830 k5 0.958 | ss 0.996 | policy 0.972/0.0118 early 0.851 letters 3.0 | clause 0.997 slip 0.978 words 0.973 initials 0.890 | en_pinyinlike fsr 0.0394
+bits 18 n 5 words False C 0.1 fsw 4.0 norm True (26 s)
+    AUC fs 0.9963 | recall@1% fs 0.934 (fsr 0.0098) @0.5% 0.885 | k3 0.717 k5 0.887 | ss 0.983 | policy 0.935/0.0124 early 0.799 letters 3.0 | clause 0.995 slip 0.971 words 0.969 initials 0.635 | en_pinyinlike fsr 0.0652
+bits 18 n 5 words False C 0.3 fsw 4.0 norm False (88 s)
+    AUC fs 0.9986 | recall@1% fs 0.970 (fsr 0.0098) @0.5% 0.946 | k3 0.812 k5 0.959 | ss 0.996 | policy 0.971/0.0118 early 0.861 letters 3.0 | clause 0.997 slip 0.972 words 0.969 initials 0.897 | en_pinyinlike fsr 0.0344
+bits 18 n 5 words False C 0.3 fsw 4.0 norm True (55 s)
+    AUC fs 0.9975 | recall@1% fs 0.962 (fsr 0.0098) @0.5% 0.911 | k3 0.777 k5 0.925 | ss 0.992 | policy 0.962/0.0124 early 0.808 letters 3.0 | clause 0.997 slip 0.976 words 0.980 initials 0.808 | en_pinyinlike fsr 0.0578
+bits 18 n 5 words False C 1.0 fsw 4.0 norm False (85 s)
+    AUC fs 0.9986 | recall@1% fs 0.969 (fsr 0.0098) @0.5% 0.947 | k3 0.810 k5 0.955 | ss 0.994 | policy 0.971/0.0121 early 0.860 letters 3.0 | clause 0.996 slip 0.971 words 0.969 initials 0.895 | en_pinyinlike fsr 0.0308
+bits 18 n 5 words False C 1.0 fsw 4.0 norm True (44 s)
+    AUC fs 0.9982 | recall@1% fs 0.969 (fsr 0.0098) @0.5% 0.937 | k3 0.820 k5 0.947 | ss 0.995 | policy 0.971/0.0122 early 0.825 letters 3.0 | clause 0.997 slip 0.981 words 0.978 initials 0.858 | en_pinyinlike fsr 0.0492
+bits 18 n 5 words False C 3.0 fsw 4.0 norm False (79 s)
+    AUC fs 0.9985 | recall@1% fs 0.965 (fsr 0.0098) @0.5% 0.942 | k3 0.809 k5 0.954 | ss 0.993 | policy 0.968/0.0122 early 0.864 letters 3.0 | clause 0.996 slip 0.967 words 0.961 initials 0.888 | en_pinyinlike fsr 0.0308
+bits 18 n 5 words False C 3.0 fsw 4.0 norm True (46 s)
+    AUC fs 0.9985 | recall@1% fs 0.972 (fsr 0.0098) @0.5% 0.952 | k3 0.828 k5 0.959 | ss 0.996 | policy 0.973/0.0119 early 0.837 letters 3.0 | clause 0.997 slip 0.981 words 0.976 initials 0.880 | en_pinyinlike fsr 0.0418

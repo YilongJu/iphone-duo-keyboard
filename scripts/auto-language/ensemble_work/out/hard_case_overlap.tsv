@@ -1,0 +1,7 @@
+group	n_dev	errors_char_ngram_n4_aug	errors_discriminative_gbdt_lex	errors_lexicon_bayes	wrong_for_1_methods	wrong_for_2_methods	wrong_for_3_methods
+en_first_segment_parses_as_pinyin	813	32	24	28	19	13	13
+en_tatoeba_slip	1000	31	52	58	63	15	16
+en_domain	2298	22	16	12	23	9	3
+zh_clause_slip	1394	4	11	4	9	2	2
+zh_initials	600	72	47	38	62	31	11
+zh_word_commit	1000	12	15	41	51	4	3

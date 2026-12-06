@@ -1,0 +1,7 @@
+# Prediction files hold one line per typed prefix (about 9 MB per method and half).
+# run_detector.py rebuilds them, and results/<name>.json keeps the numbers.
+predictions/
+# Tuning caches: out-of-fold scores and fitted models that the tuning scripts rebuild.
+*.npz
+*.pkl
+__pycache__/

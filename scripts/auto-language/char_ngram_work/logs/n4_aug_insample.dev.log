@@ -1,0 +1,2 @@
+char_ngram_n4_aug_insample: fit on dev in 2.8 s, ships 147177 bytes
+wrote char_ngram_n4_aug_insample.dev.tsv: 10791 streams, 298889 calls, 3.13 us per call (median 2.90, 99th percentile 6.10)

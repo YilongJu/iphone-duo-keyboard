@@ -708,7 +708,7 @@ final class KeyboardView: UIView {
                 state.committed = true
                 shiftIsAutomatic = false
                 shiftState = shiftState == .locked ? .off : .locked
-            case .dual, .space:
+            case .dual, .space, .language:
                 startHoldTimer(state)
             default:
                 break
@@ -863,7 +863,8 @@ final class KeyboardView: UIView {
     }
 
     /// A finger held for 0.3 seconds selects the shifted character on a key with two characters,
-    /// and turns the keyboard into a cursor trackpad on the space bar. A letter key with a slide
+    /// turns the keyboard into a cursor trackpad on the space bar, and locks the language on the
+    /// language key. A letter key with a slide
     /// character has no long press, so a slow press on a letter never types a symbol.
     @objc private func holdTimerFired(_ timer: Timer) {
         guard let state = timer.userInfo as? TouchState, !state.committed else { return }
@@ -877,6 +878,10 @@ final class KeyboardView: UIView {
             state.cursorMode = true
             state.cursorAnchorX = state.latestX
             setCursorModeAppearance(true)
+        case .language:
+            // A long press locks the language, so lifting the finger does not switch it.
+            state.committed = true
+            delegate?.keyboardView(self, edit: .lockLanguage)
         default:
             break
         }

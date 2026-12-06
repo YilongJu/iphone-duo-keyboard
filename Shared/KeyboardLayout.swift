@@ -46,6 +46,9 @@ enum ShiftState {
 /// An editing action that the owner of the keyboard carries out on the text field.
 enum EditCommand {
     case toggleLanguage
+    /// A long press on the language key: keeps the language and stops the auto language mode
+    /// from choosing one, or hands the choice back (`KeyboardTextController`).
+    case lockLanguage
     case selectAll
     case deleteForward
     case cut

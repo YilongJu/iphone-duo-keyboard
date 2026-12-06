@@ -1,0 +1,77 @@
+Per group: rate at the first space (1% threshold) and under the two-step policy, dev / test.
+A Chinese group shows Pinyin recall; an English group shows English false switches.
+
+== en_first_segment_parses_as_pinyin: English first word that is valid Pinyin (you, he, she, can)
+   char_ngram_n4_aug          first space   3.9% /   4.5%   policy   3.9% /   4.6%   early   1.1% /   0.7%   AUC 0.9909 / 0.9908
+   discriminative_gbdt_lex    first space   3.0% /   3.7%   policy   3.0% /   3.7%   early   1.4% /   0.5%   AUC 0.9963 / 0.9952
+   lexicon_bayes              first space   3.2% /   3.6%   policy   3.4% /   4.0%   early   1.4% /   1.1%   AUC 0.9939 / 0.9933
+== en_tatoeba_slip: English with a slip in the first word
+   char_ngram_n4_aug          first space   3.0% /   3.6%   policy   3.1% /   3.7%   early   0.8% /   0.3%   AUC 0.9965 / 0.9959
+   discriminative_gbdt_lex    first space   4.4% /   4.9%   policy   5.2% /   5.3%   early   1.6% /   0.8%   AUC 0.9961 / 0.9945
+   lexicon_bayes              first space   5.0% /   5.3%   policy   5.8% /   6.3%   early   1.8% /   1.4%   AUC 0.9955 / 0.9956
+== en_domain: English AI and software sentences
+   char_ngram_n4_aug          first space   0.7% /   0.7%   policy   1.0% /   1.0%   early   0.5% /   0.7%   AUC 0.9985 / 0.9984
+   discriminative_gbdt_lex    first space   0.5% /   0.9%   policy   0.7% /   1.0%   early   0.3% /   0.3%   AUC 0.9994 / 0.9988
+   lexicon_bayes              first space   0.3% /   0.6%   policy   0.5% /   0.7%   early   0.2% /   0.3%   AUC 0.9994 / 0.9990
+== zh_clause_slip: Pinyin clause with a slip
+   char_ngram_n4_aug          first space  99.7% /  99.7%   policy  99.7% /  99.7%   early  98.0% /  97.4%   AUC 0.9996 / 0.9996
+   discriminative_gbdt_lex    first space  99.0% /  98.1%   policy  99.2% /  98.5%   early  97.2% /  96.5%   AUC 0.9995 / 0.9992
+   lexicon_bayes              first space  99.6% /  99.7%   policy  99.7% /  99.8%   early  98.6% /  98.6%   AUC 0.9997 / 0.9997
+== zh_initials: Pinyin initials
+   char_ngram_n4_aug          first space  88.0% /  88.3%   policy  88.0% /  88.3%   early  18.3% /  15.3%   AUC 0.9904 / 0.9898
+   discriminative_gbdt_lex    first space  92.2% /  92.3%   policy  92.2% /  92.3%   early  47.2% /  39.7%   AUC 0.9961 / 0.9944
+   lexicon_bayes              first space  93.7% /  93.5%   policy  93.7% /  93.5%   early  48.8% /  43.8%   AUC 0.9947 / 0.9937
+== zh_word_commit: Pinyin typed word by word
+   char_ngram_n4_aug          first space  98.8% /  98.8%   policy  98.8% /  98.8%   early  74.2% /  70.3%   AUC 0.9981 / 0.9981
+   discriminative_gbdt_lex    first space  98.5% /  98.0%   policy  98.5% /  98.0%   early  78.0% /  72.0%   AUC 0.9988 / 0.9980
+   lexicon_bayes              first space  95.9% /  95.6%   policy  95.9% /  95.6%   early  72.4% /  67.9%   AUC 0.9983 / 0.9978
+
+Dev errors under the two-step policy (examples, most frequent first segments first):
+
+== en_first_segment_parses_as_pinyin: English first word that is valid Pinyin (you, he, she, can) (813 dev streams)
+   errors per method: char_ngram_n4_aug 32, discriminative_gbdt_lex 24, lexicon_bayes 28
+   streams wrong for exactly 1 / 2 / 3 of the methods: 19 / 13 / 13
+   char_ngram_n4_aug: 'dan ' + 'attended linda's funeral...' x4; 'yu ' + 'may not be able to open that...' x3; 'name ' + 'a christmas song you never h...' x2; 'aruba ' + 'is a caribbean island...'; 'bayesian ' + 'optimization often involves...'; 'ben ' + 'ran a mile...'; 'change ' + 'the subject please...'; 'china ' + 'is investing significant mon...'; 'debaate ' + 'is an academic game between...' (switched early at 'deb'); 'eci ' + 'provides a better solution b...'; 'er ' + 'seemingly generous actions t...'; 'ge ' + 'collapsed on the pavement...'
+   discriminative_gbdt_lex: 'netanyahu ' + 'wants to develop settlements...' x2; 'aruba ' + 'is a caribbean island...'; 'bayesian ' + 'optimization often involves...' (switched early at 'bayes'); 'ben ' + 'ran a mile...'; 'debaate ' + 'is an academic game between...' (switched early at 'debaa'); 'er ' + 'seemingly generous actions t...'; 'familiarize ' + 'yourself with the reasoning...'; 'ge ' + 'collapsed on the pavement...'; 'mutating ' + 'webhook may update pods base...' (switched early at 'mutating'); 'ni ' + 'this world everything is fak...' (switched early at 'ni'); 'nie ' + 'flowers don't yield good fru...'; 'nile ' + 'supports all indexes support...' (switched early at 'ni')
+   lexicon_bayes: 'ji ' + 'finished the job on my own...' (switched early at 'ji') x7; 'dan ' + 'attended linda's funeral...' x4; 'yu ' + 'may not be able to open that...' x3; 'ben ' + 'ran a mile...'; 'eci ' + 'provides a better solution b...'; 'er ' + 'seemingly generous actions t...'; 'ge ' + 'collapsed on the pavement...'; 'ni ' + 'this world everything is fak...'; 'nie ' + 'flowers don't yield good fru...'; 'nile ' + 'supports all indexes support...'; 'sanmi ' + 'came to confront layla...' (switched early at 'sanmi'); 'shaoe ' + 'well before using...' (switched early at 'shao')
+
+== en_tatoeba_slip: English with a slip in the first word (1000 dev streams)
+   errors per method: char_ngram_n4_aug 31, discriminative_gbdt_lex 52, lexicon_bayes 58
+   streams wrong for exactly 1 / 2 / 3 of the methods: 63 / 15 / 16
+   char_ngram_n4_aug: 'yu ' + 'may not be able to open that...' x3; 'dd ' + 'anybody see you...' x2; 'zshe ' + 'sorted the files in alphabet...' (switched early at 'z') x2; 'debaate ' + 'is an academic game between...' (switched early at 'deb'); 'dl ' + 'you want to share it...'; 'dmtiri ' + 'spotted a zombie nearby...'; 'er ' + 'seemingly generous actions t...'; 'fooxd ' + 'finally arrived on the table...'; 'ge ' + 'collapsed on the pavement...'; 'hy ' + 'don't we help tom...'; 'jusst ' + 'set it down...'; 'ldt ' + 'tom and mary have what they...'
+   discriminative_gbdt_lex: 'zshe ' + 'sorted the files in alphabet...' (switched early at 'z') x2; 'cn ' + 'you tell me the wifi passwor...'; 'debaate ' + 'is an academic game between...' (switched early at 'debaa'); 'didx ' + 'you see someone at that plac...'; 'dl ' + 'you want to share it...'; 'er ' + 'seemingly generous actions t...'; 'fooxd ' + 'finally arrived on the table...'; 'fr ' + 'me listening to loud music i...'; 'fwelix ' + 'started frantically explaini...'; 'ge ' + 'collapsed on the pavement...'; 'jaames ' + 'heard amanda arguing with...'; 'jit ' + 'doesn't feel any different...' (switched early at 'jit')
+   lexicon_bayes: 'tm ' + 'is likely to be dangerous...' x12; 'ji ' + 'finished the job on my own...' (switched early at 'ji') x7; 'ui ' + 'know both tom and mary are r...' x3; 'yu ' + 'may not be able to open that...' x3; 'dd ' + 'anybody see you...' x2; 'hd ' + 'severely criticized the mayo...' x2; 'jit ' + 'seems rather expensive to me...' (switched early at 'ji') x2; 'zshe ' + 'sorted the files in alphabet...' (switched early at 'z') x2; 'dl ' + 'you want to share it...'; 'er ' + 'seemingly generous actions t...'; 'ge ' + 'collapsed on the pavement...'; 'hde ' + 'is an experienced announcer...'
+
+== en_domain: English AI and software sentences (2298 dev streams)
+   errors per method: char_ngram_n4_aug 22, discriminative_gbdt_lex 16, lexicon_bayes 12
+   streams wrong for exactly 1 / 2 / 3 of the methods: 23 / 9 / 3
+   char_ngram_n4_aug: 'by ' + 'treating meaning as a geomet...' x3; 'bangladesh ' + 'is considered to be a middle...' (switched early at 'bangl'); 'bayesian ' + 'optimization often involves...'; 'bias ' + 'scores in languagemodel...' (switched early at 'bia'); 'binary ' + 'crossentropy is probably...' (switched early at 'bin'); 'bremnet ' + 'performs multimodal neural...' (switched early at 'bremn'); 'dan ' + 'bandaged his hand...'; 'dexterous ' + 'hands still lack a reusable...' (switched early at 'dex'); 'eci ' + 'provides a better solution b...'; 'gemini ' + 'cli persists durable facts u...' (switched early at 'gemin'); 'gridbaglayout ' + 'is extremely powerful but...' (switched early at 'gridbaglayou'); 'mindsdb ' + 'integrates with langchain...'
+   discriminative_gbdt_lex: 'cnns ' + 'have become the cornerstone...' x2; 'bangladesh ' + 'is considered to be a middle...' (switched early at 'bang'); 'bayesian ' + 'optimization often involves...' (switched early at 'bayes'); 'builtin ' + 'agents declare a fixed set o...'; 'familiarize ' + 'yourself with the reasoning...'; 'ftf ' + 'ranks features using dataset...'; 'mindsdb ' + 'integrates with langchain...'; 'mutating ' + 'webhook may update pods base...' (switched early at 'mutating'); 'netanyahu ' + 'is a war criminal...'; 'nile ' + 'supports all indexes support...' (switched early at 'ni'); 'quantity ' + 'is a fixedpoint representati...' (switched early at 'qua'); 'renaming ' + 'a key drops the saved value...' (switched early at 'renamin')
+   lexicon_bayes: 'cnns ' + 'have become the cornerstone...' x2; 'dan ' + 'bandaged his hand...'; 'dbpertenant ' + 'is expensive and complex to...' (switched early at 'dbp'); 'dexterous ' + 'hands still lack a reusable...' (switched early at 'dex'); 'eci ' + 'provides a better solution b...'; 'nile ' + 'supports all indexes support...'; 'pslrgha ' + 'comprises two novel componen...'; 'quantity ' + 'is a fixedpoint representati...' (switched early at 'quan'); 'tdnns ' + 'are convolutional neural net...'; 'wcf ' + 'in many ways already abstrac...'; 'wybecoder ' + 'builds on a recent framework...' (switched early at 'wyb')
+
+== zh_clause_slip: Pinyin clause with a slip (1394 dev streams)
+   errors per method: char_ngram_n4_aug 4, discriminative_gbdt_lex 11, lexicon_bayes 4
+   streams wrong for exactly 1 / 2 / 3 of the methods: 9 / 2 / 2
+   char_ngram_n4_aug: 'aerha ' = 阿尔法; 'naeone ' = 那我呢; 'pgaou ' = 怕狗; 'wuhi ' = 五十
+   discriminative_gbdt_lex: 'aerha ' = 阿尔法; 'boetile ' = 别提了; 'dapols ' = 打破了; 'dapoole ' = 打破了; 'ddapole ' = 打破了; 'ityuguan ' = 体育馆; 'naeone ' = 那我呢; 'pnegyoumen ' = 朋友们; 'rewngpianle ' = 扔偏了; 'vongming ' = 聪明; 'wuhi ' = 五十
+   lexicon_bayes: 'aerha ' = 阿尔法; 'anisi ' = 奈斯; 'boetile ' = 别提了; 'naeone ' = 那我呢
+
+== zh_initials: Pinyin initials (600 dev streams)
+   errors per method: char_ngram_n4_aug 72, discriminative_gbdt_lex 47, lexicon_bayes 38
+   streams wrong for exactly 1 / 2 / 3 of the methods: 62 / 31 / 11
+   char_ngram_n4_aug: 'wll ' = 我老了 x2; 'afh ' = 阿富汗; 'ahww ' = 爱护文物; 'ay ' = 哎哟; 'bah ' = 彼岸花; 'brs ' = 比如说; 'byey ' = 不言而喻; 'ck ' = 尺宽; 'cndy ' = 操你大爷; 'cnmb ' = 穿那么薄; 'cqfr ' = 锄强扶弱; 'det ' = 第二天
+   discriminative_gbdt_lex: 'afh ' = 阿富汗; 'ahww ' = 爱护文物; 'ay ' = 哎哟; 'az ' = 矮子; 'bah ' = 彼岸花; 'byey ' = 不言而喻; 'cd ' = 成都; 'cndy ' = 操你大爷; 'cwrm ' = 催我入眠; 'db ' = 点半; 'dd ' = 登登; 'det ' = 第二天
+   lexicon_bayes: 'wll ' = 我老了 x2; 'amz ' = 爱面子; 'ay ' = 哎哟; 'az ' = 矮子; 'bah ' = 彼岸花; 'bhp ' = 别害怕; 'bt ' = 别跳; 'bw ' = 揹我; 'cbs ' = 乘巴士; 'cr ' = 诚然; 'es ' = 二十; 'fkt ' = 放开他
+
+== zh_word_commit: Pinyin typed word by word (1000 dev streams)
+   errors per method: char_ngram_n4_aug 12, discriminative_gbdt_lex 15, lexicon_bayes 41
+   streams wrong for exactly 1 / 2 / 3 of the methods: 51 / 4 / 3
+   char_ngram_n4_aug: 'sa ' + 'mi dongtanbude...' = 萨 米 动弹不得 x2; 'you ' + 'hai pai tese...' = 有 海 派 特色 x2; 'aer ' + 'ji liya meijia ru beiyue...' = 阿尔 及 利亚 没加 入 北约; 'an ' + 'jintian zaoshang hen congman...' = 安 今天 早上 很 匆忙; 'exing ' + 'de zhapian an kezhen duoa...' = 恶性 的 诈骗 案 可真 多啊; 'ji ' + 'liqu quqian...' = 机 里去 取钱; 'ken ' + 'de shushu youyi ge da yangji...' = 肯 的 叔叔 有一 个 大 养鸡 场; 'makesi ' + 'shuo...' = 马克思 说; 'mi ' + 'xixi bi heliu jing nage chen...' = 密 西西 比 河流 经 哪个 城市; 'si ' + 'cheng sanshi shier...' = 四 乘 三是 十二
+   discriminative_gbdt_lex: 'yu ' + 'you jiqiao...' = 愈 有 技巧 x3; 'dan ' + 'qing gaosu women...' = 但 请 告诉 我们 x2; 'ge ' + 'huiyuan...' = 个 会员 x2; 'you ' + 'hai pai tese...' = 有 海 派 特色 x2; 'an ' + 'jintian zaoshang hen congman...' = 安 今天 早上 很 匆忙; 'ban ' + 'se la la...' = 拌 色 拉 啦; 'de ' + 'muqin jingchang hui jianshi...' = 的 母亲 经常 会 检视 他 犯 的 所有 小 错误; 'ji ' + 'liqu quqian...' = 机 里去 取钱; 'siren ' + 'yinhang xiangge nvhai shide...' = 私人 银行 像个 女孩 似的; 'teci ' + 'xuanbu...' = 特此 宣布
+   lexicon_bayes: 'women ' + 'ku le...' = 我们 哭 了 x25; 'mali ' + 'zhangde xiang tama ma...' = 玛丽 长得 像 她妈 妈 x4; 'woke ' + 'yi yaoge zhidai ma...' = 我可 以 要个 纸袋 吗 x3; 'nike ' + 'yi haitou...' = 你可 以 海投 x2; 'sa ' + 'mi dongtanbude...' = 萨 米 动弹不得 x2; 'you ' + 'hai pai tese...' = 有 海 派 特色 x2; 'aer ' + 'ji liya meijia ru beiyue...' = 阿尔 及 利亚 没加 入 北约; 'an ' + 'jintian zaoshang hen congman...' = 安 今天 早上 很 匆忙; 'mama ' + 'xiaban houqu gouwu...' = 妈妈 下班 后去 购物
+
+All streams: overlap of policy errors on dev
+   English: per method char_ngram_n4_aug 73, discriminative_gbdt_lex 79, lexicon_bayes 75; wrong for exactly 1 / 2 / 3: 105 / 31 / 20
+   Chinese: per method char_ngram_n4_aug 89, discriminative_gbdt_lex 74, lexicon_bayes 87; wrong for exactly 1 / 2 / 3: 126 / 38 / 16
+
+wrote D:\Github\iphone-duo-keyboard\build\worktrees\auto-lang\scripts\auto-language\ensemble_work\out\hard_cases.tsv, hard_case_examples.tsv, hard_case_overlap.tsv

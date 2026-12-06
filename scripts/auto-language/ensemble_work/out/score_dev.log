@@ -1,0 +1,242 @@
+
+=== ensemble_cn_sticky, dev half: ships 147,201 bytes, 13.34 us per call
+position      n_en  n_zh   AUC   Pinyin recall at English false-switch target (false switches on this half)   at p>=0.5
+                                  0.5%              1%                2%
+1             6297  4494  0.762   14.0% (  0.5%)   14.4% (  0.9%)   15.7% (  1.9%)    39.7% (  8.7%)
+2             6297  4494  0.946   17.5% (  0.5%)   26.7% (  1.0%)   62.3% (  2.0%)    82.9% (  7.7%)
+3             6297  4494  0.984   60.6% (  0.5%)   73.9% (  1.0%)   86.0% (  2.0%)    88.7% (  2.4%)
+4             6297  4424  0.994   76.2% (  0.5%)   89.2% (  1.0%)   95.7% (  1.9%)    93.4% (  1.5%)
+5             6297  4267  0.997   89.0% (  0.5%)   95.0% (  1.0%)   97.7% (  2.0%)    96.2% (  1.4%)
+6             6297  3873  0.999   96.1% (  0.5%)   98.1% (  1.0%)   99.2% (  2.0%)    98.4% (  1.1%)
+7             6297  3831  0.999   98.5% (  0.5%)   99.6% (  1.0%)   99.8% (  2.0%)    99.3% (  0.8%)
+8             6297  3755  1.000   99.7% (  0.5%)   99.9% (  1.0%)  100.0% (  2.0%)    99.7% (  0.5%)
+9             6297  3656  1.000   99.8% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.8% (  0.3%)
+10            6297  3542  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.2%)
+first_space   6297  4494  0.998   94.0% (  0.5%)   98.0% (  1.0%)   98.6% (  1.9%)    97.6% (  1.0%)
+second_space  6297  4494  1.000   99.7% (  0.5%)   99.9% (  1.0%)  100.0% (  2.0%)    98.1% (  0.2%)
+two-step policy: Pinyin recall  98.0%, English false switches   1.2% (early   0.5%); Pinyin switched early  82.4%; letters before the switch: median 4.0, 90th percentile 5.0
+groups: AUC and rate at the first space (Pinyin recall for zh, English false switches for en), then the two-step policy
+group                               n    AUC    at 0.5%  at 1%   at 2%   | policy rate  early   letters median/p90
+en_tatoeba                          2999  0.998    0.3%    0.5%    1.3% |   0.7%       0.4%  
+en_tatoeba_slip                     1000  0.997    1.1%    3.0%    4.4% |   3.1%       0.8%  
+en_domain                           2298  0.998    0.4%    0.7%    1.6% |   1.0%       0.5%  
+zh_clause                           1500  1.000   99.5%   99.9%   99.9% |  99.9%      98.9%  4.0/5.0
+zh_clause_slip                      1394  1.000   99.0%   99.7%   99.8% |  99.7%      98.0%  4.0/7.0
+zh_word_commit                      1000  0.998   93.7%   98.8%   98.9% |  98.8%      74.3%  3.0/5.0
+zh_initials                          600  0.990   69.0%   88.2%   91.8% |  88.2%      18.2%  4.0/4.0
+en_first_segment_parses_as_pinyin    813  0.991    2.3%    3.9%    9.0% |   3.9%       1.1%  
+zh_slip_or_initials                 1994  0.997   90.0%   96.2%   97.4% |  96.2%      74.0%  4.0/6.0
+zh_first_segment_not_pinyin         1511  0.996   87.2%   95.2%   96.7% |  95.2%      66.3%  4.0/6.0
+wrote results/ensemble_cn_sticky.json
+
+=== ensemble_cn_lb, dev half: ships 1,403,605 bytes, 132.27 us per call
+position      n_en  n_zh   AUC   Pinyin recall at English false-switch target (false switches on this half)   at p>=0.5
+                                  0.5%              1%                2%
+1             6297  4494  0.754   13.7% (  0.3%)   14.3% (  0.9%)   15.6% (  1.9%)    35.6% ( 11.9%)
+2             6297  4494  0.945   17.4% (  0.5%)   24.6% (  1.0%)   45.1% (  2.0%)    82.2% (  7.4%)
+3             6297  4494  0.985   63.9% (  0.5%)   71.4% (  1.0%)   87.0% (  2.0%)    89.1% (  2.3%)
+4             6297  4424  0.996   85.9% (  0.5%)   92.4% (  1.0%)   96.8% (  2.0%)    94.2% (  1.2%)
+5             6297  4267  0.999   95.9% (  0.5%)   98.1% (  1.0%)   99.1% (  2.0%)    97.6% (  0.8%)
+6             6297  3873  1.000   99.0% (  0.5%)   99.6% (  1.0%)   99.8% (  2.0%)    99.0% (  0.4%)
+7             6297  3831  1.000   99.9% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.6% (  0.3%)
+8             6297  3755  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.2%)
+9             6297  3656  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.1%)
+10            6297  3542  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)   100.0% (  0.1%)
+first_space   6297  4494  0.999   97.6% (  0.5%)   99.2% (  1.0%)   99.4% (  1.9%)    98.5% (  0.7%)
+second_space  6297  4494  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    98.8% (  0.0%)
+two-step policy: Pinyin recall  99.2%, English false switches   1.3% (early   0.5%); Pinyin switched early  86.5%; letters before the switch: median 3.0, 90th percentile 5.0
+groups: AUC and rate at the first space (Pinyin recall for zh, English false switches for en), then the two-step policy
+group                               n    AUC    at 0.5%  at 1%   at 2%   | policy rate  early   letters median/p90
+en_tatoeba                          2999  0.999    0.2%    0.2%    1.1% |   0.3%       0.2%  
+en_tatoeba_slip                     1000  0.998    2.1%    5.0%    6.5% |   5.8%       1.4%  
+en_domain                           2298  1.000    0.2%    0.3%    0.9% |   0.7%       0.5%  
+zh_clause                           1500  1.000   99.7%  100.0%  100.0% | 100.0%      99.1%  3.0/5.0
+zh_clause_slip                      1394  1.000   99.4%   99.9%   99.9% |  99.9%      98.9%  3.0/6.0
+zh_word_commit                      1000  0.999   97.3%   99.4%   99.4% |  99.4%      76.5%  3.0/4.0
+zh_initials                          600  0.996   88.8%   95.2%   96.7% |  95.2%      42.8%  3.0/4.0
+en_first_segment_parses_as_pinyin    813  0.995    3.1%    3.7%    8.5% |   4.2%       1.2%  
+zh_slip_or_initials                 1994  0.999   96.2%   98.4%   98.9% |  98.4%      82.0%  3.0/5.0
+zh_first_segment_not_pinyin         1511  0.998   95.4%   98.1%   98.7% |  98.1%      76.8%  3.0/5.0
+wrote results/ensemble_cn_lb.json
+
+=== ensemble_cn_gl, dev half: ships 867,676 bytes, 463.03 us per call
+position      n_en  n_zh   AUC   Pinyin recall at English false-switch target (false switches on this half)   at p>=0.5
+                                  0.5%              1%                2%
+1             6297  4494  0.794   16.4% (  0.5%)   22.6% (  1.0%)   26.5% (  2.0%)    32.6% (  3.1%)
+2             6297  4494  0.962   49.2% (  0.5%)   61.1% (  1.0%)   70.1% (  2.0%)    80.0% (  3.9%)
+3             6297  4494  0.990   74.7% (  0.5%)   85.2% (  1.0%)   91.5% (  2.0%)    91.0% (  1.8%)
+4             6297  4424  0.997   91.5% (  0.5%)   94.9% (  1.0%)   97.8% (  2.0%)    96.0% (  1.2%)
+5             6297  4267  0.999   97.3% (  0.5%)   98.7% (  1.0%)   99.5% (  2.0%)    98.0% (  0.7%)
+6             6297  3873  1.000   99.2% (  0.5%)   99.7% (  1.0%)   99.9% (  2.0%)    99.2% (  0.5%)
+7             6297  3831  1.000   99.7% (  0.5%)   99.9% (  1.0%)  100.0% (  2.0%)    99.7% (  0.5%)
+8             6297  3755  1.000   99.9% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.8% (  0.3%)
+9             6297  3656  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.3%)
+10            6297  3542  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)   100.0% (  0.2%)
+first_space   6297  4494  0.999   97.5% (  0.5%)   99.2% (  1.0%)   99.6% (  2.0%)    99.0% (  0.9%)
+second_space  6297  4494  1.000   99.9% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.1% (  0.2%)
+two-step policy: Pinyin recall  99.2%, English false switches   1.3% (early   0.5%); Pinyin switched early  86.8%; letters before the switch: median 3.0, 90th percentile 4.0
+groups: AUC and rate at the first space (Pinyin recall for zh, English false switches for en), then the two-step policy
+group                               n    AUC    at 0.5%  at 1%   at 2%   | policy rate  early   letters median/p90
+en_tatoeba                          2999  1.000    0.2%    0.3%    0.6% |   0.4%       0.2%  
+en_tatoeba_slip                     1000  0.998    1.6%    3.9%    8.2% |   4.8%       1.6%  
+en_domain                           2298  1.000    0.4%    0.6%    1.1% |   0.8%       0.4%  
+zh_clause                           1500  1.000   99.9%   99.9%  100.0% |  99.9%      99.2%  3.0/4.0
+zh_clause_slip                      1394  1.000   99.4%   99.9%   99.9% |  99.9%      98.4%  3.0/6.0
+zh_word_commit                      1000  0.999   98.0%   99.3%   99.7% |  99.3%      77.6%  3.0/4.0
+zh_initials                          600  0.996   86.2%   95.7%   97.8% |  95.7%      44.2%  3.0/4.0
+en_first_segment_parses_as_pinyin    813  0.996    2.6%    3.8%    6.2% |   3.8%       1.2%  
+zh_slip_or_initials                 1994  0.999   95.4%   98.6%   99.3% |  98.6%      82.0%  3.0/5.0
+zh_first_segment_not_pinyin         1511  0.998   94.2%   98.3%   99.1% |  98.3%      77.0%  3.0/5.0
+wrote results/ensemble_cn_gl.json
+
+=== ensemble_cn_gru, dev half: ships 182,254 bytes, 79.68 us per call
+position      n_en  n_zh   AUC   Pinyin recall at English false-switch target (false switches on this half)   at p>=0.5
+                                  0.5%              1%                2%
+1             6297  4494  0.793   17.1% (  0.5%)   21.1% (  1.0%)   26.5% (  2.0%)    37.1% (  6.7%)
+2             6297  4494  0.958   35.6% (  0.5%)   58.4% (  1.0%)   69.1% (  2.0%)    80.8% (  5.2%)
+3             6297  4494  0.987   73.7% (  0.5%)   82.6% (  1.0%)   89.7% (  2.0%)    90.3% (  2.1%)
+4             6297  4424  0.996   87.7% (  0.5%)   93.1% (  1.0%)   96.6% (  2.0%)    95.1% (  1.3%)
+5             6297  4267  0.999   93.9% (  0.5%)   97.3% (  1.0%)   98.7% (  2.0%)    97.4% (  1.0%)
+6             6297  3873  0.999   97.9% (  0.5%)   99.0% (  1.0%)   99.7% (  2.0%)    98.6% (  0.7%)
+7             6297  3831  1.000   99.3% (  0.5%)   99.9% (  1.0%)   99.9% (  2.0%)    99.3% (  0.5%)
+8             6297  3755  1.000   99.8% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.7% (  0.4%)
+9             6297  3656  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.8% (  0.2%)
+10            6297  3542  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.1%)
+first_space   6297  4494  0.999   97.3% (  0.5%)   98.8% (  1.0%)   99.4% (  2.0%)    98.6% (  0.7%)
+second_space  6297  4494  1.000   99.9% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    98.8% (  0.1%)
+two-step policy: Pinyin recall  98.8%, English false switches   1.2% (early   0.5%); Pinyin switched early  85.6%; letters before the switch: median 3.0, 90th percentile 5.0
+groups: AUC and rate at the first space (Pinyin recall for zh, English false switches for en), then the two-step policy
+group                               n    AUC    at 0.5%  at 1%   at 2%   | policy rate  early   letters median/p90
+en_tatoeba                          2999  0.999    0.3%    0.4%    0.7% |   0.6%       0.3%  
+en_tatoeba_slip                     1000  0.998    1.2%    3.3%    7.2% |   3.7%       1.1%  
+en_domain                           2298  0.999    0.5%    0.7%    1.4% |   1.0%       0.5%  
+zh_clause                           1500  1.000   99.9%   99.9%  100.0% |  99.9%      98.9%  3.0/5.0
+zh_clause_slip                      1394  1.000   99.2%   99.6%   99.9% |  99.6%      98.2%  3.0/6.0
+zh_word_commit                      1000  0.999   97.5%   99.0%   99.4% |  99.0%      74.6%  3.0/4.0
+zh_initials                          600  0.995   86.3%   93.8%   96.8% |  93.8%      41.7%  3.0/4.0
+en_first_segment_parses_as_pinyin    813  0.996    2.3%    4.1%    7.0% |   4.2%       1.4%  
+zh_slip_or_initials                 1994  0.998   95.3%   97.9%   98.9% |  97.9%      81.2%  3.0/5.0
+zh_first_segment_not_pinyin         1511  0.998   94.0%   97.3%   98.7% |  97.3%      75.8%  3.0/5.0
+wrote results/ensemble_cn_gru.json
+
+=== ensemble_cn_rules, dev half: ships 563,619 bytes, 42.58 us per call
+position      n_en  n_zh   AUC   Pinyin recall at English false-switch target (false switches on this half)   at p>=0.5
+                                  0.5%              1%                2%
+1             6297  4494  0.759   14.0% (  0.5%)   14.3% (  0.9%)   15.7% (  1.8%)    13.6% (  0.1%)
+2             6297  4494  0.950   19.5% (  0.5%)   26.8% (  1.0%)   63.4% (  2.0%)    87.1% (  9.7%)
+3             6297  4494  0.984   56.2% (  0.5%)   72.0% (  1.0%)   82.5% (  2.0%)    88.5% (  2.5%)
+4             6297  4424  0.996   82.0% (  0.5%)   91.3% (  1.0%)   96.9% (  2.0%)    95.5% (  1.4%)
+5             6297  4267  0.999   94.6% (  0.5%)   97.4% (  1.0%)   98.9% (  2.0%)    98.1% (  1.5%)
+6             6297  3873  0.999   97.2% (  0.5%)   99.0% (  1.0%)   99.6% (  2.0%)    99.0% (  1.0%)
+7             6297  3831  1.000   99.1% (  0.5%)   99.7% (  1.0%)   99.9% (  2.0%)    99.6% (  0.7%)
+8             6297  3755  1.000   99.9% (  0.5%)   99.9% (  1.0%)  100.0% (  2.0%)    99.9% (  0.4%)
+9             6297  3656  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.3%)
+10            6297  3542  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.2%)
+first_space   6297  4494  0.999   97.3% (  0.5%)   99.0% (  1.0%)   99.1% (  2.0%)    98.3% (  0.8%)
+second_space  6297  4494  1.000   99.9% (  0.5%)   99.9% (  1.0%)  100.0% (  2.0%)    98.4% (  0.1%)
+two-step policy: Pinyin recall  99.0%, English false switches   1.3% (early   0.5%); Pinyin switched early  86.7%; letters before the switch: median 4.0, 90th percentile 5.0
+groups: AUC and rate at the first space (Pinyin recall for zh, English false switches for en), then the two-step policy
+group                               n    AUC    at 0.5%  at 1%   at 2%   | policy rate  early   letters median/p90
+en_tatoeba                          2999  0.999    0.2%    0.4%    1.6% |   0.7%       0.4%  
+en_tatoeba_slip                     1000  0.998    1.6%    3.2%    3.4% |   3.6%       0.9%  
+en_domain                           2298  0.999    0.3%    0.7%    1.8% |   1.0%       0.5%  
+zh_clause                           1500  1.000   99.6%  100.0%  100.0% | 100.0%      99.1%  4.0/5.0
+zh_clause_slip                      1394  1.000   99.6%   99.9%   99.9% |  99.9%      98.5%  4.0/6.0
+zh_word_commit                      1000  0.999   98.1%   99.3%   99.4% |  99.3%      75.1%  3.0/5.0
+zh_initials                          600  0.994   84.8%   94.2%   94.7% |  94.2%      47.7%  3.0/4.0
+en_first_segment_parses_as_pinyin    813  0.994    3.2%    5.2%   12.8% |   5.5%       1.4%  
+zh_slip_or_initials                 1994  0.998   95.1%   98.2%   98.3% |  98.2%      83.2%  4.0/6.0
+zh_first_segment_not_pinyin         1511  0.998   93.8%   97.7%   97.9% |  97.7%      78.2%  4.0/6.0
+wrote results/ensemble_cn_rules.json
+
+=== ensemble_top3, dev half: ships 2,124,088 bytes, 580.50 us per call
+position      n_en  n_zh   AUC   Pinyin recall at English false-switch target (false switches on this half)   at p>=0.5
+                                  0.5%              1%                2%
+1             6297  4494  0.794   16.4% (  0.5%)   22.2% (  1.0%)   28.0% (  2.0%)    32.6% (  3.1%)
+2             6297  4494  0.962   42.8% (  0.5%)   61.5% (  1.0%)   69.5% (  2.0%)    80.9% (  4.1%)
+3             6297  4494  0.990   75.9% (  0.5%)   85.7% (  1.0%)   91.5% (  2.0%)    91.0% (  1.9%)
+4             6297  4424  0.998   92.5% (  0.5%)   95.7% (  1.0%)   97.9% (  2.0%)    96.3% (  1.1%)
+5             6297  4267  1.000   98.1% (  0.5%)   99.4% (  1.0%)   99.8% (  2.0%)    98.3% (  0.5%)
+6             6297  3873  1.000   99.7% (  0.5%)   99.8% (  1.0%)  100.0% (  2.0%)    99.4% (  0.4%)
+7             6297  3831  1.000   99.9% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.7% (  0.3%)
+8             6297  3755  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.2%)
+9             6297  3656  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.1%)
+10            6297  3542  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)   100.0% (  0.1%)
+first_space   6297  4494  1.000   98.3% (  0.5%)   99.4% (  1.0%)   99.7% (  2.0%)    99.0% (  0.7%)
+second_space  6297  4494  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.1% (  0.0%)
+two-step policy: Pinyin recall  99.4%, English false switches   1.3% (early   0.5%); Pinyin switched early  87.8%; letters before the switch: median 3.0, 90th percentile 4.4
+groups: AUC and rate at the first space (Pinyin recall for zh, English false switches for en), then the two-step policy
+group                               n    AUC    at 0.5%  at 1%   at 2%   | policy rate  early   letters median/p90
+en_tatoeba                          2999  1.000    0.2%    0.2%    0.4% |   0.3%       0.2%  
+en_tatoeba_slip                     1000  0.998    2.1%    4.7%    9.8% |   5.8%       1.7%  
+en_domain                           2298  1.000    0.2%    0.4%    0.7% |   0.7%       0.4%  
+zh_clause                           1500  1.000   99.8%  100.0%  100.0% | 100.0%      99.1%  3.0/4.0
+zh_clause_slip                      1394  1.000   99.6%   99.7%   99.9% |  99.7%      98.7%  3.0/6.0
+zh_word_commit                      1000  1.000   98.7%   99.6%   99.6% |  99.6%      78.4%  3.0/4.0
+zh_initials                          600  0.998   90.8%   96.8%   98.5% |  96.8%      49.8%  3.0/4.0
+en_first_segment_parses_as_pinyin    813  0.997    2.7%    3.8%    5.4% |   4.1%       1.2%  
+zh_slip_or_initials                 1994  0.999   97.0%   98.8%   99.5% |  98.8%      84.0%  3.0/5.0
+zh_first_segment_not_pinyin         1511  0.999   96.3%   98.7%   99.4% |  98.7%      79.4%  3.0/5.0
+wrote results/ensemble_top3.json
+
+=== ensemble_top3_sticky, dev half: ships 2,124,112 bytes, 582.32 us per call
+position      n_en  n_zh   AUC   Pinyin recall at English false-switch target (false switches on this half)   at p>=0.5
+                                  0.5%              1%                2%
+1             6297  4494  0.796   16.6% (  0.5%)   22.0% (  1.0%)   27.2% (  2.0%)    32.6% (  3.1%)
+2             6297  4494  0.962   44.8% (  0.5%)   61.8% (  1.0%)   70.0% (  2.0%)    80.4% (  4.2%)
+3             6297  4494  0.990   74.8% (  0.5%)   85.8% (  1.0%)   91.6% (  2.0%)    91.4% (  1.8%)
+4             6297  4424  0.998   92.8% (  0.5%)   95.9% (  1.0%)   98.0% (  2.0%)    96.2% (  1.1%)
+5             6297  4267  1.000   98.3% (  0.5%)   99.3% (  1.0%)   99.8% (  2.0%)    98.3% (  0.5%)
+6             6297  3873  1.000   99.8% (  0.5%)   99.9% (  1.0%)  100.0% (  2.0%)    99.4% (  0.3%)
+7             6297  3831  1.000   99.9% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.7% (  0.2%)
+8             6297  3755  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.2%)
+9             6297  3656  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.1%)
+10            6297  3542  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.1%)
+first_space   6297  4494  1.000   98.5% (  0.5%)   99.4% (  1.0%)   99.7% (  2.0%)    99.0% (  0.7%)
+second_space  6297  4494  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.1% (  0.0%)
+two-step policy: Pinyin recall  99.4%, English false switches   1.3% (early   0.5%); Pinyin switched early  87.8%; letters before the switch: median 3.0, 90th percentile 4.0
+groups: AUC and rate at the first space (Pinyin recall for zh, English false switches for en), then the two-step policy
+group                               n    AUC    at 0.5%  at 1%   at 2%   | policy rate  early   letters median/p90
+en_tatoeba                          2999  1.000    0.2%    0.2%    0.3% |   0.3%       0.1%  
+en_tatoeba_slip                     1000  0.998    2.2%    4.7%    9.8% |   5.7%       1.7%  
+en_domain                           2298  1.000    0.2%    0.4%    0.7% |   0.7%       0.4%  
+zh_clause                           1500  1.000   99.9%  100.0%  100.0% | 100.0%      99.1%  3.0/4.0
+zh_clause_slip                      1394  1.000   99.6%   99.7%   99.9% |  99.7%      98.6%  3.0/6.0
+zh_word_commit                      1000  1.000   98.9%   99.6%   99.7% |  99.6%      78.7%  3.0/4.0
+zh_initials                          600  0.998   92.0%   96.7%   98.5% |  96.7%      49.8%  3.0/4.0
+en_first_segment_parses_as_pinyin    813  0.998    2.7%    3.7%    5.3% |   3.9%       1.2%  
+zh_slip_or_initials                 1994  0.999   97.3%   98.8%   99.5% |  98.8%      83.9%  3.0/5.0
+zh_first_segment_not_pinyin         1511  0.999   96.8%   98.7%   99.4% |  98.7%      79.4%  3.0/5.0
+wrote results/ensemble_top3_sticky.json
+
+=== ensemble_top3_length, dev half: ships 2,124,136 bytes, 585.69 us per call
+position      n_en  n_zh   AUC   Pinyin recall at English false-switch target (false switches on this half)   at p>=0.5
+                                  0.5%              1%                2%
+1             6297  4494  0.794   16.4% (  0.5%)   22.2% (  1.0%)   28.0% (  2.0%)    32.6% (  3.1%)
+2             6297  4494  0.962   42.8% (  0.5%)   61.5% (  1.0%)   69.5% (  2.0%)    80.9% (  4.1%)
+3             6297  4494  0.990   75.8% (  0.5%)   86.4% (  1.0%)   91.7% (  2.0%)    91.0% (  1.8%)
+4             6297  4424  0.998   92.6% (  0.5%)   95.7% (  1.0%)   97.8% (  2.0%)    96.3% (  1.1%)
+5             6297  4267  1.000   98.2% (  0.5%)   99.4% (  1.0%)   99.8% (  2.0%)    98.4% (  0.6%)
+6             6297  3873  1.000   99.6% (  0.5%)   99.9% (  1.0%)  100.0% (  2.0%)    99.4% (  0.4%)
+7             6297  3831  1.000   99.9% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.8% (  0.3%)
+8             6297  3755  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.2%)
+9             6297  3656  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.9% (  0.1%)
+10            6297  3542  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)   100.0% (  0.1%)
+first_space   6297  4494  1.000   98.6% (  0.5%)   99.4% (  1.0%)   99.7% (  2.0%)    99.1% (  0.6%)
+second_space  6297  4494  1.000  100.0% (  0.5%)  100.0% (  1.0%)  100.0% (  2.0%)    99.3% (  0.0%)
+two-step policy: Pinyin recall  99.4%, English false switches   1.3% (early   0.5%); Pinyin switched early  87.8%; letters before the switch: median 3.0, 90th percentile 5.0
+groups: AUC and rate at the first space (Pinyin recall for zh, English false switches for en), then the two-step policy
+group                               n    AUC    at 0.5%  at 1%   at 2%   | policy rate  early   letters median/p90
+en_tatoeba                          2999  1.000    0.2%    0.2%    0.7% |   0.3%       0.2%  
+en_tatoeba_slip                     1000  0.998    2.1%    4.5%    8.0% |   5.5%       1.7%  
+en_domain                           2298  1.000    0.2%    0.5%    1.0% |   0.8%       0.4%  
+zh_clause                           1500  1.000   99.9%  100.0%  100.0% | 100.0%      99.1%  3.0/4.0
+zh_clause_slip                      1394  1.000   99.7%   99.9%   99.9% |  99.9%      98.7%  3.0/6.0
+zh_word_commit                      1000  0.999   98.8%   99.4%   99.6% |  99.4%      78.4%  3.0/4.0
+zh_initials                          600  0.998   92.2%   96.5%   98.7% |  96.5%      49.8%  3.0/4.0
+en_first_segment_parses_as_pinyin    813  0.997    2.5%    3.9%    7.0% |   4.2%       1.2%  
+zh_slip_or_initials                 1994  0.999   97.4%   98.8%   99.5% |  98.8%      84.0%  3.0/5.0
+zh_first_segment_not_pinyin         1511  0.999   97.0%   98.7%   99.5% |  98.7%      79.4%  3.0/5.0
+wrote results/ensemble_top3_length.json
+
+rebuilt results/summary.md and results/summary.json from 41 results files

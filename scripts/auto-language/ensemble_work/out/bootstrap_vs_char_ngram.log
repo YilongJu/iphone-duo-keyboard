@@ -1,0 +1,26 @@
+Paired bootstrap by source on dev, 2000 rounds, 6060 English and 2970 Chinese sources.
+Reference: char_ngram_n4_aug. Intervals are 2.5th to 97.5th percentiles.
+
+== policy_recall
+   char_ngram_n4_aug             97.80% [ 96.41,  98.67]
+   ensemble_top3                 99.39% [ 98.95,  99.69]   minus char_ngram_n4_aug: +1.59 [+0.79, +2.87] points
+   ensemble_cn_gl                99.16% [ 98.64,  99.49]   minus char_ngram_n4_aug: +1.36 [+0.60, +2.52] points
+   ensemble_cn_lb                99.22% [ 98.88,  99.53]   minus char_ngram_n4_aug: +1.42 [+0.62, +2.70] points
+   discriminative_gbdt_lex       98.36% [ 97.70,  98.89]   minus char_ngram_n4_aug: +0.56 [-0.36, +1.87] points
+   lexicon_bayes                 98.06% [ 97.50,  98.82]   minus char_ngram_n4_aug: +0.26 [-0.65, +1.61] points
+== first_space_recall
+   char_ngram_n4_aug             97.78% [ 96.31,  98.67]
+   ensemble_top3                 99.39% [ 98.95,  99.69]   minus char_ngram_n4_aug: +1.61 [+0.78, +2.98] points
+   ensemble_cn_gl                99.16% [ 98.64,  99.49]   minus char_ngram_n4_aug: +1.38 [+0.60, +2.62] points
+   ensemble_cn_lb                99.22% [ 98.88,  99.53]   minus char_ngram_n4_aug: +1.44 [+0.62, +2.80] points
+   discriminative_gbdt_lex       98.29% [ 97.59,  98.85]   minus char_ngram_n4_aug: +0.51 [-0.44, +1.91] points
+   lexicon_bayes                 98.02% [ 97.44,  98.78]   minus char_ngram_n4_aug: +0.24 [-0.71, +1.64] points
+== policy_false_switch
+   char_ngram_n4_aug              1.17% [  1.08,   1.27]
+   ensemble_top3                  1.30% [  1.21,   1.38]   minus char_ngram_n4_aug: +0.13 [+0.02, +0.24] points
+   ensemble_cn_gl                 1.24% [  1.14,   1.34]   minus char_ngram_n4_aug: +0.08 [-0.03, +0.19] points
+   ensemble_cn_lb                 1.32% [  1.21,   1.40]   minus char_ngram_n4_aug: +0.15 [+0.03, +0.25] points
+   discriminative_gbdt_lex        1.23% [  1.12,   1.33]   minus char_ngram_n4_aug: +0.06 [-0.06, +0.19] points
+   lexicon_bayes                  1.22% [  1.10,   1.36]   minus char_ngram_n4_aug: +0.05 [-0.11, +0.21] points
+
+wrote D:\Github\iphone-duo-keyboard\build\worktrees\auto-lang\scripts\auto-language\ensemble_work\out\bootstrap_vs_char_ngram_n4_aug.tsv

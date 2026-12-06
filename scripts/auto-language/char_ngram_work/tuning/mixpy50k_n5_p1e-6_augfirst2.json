@@ -1,0 +1,116 @@
+{
+ "config": "mixpy50k_n5_p1e-6_augfirst2",
+ "settings": {
+  "order": 5,
+  "external_pinyin_streams": 50000,
+  "prune_threshold": 1e-06,
+  "augment_slips": 2,
+  "augment_first_segment_only": true
+ },
+ "folds": 4,
+ "out_of_fold": {
+  "auc_first_space": 0.9984132673430648,
+  "recall_first_space_1pct": 0.9828660436137072,
+  "false_switch_first_space_1pct": 0.0098459583928855,
+  "recall_first_space_0.5pct": 0.9441477525589675,
+  "recall_k3_1pct": 0.7538940809968847,
+  "recall_k5_1pct": 0.9500820248418093,
+  "auc_k3": 0.9842028179509758,
+  "policy_recall": 0.9830885625278148,
+  "policy_false_switch": 0.012386850881372083,
+  "policy_early_false_switch": 0.00492297919644275,
+  "policy_letters_median": 3.0,
+  "policy_letters_p90": 5.0,
+  "zh_clause_first_space_1pct": 0.9993333333333333,
+  "zh_clause_slip_first_space_1pct": 0.9949784791965567,
+  "zh_word_commit_first_space_1pct": 0.988,
+  "zh_initials_first_space_1pct": 0.905,
+  "zh_first_segment_not_pinyin_first_space_1pct": 0.9622766379880874,
+  "en_tatoeba_first_space_1pct": 0.0040013337779259755,
+  "en_tatoeba_slip_first_space_1pct": 0.032,
+  "en_domain_first_space_1pct": 0.007832898172323759,
+  "en_first_segment_parses_as_pinyin_first_space_1pct": 0.03936039360393604
+ },
+ "size_bytes_median_fold": 369384,
+ "us_per_call": 4.549984422709439,
+ "ngram_counts": {
+  "english": [
+   28,
+   699,
+   6397,
+   18838,
+   23795
+  ],
+  "pinyin": [
+   28,
+   708,
+   5846,
+   18247,
+   27256
+  ]
+ },
+ "ratio_at_first_space_1pct": -0.2681623473763456,
+ "in_sample": {
+  "auc_first_space": 0.9993929583665239,
+  "recall_first_space_1pct": 0.9917668001780151,
+  "false_switch_first_space_1pct": 0.005875813879625219,
+  "recall_first_space_0.5pct": 0.991099243435692,
+  "recall_k3_1pct": 0.8671562082777036,
+  "recall_k5_1pct": 0.9927349425826107,
+  "auc_k3": 0.9903678498792772,
+  "policy_recall": 0.9917668001780151,
+  "policy_false_switch": 0.008734317929172623,
+  "policy_early_false_switch": 0.003176115610608226,
+  "policy_letters_median": 3.0,
+  "policy_letters_p90": 4.0,
+  "zh_clause_first_space_1pct": 1.0,
+  "zh_clause_slip_first_space_1pct": 0.9992826398852224,
+  "zh_word_commit_first_space_1pct": 0.991,
+  "zh_initials_first_space_1pct": 0.955,
+  "zh_first_segment_not_pinyin_first_space_1pct": 0.9821310390469887,
+  "en_tatoeba_first_space_1pct": 0.00266755585195065,
+  "en_tatoeba_slip_first_space_1pct": 0.021,
+  "en_domain_first_space_1pct": 0.0034812880765883376,
+  "en_first_segment_parses_as_pinyin_first_space_1pct": 0.024600246002460024
+ },
+ "in_sample_thresholds_on_out_of_fold": {
+  "auc_first_space": 0.9984132673430648,
+  "recall_first_space_1pct": 0.9868713840676457,
+  "false_switch_first_space_1pct": 0.030173098300778148,
+  "recall_first_space_0.5pct": 0.9862038273253226,
+  "recall_k3_1pct": 0.8420115709835336,
+  "recall_k5_1pct": 0.9798453245840169,
+  "auc_k3": 0.9842028179509758,
+  "policy_recall": 0.9870939029817535,
+  "policy_false_switch": 0.0365253295219946,
+  "policy_early_false_switch": 0.010163569953946324,
+  "policy_letters_median": 3.0,
+  "policy_letters_p90": 5.0,
+  "zh_clause_first_space_1pct": 0.9993333333333333,
+  "zh_clause_slip_first_space_1pct": 0.996413199426112,
+  "zh_word_commit_first_space_1pct": 0.991,
+  "zh_initials_first_space_1pct": 0.9266666666666666,
+  "zh_first_segment_not_pinyin_first_space_1pct": 0.971542025148908,
+  "en_tatoeba_first_space_1pct": 0.027009003001000332,
+  "en_tatoeba_slip_first_space_1pct": 0.039,
+  "en_domain_first_space_1pct": 0.030461270670147953,
+  "en_first_segment_parses_as_pinyin_first_space_1pct": 0.18327183271832717
+ },
+ "size_bytes_full": 385194,
+ "ngram_counts_full": {
+  "english": [
+   28,
+   714,
+   6865,
+   19914,
+   24482
+  ],
+  "pinyin": [
+   28,
+   706,
+   6022,
+   18783,
+   28638
+  ]
+ }
+}

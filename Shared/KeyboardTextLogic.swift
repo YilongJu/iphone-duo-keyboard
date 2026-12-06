@@ -82,7 +82,7 @@ enum KeyboardTextLogic {
             let nextEnd = tail.firstIndex(where: { $0.isNewline }) ?? tail.endIndex
             let nextLength = tail[..<nextEnd].utf16.count
             return rest + 1 + min(column, nextLength)
-        case .cut, .copy, .paste, .selectAll, .deleteForward, .toggleLanguage, .undo, .redo:
+        case .cut, .copy, .paste, .selectAll, .deleteForward, .toggleLanguage, .lockLanguage, .undo, .redo:
             return 0
         }
     }

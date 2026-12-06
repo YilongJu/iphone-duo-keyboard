@@ -7,6 +7,34 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 84
+
+**What you notice**
+
+- The app has a new switch "Auto language" under "Typing". The switch is off until you turn it on.
+- With the switch on, each sentence starts in the language you typed last. Letters that look like
+  Pinyin switch the keyboard to Chinese. The candidate row shows Chinese after a few letters, and
+  the first space commits a candidate. Letters that look like English stay English.
+- The space bar shows "English · auto" or "拼音 · auto".
+- A tap on the language key switches the sentence by hand, and the letters typed so far move with
+  it. The sentence keeps that language until . ? ! or a line break.
+- A long press on the language key locks the language, and the space bar shows "locked". A second
+  long press hands the choice back to the keyboard.
+- A wrong Chinese commit comes back with the Backward key. The letters return, and a tap on the
+  language key puts them in as English.
+- The keyboard chooses only at the start of a sentence: in an empty field, or after . ? ! 。？！ or a
+  line break. Text typed in the middle of a sentence keeps the language of that sentence.
+
+**Behind it**
+
+- The detector is the letter 4-gram model of the benchmark in `scripts/auto-language`. The app
+  holds its two files, 147 KB in all.
+- On the benchmark's test half, the model caught 98.1% of Pinyin sentences at the first space.
+  It switched 1.13% of English sentences by mistake.
+- The language typed last leans the next sentence by ln 4 in log odds. The lean decides only close
+  calls such as "he", and clear letters keep their language.
+- This build comes from the branch `explore/auto-language`.
+
 ## Build 83
 
 **What you notice**

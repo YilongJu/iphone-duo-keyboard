@@ -1,0 +1,192 @@
+group	method	id	category	first_segment	streams_with_this_first_segment	switched_early	stream	intended	also_wrong_for
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_tatoeba-00560	en_tatoeba	dan	4	False	dan attended linda's funeral 	dan attended linda's funeral	lexicon_bayes
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00191	en_tatoeba_slip	yu	3	False	yu may not be able to open that 	you may not be able to open that	lexicon_bayes
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_tatoeba-02171	en_tatoeba	name	2	False	name a christmas song you never hear on 	name a christmas song you never hear on the radio	
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_tatoeba-01784	en_tatoeba	aruba	1	False	aruba is a caribbean island 	aruba is a caribbean island	discriminative_gbdt_lex
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_domain-00958	en_domain	bayesian	1	False	bayesian optimization often involves 	bayesian optimization often involves multiple objectives constraints and fidelity levels	discriminative_gbdt_lex
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_tatoeba-00269	en_tatoeba	ben	1	False	ben ran a mile 	ben ran a mile	discriminative_gbdt_lex,lexicon_bayes
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_tatoeba-00146	en_tatoeba	change	1	False	change the subject please 	change the subject please	
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_tatoeba-01087	en_tatoeba	china	1	False	china is investing significant money in 	china is investing significant money in algeria	
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00031	en_tatoeba_slip	debaate	1	True	debaate is an academic game between the 	debate is an academic game between the affirmative and the negative	discriminative_gbdt_lex
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_domain-00606	en_domain	eci	1	False	eci provides a better solution by 	eci provides a better solution by allowing these advanced workloads to run securely while preventing them from compromising the docker desktop vm	lexicon_bayes
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00075	en_tatoeba_slip	er	1	False	er seemingly generous actions turned 	her seemingly generous actions turned out to be motivated purely by profit	discriminative_gbdt_lex,lexicon_bayes
+en_first_segment_parses_as_pinyin	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00116	en_tatoeba_slip	ge	1	False	ge collapsed on the pavement 	he collapsed on the pavement	discriminative_gbdt_lex,lexicon_bayes
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_tatoeba-02381	en_tatoeba	netanyahu	2	False	netanyahu wants to develop settlements 	netanyahu wants to develop settlements in the occupied west bank	
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_tatoeba-01784	en_tatoeba	aruba	1	False	aruba is a caribbean island 	aruba is a caribbean island	char_ngram_n4_aug
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_domain-00958	en_domain	bayesian	1	True	bayesian optimization often involves 	bayesian optimization often involves multiple objectives constraints and fidelity levels	char_ngram_n4_aug
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_tatoeba-00269	en_tatoeba	ben	1	False	ben ran a mile 	ben ran a mile	char_ngram_n4_aug,lexicon_bayes
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00031	en_tatoeba_slip	debaate	1	True	debaate is an academic game between the 	debate is an academic game between the affirmative and the negative	char_ngram_n4_aug
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00075	en_tatoeba_slip	er	1	False	er seemingly generous actions turned 	her seemingly generous actions turned out to be motivated purely by profit	char_ngram_n4_aug,lexicon_bayes
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_domain-00185	en_domain	familiarize	1	False	familiarize yourself with the reasoning 	familiarize yourself with the reasoning behind the rules	
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00116	en_tatoeba_slip	ge	1	False	ge collapsed on the pavement 	he collapsed on the pavement	char_ngram_n4_aug,lexicon_bayes
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_domain-00802	en_domain	mutating	1	True	mutating webhook may update pods based 	mutating webhook may update pods based on some conditions	
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00101	en_tatoeba_slip	ni	1	True	ni this world everything is fake 	in this world everything is fake	char_ngram_n4_aug,lexicon_bayes
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00252	en_tatoeba_slip	nie	1	False	nie flowers don't yield good fruits 	nice flowers don't yield good fruits	char_ngram_n4_aug,lexicon_bayes
+en_first_segment_parses_as_pinyin	discriminative_gbdt_lex	al-dev-en_domain-01178	en_domain	nile	1	True	nile supports all indexes supported by 	nile supports all indexes supported by pgvector ivfflat and hnsw	char_ngram_n4_aug,lexicon_bayes
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_tatoeba_slip-00061	en_tatoeba_slip	ji	7	True	ji finished the job on my own 	i finished the job on my own	
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_tatoeba-00560	en_tatoeba	dan	4	False	dan attended linda's funeral 	dan attended linda's funeral	char_ngram_n4_aug
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_tatoeba_slip-00191	en_tatoeba_slip	yu	3	False	yu may not be able to open that 	you may not be able to open that	char_ngram_n4_aug
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_tatoeba-00269	en_tatoeba	ben	1	False	ben ran a mile 	ben ran a mile	char_ngram_n4_aug,discriminative_gbdt_lex
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_domain-00606	en_domain	eci	1	False	eci provides a better solution by 	eci provides a better solution by allowing these advanced workloads to run securely while preventing them from compromising the docker desktop vm	char_ngram_n4_aug
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_tatoeba_slip-00075	en_tatoeba_slip	er	1	False	er seemingly generous actions turned 	her seemingly generous actions turned out to be motivated purely by profit	char_ngram_n4_aug,discriminative_gbdt_lex
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_tatoeba_slip-00116	en_tatoeba_slip	ge	1	False	ge collapsed on the pavement 	he collapsed on the pavement	char_ngram_n4_aug,discriminative_gbdt_lex
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_tatoeba_slip-00101	en_tatoeba_slip	ni	1	False	ni this world everything is fake 	in this world everything is fake	char_ngram_n4_aug,discriminative_gbdt_lex
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_tatoeba_slip-00252	en_tatoeba_slip	nie	1	False	nie flowers don't yield good fruits 	nice flowers don't yield good fruits	char_ngram_n4_aug,discriminative_gbdt_lex
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_domain-01178	en_domain	nile	1	False	nile supports all indexes supported by 	nile supports all indexes supported by pgvector ivfflat and hnsw	char_ngram_n4_aug,discriminative_gbdt_lex
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_tatoeba_slip-00003	en_tatoeba_slip	sanmi	1	True	sanmi came to confront layla 	sami came to confront layla	char_ngram_n4_aug,discriminative_gbdt_lex
+en_first_segment_parses_as_pinyin	lexicon_bayes	al-dev-en_tatoeba_slip-00541	en_tatoeba_slip	shaoe	1	True	shaoe well before using 	shake well before using	char_ngram_n4_aug,discriminative_gbdt_lex
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00191	en_tatoeba_slip	yu	3	False	yu may not be able to open that 	you may not be able to open that	lexicon_bayes
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00422	en_tatoeba_slip	dd	2	False	dd anybody see you 	did anybody see you	lexicon_bayes
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00097	en_tatoeba_slip	zshe	2	True	zshe sorted the files in alphabetical 	she sorted the files in alphabetical order	discriminative_gbdt_lex,lexicon_bayes
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00031	en_tatoeba_slip	debaate	1	True	debaate is an academic game between the 	debate is an academic game between the affirmative and the negative	discriminative_gbdt_lex
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00308	en_tatoeba_slip	dl	1	False	dl you want to share it 	do you want to share it	discriminative_gbdt_lex,lexicon_bayes
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00795	en_tatoeba_slip	dmtiri	1	False	dmtiri spotted a zombie nearby 	dmitri spotted a zombie nearby	
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00075	en_tatoeba_slip	er	1	False	er seemingly generous actions turned 	her seemingly generous actions turned out to be motivated purely by profit	discriminative_gbdt_lex,lexicon_bayes
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00836	en_tatoeba_slip	fooxd	1	False	fooxd finally arrived on the table 	food finally arrived on the table	discriminative_gbdt_lex
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00116	en_tatoeba_slip	ge	1	False	ge collapsed on the pavement 	he collapsed on the pavement	discriminative_gbdt_lex,lexicon_bayes
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00189	en_tatoeba_slip	hy	1	False	hy don't we help tom 	why don't we help tom	lexicon_bayes
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00048	en_tatoeba_slip	jusst	1	False	jusst set it down 	just set it down	
+en_tatoeba_slip	char_ngram_n4_aug	al-dev-en_tatoeba_slip-00383	en_tatoeba_slip	ldt	1	False	ldt tom and mary have what they want 	let tom and mary have what they want	discriminative_gbdt_lex,lexicon_bayes
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00097	en_tatoeba_slip	zshe	2	True	zshe sorted the files in alphabetical 	she sorted the files in alphabetical order	char_ngram_n4_aug,lexicon_bayes
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00947	en_tatoeba_slip	cn	1	False	cn you tell me the wifi password 	can you tell me the wifi password	
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00031	en_tatoeba_slip	debaate	1	True	debaate is an academic game between the 	debate is an academic game between the affirmative and the negative	char_ngram_n4_aug
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00257	en_tatoeba_slip	didx	1	False	didx you see someone at that place 	did you see someone at that place	
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00308	en_tatoeba_slip	dl	1	False	dl you want to share it 	do you want to share it	char_ngram_n4_aug,lexicon_bayes
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00075	en_tatoeba_slip	er	1	False	er seemingly generous actions turned 	her seemingly generous actions turned out to be motivated purely by profit	char_ngram_n4_aug,lexicon_bayes
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00836	en_tatoeba_slip	fooxd	1	False	fooxd finally arrived on the table 	food finally arrived on the table	char_ngram_n4_aug
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00924	en_tatoeba_slip	fr	1	False	fr me listening to loud music is 	for me listening to loud music is annoying	
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00135	en_tatoeba_slip	fwelix	1	False	fwelix started frantically explaining 	felix started frantically explaining what was going on between his sobs	
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00116	en_tatoeba_slip	ge	1	False	ge collapsed on the pavement 	he collapsed on the pavement	char_ngram_n4_aug,lexicon_bayes
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00752	en_tatoeba_slip	jaames	1	False	jaames heard amanda arguing with 	james heard amanda arguing with someone over the phone	
+en_tatoeba_slip	discriminative_gbdt_lex	al-dev-en_tatoeba_slip-00943	en_tatoeba_slip	jit	1	True	jit doesn't feel any different 	it doesn't feel any different	lexicon_bayes
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00076	en_tatoeba_slip	tm	12	False	tm is likely to be dangerous 	tom is likely to be dangerous	
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00061	en_tatoeba_slip	ji	7	True	ji finished the job on my own 	i finished the job on my own	
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00473	en_tatoeba_slip	ui	3	False	ui know both tom and mary are rich 	i know both tom and mary are rich	
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00191	en_tatoeba_slip	yu	3	False	yu may not be able to open that 	you may not be able to open that	char_ngram_n4_aug
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00422	en_tatoeba_slip	dd	2	False	dd anybody see you 	did anybody see you	char_ngram_n4_aug
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00382	en_tatoeba_slip	hd	2	False	hd severely criticized the mayor 	he severely criticized the mayor	
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00793	en_tatoeba_slip	jit	2	True	jit seems rather expensive to me 	it seems rather expensive to me	
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00097	en_tatoeba_slip	zshe	2	True	zshe sorted the files in alphabetical 	she sorted the files in alphabetical order	char_ngram_n4_aug,discriminative_gbdt_lex
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00308	en_tatoeba_slip	dl	1	False	dl you want to share it 	do you want to share it	char_ngram_n4_aug,discriminative_gbdt_lex
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00075	en_tatoeba_slip	er	1	False	er seemingly generous actions turned 	her seemingly generous actions turned out to be motivated purely by profit	char_ngram_n4_aug,discriminative_gbdt_lex
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00116	en_tatoeba_slip	ge	1	False	ge collapsed on the pavement 	he collapsed on the pavement	char_ngram_n4_aug,discriminative_gbdt_lex
+en_tatoeba_slip	lexicon_bayes	al-dev-en_tatoeba_slip-00955	en_tatoeba_slip	hde	1	False	hde is an experienced announcer 	he is an experienced announcer	
+en_domain	char_ngram_n4_aug	al-dev-en_domain-00186	en_domain	by	3	False	by treating meaning as a geometric 	by treating meaning as a geometric property of semantic space cid provides a practical method for measuring semantic change cognitive transformation and information processing	
+en_domain	char_ngram_n4_aug	al-dev-en_domain-02065	en_domain	bangladesh	1	True	bangladesh is considered to be a middle 	bangladesh is considered to be a middle power in global politics	discriminative_gbdt_lex
+en_domain	char_ngram_n4_aug	al-dev-en_domain-00958	en_domain	bayesian	1	False	bayesian optimization often involves 	bayesian optimization often involves multiple objectives constraints and fidelity levels	discriminative_gbdt_lex
+en_domain	char_ngram_n4_aug	al-dev-en_domain-00705	en_domain	bias	1	True	bias scores in languagemodel 	bias scores in languagemodel evaluations often conflate what a model prefers with whether it answers at all	
+en_domain	char_ngram_n4_aug	al-dev-en_domain-00435	en_domain	binary	1	True	binary crossentropy is probably 	binary crossentropy is probably computationally a lot faster than the general crossentropy loss and is simpler to understand	
+en_domain	char_ngram_n4_aug	al-dev-en_domain-00529	en_domain	bremnet	1	True	bremnet performs multimodal neural 	bremnet performs multimodal neural fusion during inference while separating behaviorally relevant and residual neural dynamics via a structured learning framework	
+en_domain	char_ngram_n4_aug	al-dev-en_domain-01659	en_domain	dan	1	False	dan bandaged his hand 	dan bandaged his hand	lexicon_bayes
+en_domain	char_ngram_n4_aug	al-dev-en_domain-01229	en_domain	dexterous	1	True	dexterous hands still lack a reusable 	dexterous hands still lack a reusable lowlevel primitive that reliably establishes contact across tasks and embodiments	lexicon_bayes
+en_domain	char_ngram_n4_aug	al-dev-en_domain-00606	en_domain	eci	1	False	eci provides a better solution by 	eci provides a better solution by allowing these advanced workloads to run securely while preventing them from compromising the docker desktop vm	lexicon_bayes
+en_domain	char_ngram_n4_aug	al-dev-en_domain-01241	en_domain	gemini	1	True	gemini cli persists durable facts user 	gemini cli persists durable facts user preferences and project details by editing markdown memory files directly	
+en_domain	char_ngram_n4_aug	al-dev-en_domain-00034	en_domain	gridbaglayout	1	True	gridbaglayout is extremely powerful but 	gridbaglayout is extremely powerful but i would go so far as to say it is unmaintainable without an excessive amount of comments	
+en_domain	char_ngram_n4_aug	al-dev-en_domain-00275	en_domain	mindsdb	1	False	mindsdb integrates with langchain 	mindsdb integrates with langchain enabling users to	discriminative_gbdt_lex
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-00243	en_domain	cnns	2	False	cnns have become the cornerstone of 	cnns have become the cornerstone of many stateoftheart systems in computer vision	lexicon_bayes
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-02065	en_domain	bangladesh	1	True	bangladesh is considered to be a middle 	bangladesh is considered to be a middle power in global politics	char_ngram_n4_aug
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-00958	en_domain	bayesian	1	True	bayesian optimization often involves 	bayesian optimization often involves multiple objectives constraints and fidelity levels	char_ngram_n4_aug
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-00234	en_domain	builtin	1	False	builtin agents declare a fixed set of 	builtin agents declare a fixed set of services	
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-00185	en_domain	familiarize	1	False	familiarize yourself with the reasoning 	familiarize yourself with the reasoning behind the rules	
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-00798	en_domain	ftf	1	False	ftf ranks features using datasetlevel 	ftf ranks features using datasetlevel activation statistics scores samples by their expression of highly ranked features and incorporates feature resampling to encourage diversity	
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-00275	en_domain	mindsdb	1	False	mindsdb integrates with langchain 	mindsdb integrates with langchain enabling users to	char_ngram_n4_aug
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-00802	en_domain	mutating	1	True	mutating webhook may update pods based 	mutating webhook may update pods based on some conditions	
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-01609	en_domain	netanyahu	1	False	netanyahu is a war criminal 	netanyahu is a war criminal	
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-01178	en_domain	nile	1	True	nile supports all indexes supported by 	nile supports all indexes supported by pgvector ivfflat and hnsw	char_ngram_n4_aug,lexicon_bayes
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-01192	en_domain	quantity	1	True	quantity is a fixedpoint representation 	quantity is a fixedpoint representation of a number	char_ngram_n4_aug,lexicon_bayes
+en_domain	discriminative_gbdt_lex	al-dev-en_domain-00641	en_domain	renaming	1	True	renaming a key drops the saved value 	renaming a key drops the saved value for that key in existing threads	char_ngram_n4_aug
+en_domain	lexicon_bayes	al-dev-en_domain-00243	en_domain	cnns	2	False	cnns have become the cornerstone of 	cnns have become the cornerstone of many stateoftheart systems in computer vision	discriminative_gbdt_lex
+en_domain	lexicon_bayes	al-dev-en_domain-01659	en_domain	dan	1	False	dan bandaged his hand 	dan bandaged his hand	char_ngram_n4_aug
+en_domain	lexicon_bayes	al-dev-en_domain-01202	en_domain	dbpertenant	1	True	dbpertenant is expensive and complex to 	dbpertenant is expensive and complex to manage while shareddb has security and privacy concerns and also limits the scalability and performance of the rag application	
+en_domain	lexicon_bayes	al-dev-en_domain-01229	en_domain	dexterous	1	True	dexterous hands still lack a reusable 	dexterous hands still lack a reusable lowlevel primitive that reliably establishes contact across tasks and embodiments	char_ngram_n4_aug
+en_domain	lexicon_bayes	al-dev-en_domain-00606	en_domain	eci	1	False	eci provides a better solution by 	eci provides a better solution by allowing these advanced workloads to run securely while preventing them from compromising the docker desktop vm	char_ngram_n4_aug
+en_domain	lexicon_bayes	al-dev-en_domain-01178	en_domain	nile	1	False	nile supports all indexes supported by 	nile supports all indexes supported by pgvector ivfflat and hnsw	char_ngram_n4_aug,discriminative_gbdt_lex
+en_domain	lexicon_bayes	al-dev-en_domain-00804	en_domain	pslrgha	1	False	pslrgha comprises two novel components 	pslrgha comprises two novel components reference gradient progressive construction rgpc and gradient halfspace alignment gha	
+en_domain	lexicon_bayes	al-dev-en_domain-01192	en_domain	quantity	1	True	quantity is a fixedpoint representation 	quantity is a fixedpoint representation of a number	char_ngram_n4_aug,discriminative_gbdt_lex
+en_domain	lexicon_bayes	al-dev-en_domain-00148	en_domain	tdnns	1	False	tdnns are convolutional neural networks 	tdnns are convolutional neural networks for automatic speech recognition asr where the convolution happens over the time	
+en_domain	lexicon_bayes	al-dev-en_domain-00056	en_domain	wcf	1	False	wcf in many ways already abstracts away 	wcf in many ways already abstracts away the mechanics of the communication from the semantics of the communication	char_ngram_n4_aug,discriminative_gbdt_lex
+en_domain	lexicon_bayes	al-dev-en_domain-00700	en_domain	wybecoder	1	True	wybecoder builds on a recent framework 	wybecoder builds on a recent framework that combines automatic verification condition generation and smt solving with interactive proofs in lean	
+zh_clause_slip	char_ngram_n4_aug	al-dev-zh_clause_slip-01198	zh_clause_slip	aerha	1	False	aerha 	阿尔法	discriminative_gbdt_lex,lexicon_bayes
+zh_clause_slip	char_ngram_n4_aug	al-dev-zh_clause_slip-00029	zh_clause_slip	naeone	1	False	naeone 	那我呢	discriminative_gbdt_lex,lexicon_bayes
+zh_clause_slip	char_ngram_n4_aug	al-dev-zh_clause_slip-00804	zh_clause_slip	pgaou	1	False	pgaou 	怕狗	
+zh_clause_slip	char_ngram_n4_aug	al-dev-zh_clause_slip-00209	zh_clause_slip	wuhi	1	False	wuhi 	五十	discriminative_gbdt_lex
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-01198	zh_clause_slip	aerha	1	False	aerha 	阿尔法	char_ngram_n4_aug,lexicon_bayes
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-00002	zh_clause_slip	boetile	1	False	boetile 	别提了	lexicon_bayes
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-00030	zh_clause_slip	dapols	1	False	dapols 	打破了	
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-00612	zh_clause_slip	dapoole	1	False	dapoole 	打破了	
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-00432	zh_clause_slip	ddapole	1	False	ddapole 	打破了	
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-00808	zh_clause_slip	ityuguan	1	False	ityuguan 	体育馆	
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-00029	zh_clause_slip	naeone	1	False	naeone 	那我呢	char_ngram_n4_aug,lexicon_bayes
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-00829	zh_clause_slip	pnegyoumen	1	False	pnegyoumen 	朋友们	
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-00626	zh_clause_slip	rewngpianle	1	False	rewngpianle 	扔偏了	
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-00018	zh_clause_slip	vongming	1	False	vongming 	聪明	
+zh_clause_slip	discriminative_gbdt_lex	al-dev-zh_clause_slip-00209	zh_clause_slip	wuhi	1	False	wuhi 	五十	char_ngram_n4_aug
+zh_clause_slip	lexicon_bayes	al-dev-zh_clause_slip-01198	zh_clause_slip	aerha	1	False	aerha 	阿尔法	char_ngram_n4_aug,discriminative_gbdt_lex
+zh_clause_slip	lexicon_bayes	al-dev-zh_clause_slip-00802	zh_clause_slip	anisi	1	False	anisi 	奈斯	
+zh_clause_slip	lexicon_bayes	al-dev-zh_clause_slip-00002	zh_clause_slip	boetile	1	False	boetile 	别提了	discriminative_gbdt_lex
+zh_clause_slip	lexicon_bayes	al-dev-zh_clause_slip-00029	zh_clause_slip	naeone	1	False	naeone 	那我呢	char_ngram_n4_aug,discriminative_gbdt_lex
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00200	zh_initials	wll	2	False	wll 	我老了	lexicon_bayes
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00270	zh_initials	afh	1	False	afh 	阿富汗	discriminative_gbdt_lex
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00137	zh_initials	ahww	1	False	ahww 	爱护文物	discriminative_gbdt_lex
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00378	zh_initials	ay	1	False	ay 	哎哟	discriminative_gbdt_lex,lexicon_bayes
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00530	zh_initials	bah	1	False	bah 	彼岸花	discriminative_gbdt_lex,lexicon_bayes
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00264	zh_initials	brs	1	False	brs 	比如说	
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00503	zh_initials	byey	1	False	byey 	不言而喻	discriminative_gbdt_lex
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00178	zh_initials	ck	1	False	ck 	尺宽	
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00193	zh_initials	cndy	1	False	cndy 	操你大爷	discriminative_gbdt_lex
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00008	zh_initials	cnmb	1	False	cnmb 	穿那么薄	
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00039	zh_initials	cqfr	1	False	cqfr 	锄强扶弱	
+zh_initials	char_ngram_n4_aug	al-dev-zh_initials-00332	zh_initials	det	1	False	det 	第二天	discriminative_gbdt_lex
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00270	zh_initials	afh	1	False	afh 	阿富汗	char_ngram_n4_aug
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00137	zh_initials	ahww	1	False	ahww 	爱护文物	char_ngram_n4_aug
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00378	zh_initials	ay	1	False	ay 	哎哟	char_ngram_n4_aug,lexicon_bayes
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00326	zh_initials	az	1	False	az 	矮子	lexicon_bayes
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00530	zh_initials	bah	1	False	bah 	彼岸花	char_ngram_n4_aug,lexicon_bayes
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00503	zh_initials	byey	1	False	byey 	不言而喻	char_ngram_n4_aug
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00014	zh_initials	cd	1	False	cd 	成都	
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00193	zh_initials	cndy	1	False	cndy 	操你大爷	char_ngram_n4_aug
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00328	zh_initials	cwrm	1	False	cwrm 	催我入眠	
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00527	zh_initials	db	1	False	db 	点半	
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00212	zh_initials	dd	1	False	dd 	登登	
+zh_initials	discriminative_gbdt_lex	al-dev-zh_initials-00332	zh_initials	det	1	False	det 	第二天	char_ngram_n4_aug
+zh_initials	lexicon_bayes	al-dev-zh_initials-00200	zh_initials	wll	2	False	wll 	我老了	char_ngram_n4_aug
+zh_initials	lexicon_bayes	al-dev-zh_initials-00295	zh_initials	amz	1	False	amz 	爱面子	
+zh_initials	lexicon_bayes	al-dev-zh_initials-00378	zh_initials	ay	1	False	ay 	哎哟	char_ngram_n4_aug,discriminative_gbdt_lex
+zh_initials	lexicon_bayes	al-dev-zh_initials-00326	zh_initials	az	1	False	az 	矮子	discriminative_gbdt_lex
+zh_initials	lexicon_bayes	al-dev-zh_initials-00530	zh_initials	bah	1	False	bah 	彼岸花	char_ngram_n4_aug,discriminative_gbdt_lex
+zh_initials	lexicon_bayes	al-dev-zh_initials-00267	zh_initials	bhp	1	False	bhp 	别害怕	
+zh_initials	lexicon_bayes	al-dev-zh_initials-00521	zh_initials	bt	1	False	bt 	别跳	
+zh_initials	lexicon_bayes	al-dev-zh_initials-00084	zh_initials	bw	1	False	bw 	揹我	
+zh_initials	lexicon_bayes	al-dev-zh_initials-00110	zh_initials	cbs	1	False	cbs 	乘巴士	
+zh_initials	lexicon_bayes	al-dev-zh_initials-00119	zh_initials	cr	1	False	cr 	诚然	
+zh_initials	lexicon_bayes	al-dev-zh_initials-00375	zh_initials	es	1	False	es 	二十	char_ngram_n4_aug,discriminative_gbdt_lex
+zh_initials	lexicon_bayes	al-dev-zh_initials-00479	zh_initials	fkt	1	False	fkt 	放开他	char_ngram_n4_aug
+zh_word_commit	char_ngram_n4_aug	al-dev-zh_word_commit-00042	zh_word_commit	sa	2	False	sa mi dongtanbude 	萨 米 动弹不得	lexicon_bayes
+zh_word_commit	char_ngram_n4_aug	al-dev-zh_word_commit-00084	zh_word_commit	you	2	False	you hai pai tese 	有 海 派 特色	discriminative_gbdt_lex,lexicon_bayes
+zh_word_commit	char_ngram_n4_aug	al-dev-zh_word_commit-00960	zh_word_commit	aer	1	False	aer ji liya meijia ru beiyue 	阿尔 及 利亚 没加 入 北约	lexicon_bayes
+zh_word_commit	char_ngram_n4_aug	al-dev-zh_word_commit-00523	zh_word_commit	an	1	False	an jintian zaoshang hen congmang 	安 今天 早上 很 匆忙	discriminative_gbdt_lex,lexicon_bayes
+zh_word_commit	char_ngram_n4_aug	al-dev-zh_word_commit-00899	zh_word_commit	exing	1	False	exing de zhapian an kezhen duoa 	恶性 的 诈骗 案 可真 多啊	
+zh_word_commit	char_ngram_n4_aug	al-dev-zh_word_commit-00095	zh_word_commit	ji	1	False	ji liqu quqian 	机 里去 取钱	discriminative_gbdt_lex
+zh_word_commit	char_ngram_n4_aug	al-dev-zh_word_commit-00802	zh_word_commit	ken	1	False	ken de shushu youyi ge da yangji chang 	肯 的 叔叔 有一 个 大 养鸡 场	
+zh_word_commit	char_ngram_n4_aug	al-dev-zh_word_commit-00498	zh_word_commit	makesi	1	False	makesi shuo 	马克思 说	
+zh_word_commit	char_ngram_n4_aug	al-dev-zh_word_commit-00782	zh_word_commit	mi	1	False	mi xixi bi heliu jing nage chengshi 	密 西西 比 河流 经 哪个 城市	
+zh_word_commit	char_ngram_n4_aug	al-dev-zh_word_commit-00022	zh_word_commit	si	1	False	si cheng sanshi shier 	四 乘 三是 十二	
+zh_word_commit	discriminative_gbdt_lex	al-dev-zh_word_commit-00083	zh_word_commit	yu	3	False	yu you jiqiao 	愈 有 技巧	
+zh_word_commit	discriminative_gbdt_lex	al-dev-zh_word_commit-00241	zh_word_commit	dan	2	False	dan qing gaosu women 	但 请 告诉 我们	
+zh_word_commit	discriminative_gbdt_lex	al-dev-zh_word_commit-00047	zh_word_commit	ge	2	False	ge huiyuan 	个 会员	
+zh_word_commit	discriminative_gbdt_lex	al-dev-zh_word_commit-00084	zh_word_commit	you	2	False	you hai pai tese 	有 海 派 特色	char_ngram_n4_aug,lexicon_bayes
+zh_word_commit	discriminative_gbdt_lex	al-dev-zh_word_commit-00523	zh_word_commit	an	1	False	an jintian zaoshang hen congmang 	安 今天 早上 很 匆忙	char_ngram_n4_aug,lexicon_bayes
+zh_word_commit	discriminative_gbdt_lex	al-dev-zh_word_commit-00255	zh_word_commit	ban	1	False	ban se la la 	拌 色 拉 啦	
+zh_word_commit	discriminative_gbdt_lex	al-dev-zh_word_commit-00790	zh_word_commit	de	1	False	de muqin jingchang hui jianshi ta fan 	的 母亲 经常 会 检视 他 犯 的 所有 小 错误	
+zh_word_commit	discriminative_gbdt_lex	al-dev-zh_word_commit-00095	zh_word_commit	ji	1	False	ji liqu quqian 	机 里去 取钱	char_ngram_n4_aug
+zh_word_commit	discriminative_gbdt_lex	al-dev-zh_word_commit-00556	zh_word_commit	siren	1	False	siren yinhang xiangge nvhai shide 	私人 银行 像个 女孩 似的	
+zh_word_commit	discriminative_gbdt_lex	al-dev-zh_word_commit-00379	zh_word_commit	teci	1	False	teci xuanbu 	特此 宣布	
+zh_word_commit	lexicon_bayes	al-dev-zh_word_commit-00007	zh_word_commit	women	25	False	women ku le 	我们 哭 了	
+zh_word_commit	lexicon_bayes	al-dev-zh_word_commit-00517	zh_word_commit	mali	4	False	mali zhangde xiang tama ma 	玛丽 长得 像 她妈 妈	
+zh_word_commit	lexicon_bayes	al-dev-zh_word_commit-00506	zh_word_commit	woke	3	False	woke yi yaoge zhidai ma 	我可 以 要个 纸袋 吗	
+zh_word_commit	lexicon_bayes	al-dev-zh_word_commit-00173	zh_word_commit	nike	2	False	nike yi haitou 	你可 以 海投	
+zh_word_commit	lexicon_bayes	al-dev-zh_word_commit-00042	zh_word_commit	sa	2	False	sa mi dongtanbude 	萨 米 动弹不得	char_ngram_n4_aug
+zh_word_commit	lexicon_bayes	al-dev-zh_word_commit-00084	zh_word_commit	you	2	False	you hai pai tese 	有 海 派 特色	char_ngram_n4_aug,discriminative_gbdt_lex
+zh_word_commit	lexicon_bayes	al-dev-zh_word_commit-00960	zh_word_commit	aer	1	False	aer ji liya meijia ru beiyue 	阿尔 及 利亚 没加 入 北约	char_ngram_n4_aug
+zh_word_commit	lexicon_bayes	al-dev-zh_word_commit-00523	zh_word_commit	an	1	False	an jintian zaoshang hen congmang 	安 今天 早上 很 匆忙	char_ngram_n4_aug,discriminative_gbdt_lex
+zh_word_commit	lexicon_bayes	al-dev-zh_word_commit-00575	zh_word_commit	mama	1	False	mama xiaban houqu gouwu 	妈妈 下班 后去 购物	

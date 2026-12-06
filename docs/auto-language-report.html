@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Pinyin Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* VOICE: a work report, conclusion first, calm, one chart that carries the finding.
+   IDEA: a keyboard's candidate row: the typed letters, then the choice the keyboard makes at the space.
+   PICTURE: a dot plot of Pinyin caught at the first space, one row per method, on one 90 to 100 percent scale.
+   COLOUR and TYPE: white ground, ink, blue for the recommended method, red for errors; Figtree 800 and 400.
+   LAYOUT: one column up to 980px, bands full width, tables scroll sideways on a phone. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#14171c,#e8eaee);--mute:light-dark(#5b6270,#9aa2b1);
+  --line:light-dark(#e3e6eb,#262c36);--panel:light-dark(#f3f6fa,#161b23);
+  --blue:light-dark(#0a5cff,#5b93ff);--red:light-dark(#d6221b,#ff6b63);--amber:light-dark(#b07a00,#ffc44d);--grey:light-dark(#9aa2b1,#5b6270)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:18px}
+h1{font-weight:800;font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-weight:800;font-size:24px;line-height:1.15;margin:8px 0 0;text-wrap:balance}
+p{margin:0;max-width:70ch}
+.lede{font-size:18px;max-width:64ch}
+.meta{color:var(--mute);font-size:14px}
+.panel{background:var(--panel);border-radius:10px;padding:18px 20px}
+abbr[title],dfn[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:help;font-style:normal}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
+.fig1 b{display:block;font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.fig1 span{color:var(--mute);font-size:14px}
+.dots{display:grid;gap:4px}
+.drow{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.drow .nm{font-weight:600;font-size:15px}.drow .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.track{position:relative;height:22px}
+.track::before{content:"";position:absolute;left:0;right:0;top:10px;border-top:1px solid var(--line)}
+.dot{position:absolute;top:4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--grey)}
+.dot.rec{background:var(--blue)}
+.val{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.axis{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 7.5em;gap:12px}
+.axis .ticks{position:relative;height:18px;font-size:12px;color:var(--mute)}
+.axis .ticks span{position:absolute;transform:translateX(-50%)}
+.axis .ticks span:first-child{transform:none}.axis .ticks span:last-child{transform:translateX(-100%)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;background:var(--bg)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.rec td{color:var(--blue);font-weight:600}
+.bad{color:var(--red)}
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.state h3{margin:0 0 4px;font-size:17px}
+.state p{font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);margin-bottom:6px}
+ul{margin:0;padding-left:1.2em;max-width:72ch}li{margin:4px 0}
+code{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:600px){.drow,.axis{grid-template-columns:minmax(0,1fr) 6em}.drow .track,.axis .ticks{grid-column:1/-1;order:3}.axis>div:first-child,.axis>div:last-child{display:none}table{font-size:13px}}
+</style>
+</head>
+<body>
+
+<section class="band">
+<div class="wrap">
+<p class="meta">Duo Keyboard, branch <code>explore/auto-language</code>, 6 December 2026</p>
+<h1>A letter 4-gram model can switch the keyboard to Pinyin on its own</h1>
+<p class="lede">At the <dfn title="The first space of a sentence. In Chinese mode a space commits the first candidate, and in English mode it ends the word, so the keyboard must decide the language there.">first space</dfn> of a sentence, the letter 4-gram model catches 98.1% of Pinyin sentences. On unseen sentences it wrongly switches 1.13% of English sentences. It ships 147 KB and takes 3 microseconds per call. A capped lean toward the previous sentence's language cuts all errors by about a third. A manual override that lasts to the end of the sentence costs the fewest taps.</p>
+<div class="figs">
+  <div class="panel fig1"><b>98.1%</b><span>Pinyin sentences caught at the first space, letter 4-gram model</span></div>
+  <div class="panel fig1"><b>1.13%</b><span>English sentences wrongly switched, threshold set on the dev half for 1%</span></div>
+  <div class="panel fig1"><b>4 letters</b><span>median letters before Chinese candidates appear (81% of Pinyin sentences reach that before the space)</span></div>
+  <div class="panel fig1"><b>1.54% → 1.02%</b><span>all sentences wrong, before and after the previous-sentence lean</span></div>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>The top methods tie, and the letter 4-gram model is the smallest and fastest</h2>
+<p>Each dot is the share of Pinyin sentences caught at the first space on the test half. The threshold for every method was set on the dev half so that 1% of English sentences switch. The number on the right is the share of English sentences that actually switched on the test half.</p>
+<div class="panel">
+<div class="axis"><div></div><div class="ticks" id="ticks"></div><div></div></div>
+<div class="dots" id="dots"></div>
+</div>
+<p class="meta">The top four methods are within noise of each other: paired intervals of about plus or minus 0.5 to 1.5 points. The rules and the C engine trail them by more than that. The tree classifier's real size is about 294 KB, because a bug made 426 KB of its word list unused.</p>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Each method fails on a different kind of input</h2>
+<p>Rates at the first space on the test half. For Chinese rows, higher is better. For English rows, the share wrongly switched, so lower is better.</p>
+<div class="scroll"><table>
+<thead><tr><th>Input</th><th class="n">Sentences</th><th class="n">Letter 4-gram</th><th class="n">Tree classifier</th><th class="n">Word frequency</th><th class="n">All three combined</th></tr></thead>
+<tbody>
+<tr><td>Pinyin clause typed whole</td><td class="n">1,496</td><td class="n">100.0%</td><td class="n">100.0%</td><td class="n">99.9%</td><td class="n">99.9%</td></tr>
+<tr><td>Pinyin clause with a slip</td><td class="n">1,387</td><td class="n">99.7%</td><td class="n">98.1%</td><td class="n">99.7%</td><td class="n">99.8%</td></tr>
+<tr><td>Pinyin committed word by word</td><td class="n">1,000</td><td class="n">98.8%</td><td class="n">98.0%</td><td class="n bad">95.6%</td><td class="n">99.4%</td></tr>
+<tr><td>Pinyin initials, such as "dh" for 电话</td><td class="n">600</td><td class="n bad">88.3%</td><td class="n">92.3%</td><td class="n">93.5%</td><td class="n">96.0%</td></tr>
+<tr><td>English, clean</td><td class="n">2,996</td><td class="n">0.7%</td><td class="n">0.1%</td><td class="n">0.2%</td><td class="n">0.3%</td></tr>
+<tr><td>English AI and software text</td><td class="n">2,299</td><td class="n">0.7%</td><td class="n">0.9%</td><td class="n">0.6%</td><td class="n">0.6%</td></tr>
+<tr><td>English with a slip in the first word</td><td class="n">1,000</td><td class="n">3.6%</td><td class="n">4.9%</td><td class="n">5.3%</td><td class="n">5.1%</td></tr>
+<tr><td>English whose first word is valid Pinyin</td><td class="n">828</td><td class="n">4.5%</td><td class="n">3.7%</td><td class="n">3.6%</td><td class="n">5.2%</td></tr>
+</tbody></table></div>
+<p>Common words such as "you", "he", "she" and "can" stay English for every method. The errors are words that really are both: "dan" (但), "ji" (几), "yu" (a slip of "you"), "women" (我们). The letters alone cannot settle those at the first space.</p>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>The previous sentence's language helps, if its lean is capped</h2>
+<p>Chains of 20 sentences that switch language 5% of the time. The keyboard adds a lean of 1.39 <dfn title="Log odds: the natural logarithm of the ratio between the chance of Chinese and the chance of English. A lean of 1.39 multiplies the odds by 4.">log-odds units</dfn> toward the previous sentence's language. Thresholds again come from the dev half. Dev / test.</p>
+<div class="scroll"><table>
+<thead><tr><th>Method and lean</th><th class="n">English wrongly switched</th><th class="n">Pinyin caught</th><th class="n">Pinyin initials caught</th><th class="n">Wrong right after a switch</th><th class="n">All sentences wrong</th></tr></thead>
+<tbody>
+<tr><td>Letter 4-gram, no lean</td><td class="n">0.96 / 1.18%</td><td class="n">98.1 / 98.1%</td><td class="n">88.1 / 88.4%</td><td class="n">1.4 / 1.3%</td><td class="n">1.45 / 1.54%</td></tr>
+<tr class="rec"><td>Letter 4-gram, lean 1.39</td><td class="n">0.99 / 1.04%</td><td class="n">99.2 / 99.0%</td><td class="n">96.1 / 94.5%</td><td class="n">5.1 / 4.3%</td><td class="n">0.88 / 1.02%</td></tr>
+<tr><td>All three, no lean</td><td class="n">0.99 / 1.24%</td><td class="n">99.4 / 99.3%</td><td class="n">97.1 / 96.0%</td><td class="n">0.7 / 0.9%</td><td class="n">0.78 / 0.99%</td></tr>
+<tr><td>All three, lean 1.39</td><td class="n">1.00 / 1.11%</td><td class="n">99.8 / 99.7%</td><td class="n">99.0 / 98.5%</td><td class="n">2.7 / 1.9%</td><td class="n">0.61 / 0.72%</td></tr>
+</tbody></table></div>
+<ul>
+<li>The lean leaves clear cases alone. With a lean of 1.39 or less, no sentence whose letters gave log odds beyond 4 changed its decision.</li>
+<li>The cost is the first sentence after a real switch: 4 to 5% of those now go wrong, against about 1.3% with no lean.</li>
+<li>Take the previous language from the language the keyboard last used, after any manual fix. Without fixes, errors come in runs. A lean of 2.94 doubles those runs, so keep the cap.</li>
+<li>The more often a person switches language, the less the lean helps. At a 20% switch rate it no longer helps at all.</li>
+</ul>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Design: three states, and an override that ends with the sentence</h2>
+<div class="states">
+  <div class="panel state"><span class="tag">Auto, the default</span><h3>The detector decides each sentence</h3><p>The space bar shows "EN · auto" or "中 · auto". Chinese candidates appear once p passes 0.649 before the space. The commit at the first space needs p of 0.500 or more on the letter 4-gram model.</p></div>
+  <div class="panel state"><span class="tag">Override, one tap</span><h3>Flip the current sentence</h3><p>A tap on the language key turns the letters already typed into the other language, so nothing is retyped. After a wrong commit, the tap takes the word back. The override ends at . ? ! 。 ？ ！, at return, or in a new field.</p></div>
+  <div class="panel state"><span class="tag">Lock, long press</span><h3>Fix the language for a while</h3><p>A long press turns auto off and shows a lock. Only another long press clears it. The lock serves people who know they will type one language for a long time.</p></div>
+</div>
+<p>Taps per 100 sentences, letter 4-gram model with the lean, dev / test. The simulated person taps once for each wrong sentence.</p>
+<div class="scroll"><table>
+<thead><tr><th>Switch rate</th><th class="n">Override to end of sentence</th><th class="n">Override until the field changes</th><th class="n">Override for 3 sentences</th><th class="n">Override for 5 sentences</th></tr></thead>
+<tbody>
+<tr><td>5% of sentences</td><td class="n">0.88 / 1.02</td><td class="n">1.22 / 1.35</td><td class="n">0.98 / 1.13</td><td class="n">1.04 / 1.19</td></tr>
+<tr><td>10% of sentences</td><td class="n">1.22 / 1.30</td><td class="n">2.20 / 2.30</td><td class="n">1.58 / 1.64</td><td class="n">1.78 / 1.89</td></tr>
+</tbody></table></div>
+<p>A longer override saves a few detector errors, but it costs more taps when the person switches back. The field lock costs 27% to 84% more taps than the sentence scope. So the sentence scope wins, and nobody stays stuck in Chinese: the next sentence starts in auto with only a capped lean.</p>
+<p>A one-tap "convert the first word" offer after the second space catches 95 to 100% of English sentences that were wrongly switched to Chinese. That offer cannot help a Pinyin clause typed whole, because that clause has only one space. Those clauses hold most of the Chinese misses.</p>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>How the benchmark works, and its limits</h2>
+<ul>
+<li><b>Cases:</b> 10,791 dev and 10,778 test sentences, typed as a person would, from the start of the sentence. English comes from Tatoeba and from StackExchange, GitHub and arXiv AI and software text, and 1,000 per half have a slip in the first word. Pinyin comes from Tatoeba Chinese: whole clauses, clauses with slips, word-by-word commits and initials.</li>
+<li><b>Rules:</b> the <dfn title="The two halves split the Tatoeba sentences by id parity, and the other sources by post, file or paper. No sentence appears in both.">dev and test halves</dfn> share no source. Every setting and threshold came from dev, and test was read once. An independent recount matched every headline number exactly and found no leakage.</li>
+<li><b>Methods:</b> syllable rules; a word-frequency model of each language; letter n-gram models; trained classifiers (logistic regression, gradient-boosted trees, a small GRU); the app's own C engine; and a logistic combination of the best three.</li>
+<li><b>Limits:</b> slips come from the same generator in both halves, which flatters the trained models on slips. The shares of initials and word-by-word typing are choices of the benchmark, since real rates are unknown. The cases hold no capitals, no sentences that mix languages, and no chat text. Every speed comes from desktop Python or C in WSL, none from an iPhone.</li>
+<li><b>Files:</b> <code>scripts/auto-language/</code> holds the cases, detectors, scorer, results, the recount in <code>audit/</code> and the context study in <code>context/</code>.</li>
+</ul>
+<p><b>Next step, if you want it:</b> port the letter 4-gram model to Swift or C, add the three states and the capped lean to the keyboard, and send it to TestFlight behind a setting.</p>
+</div>
+</section>
+
+<script>
+{
+const rows=[
+ {n:'All three combined',s:'2.1 MB, 557 µs',r:99.2,f:1.16},
+ {n:'Letter 4-gram',s:'147 KB, 3 µs',r:98.1,f:1.13,rec:1},
+ {n:'Word frequency',s:'1.26 MB, 108 µs',r:98.0,f:1.16},
+ {n:'Tree classifier',s:'about 294 KB, 436 µs',r:97.9,f:1.13},
+ {n:'Small GRU network',s:'35 KB, 66 µs',r:97.5,f:1.65},
+ {n:'Syllable rules',s:'416 KB, 29 µs',r:95.9,f:1.22},
+ {n:"App's own C engine",s:'no extra size, 788 µs',r:93.2,f:1.13},
+ {n:'Letter 3-gram, dev data only',s:'34 KB, 1.5 µs',r:93.6,f:0.98}
+].sort((a,b)=>b.r-a.r);
+const lo=90,hi=100,x=v=>((v-lo)/(hi-lo)*100).toFixed(2);
+document.getElementById('ticks').innerHTML=[90,92,94,96,98,100].map(t=>`<span style="left:${x(t)}%">${t}%</span>`).join('');
+document.getElementById('dots').innerHTML=rows.map(o=>`<div class="drow"><div class="nm">${o.n}<small>${o.s}</small></div><div class="track"><span class="dot${o.rec?' rec':''}" style="left:${x(o.r)}%" title="${o.r}% caught"></span></div><div class="val"><b>${o.r.toFixed(1)}%</b> · ${o.f.toFixed(2)}%</div></div>`).join('');
+}
+</script>
+</body>
+</html>

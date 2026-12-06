@@ -1,0 +1,244 @@
+import XCTest
+
+@testable import DuoKeyboard
+
+/// The letter 4-gram model of the auto language mode (`AutoLanguageDetector`) against the numbers
+/// of the benchmark in scripts/auto-language. export_letter_model.py wrote the vectors from the
+/// same model files that the app ships.
+final class AutoLanguageDetectorTests: XCTestCase {
+    private static let detector = AutoLanguageDetector.bundled()
+
+    func testTheSwiftModelGivesTheRatiosOfTheBenchmark() throws {
+        let url = try XCTUnwrap(Bundle(for: AutoLanguageDetectorTests.self).url(forResource: "auto-language-vectors", withExtension: "tsv"))
+        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }
+        XCTAssertEqual(lines.count, 315)
+        for line in lines {
+            let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
+            XCTAssertEqual(fields.count, 2, "\(line)")
+            let prefix = String(fields[0])
+            let expected = try XCTUnwrap(Double(fields[1]))
+            let ratio = try XCTUnwrap(Self.detector.logRatio(prefix), prefix)
+            XCTAssertEqual(ratio, expected, accuracy: 1e-6, prefix)
+        }
+    }
+
+    func testTheThresholdsAreTheOnesOfTheStudy() {
+        XCTAssertEqual(AutoLanguageDetector.showThreshold, 4.1496, accuracy: 1e-3)
+        XCTAssertEqual(AutoLanguageDetector.lean, log(4.0), accuracy: 1e-12)
+        XCTAssertLessThan(AutoLanguageDetector.commitThreshold, AutoLanguageDetector.showThreshold)
+    }
+
+    func testTheLeanDecidesOnlyTheCloseCalls() {
+        let detector = Self.detector
+        // "he " is close to even, so the language before decides it.
+        XCTAssertFalse(detector.commitsChinese("he ", previousWasChinese: false))
+        XCTAssertTrue(detector.commitsChinese("he ", previousWasChinese: true))
+        // Clear letters keep their language with either lean.
+        for previous in [false, true] {
+            XCTAssertTrue(detector.commitsChinese("nihao ", previousWasChinese: previous))
+            XCTAssertFalse(detector.commitsChinese("the quick ", previousWasChinese: previous))
+            XCTAssertFalse(detector.commitsChinese("you ", previousWasChinese: previous))
+        }
+    }
+
+    func testTextOutsideTheModelGivesNoOdds() {
+        XCTAssertNil(Self.detector.logRatio("abc1"))
+        XCTAssertNil(Self.detector.logOdds("^a", previousWasChinese: false))
+        XCTAssertFalse(Self.detector.commitsChinese("ni-hao ", previousWasChinese: true))
+    }
+
+    func testASentenceStartsAfterAMarkOrALineBreak() {
+        XCTAssertTrue(AutoLanguageDetector.startsSentence(after: ""))
+        XCTAssertTrue(AutoLanguageDetector.startsSentence(after: "Hi. "))
+        XCTAssertTrue(AutoLanguageDetector.startsSentence(after: "Really?"))
+        XCTAssertTrue(AutoLanguageDetector.startsSentence(after: "\u{4F60}\u{597D}\u{3002}"))
+        XCTAssertTrue(AutoLanguageDetector.startsSentence(after: "line\n"))
+        XCTAssertFalse(AutoLanguageDetector.startsSentence(after: "hello "))
+        XCTAssertFalse(AutoLanguageDetector.startsSentence(after: "\u{4F60}\u{597D}"))
+    }
+
+    func testAFileThatIsNotAModelIsRefused() {
+        XCTAssertThrowsError(try LetterModel(data: Data("nope, not a model".utf8))) { error in
+            XCTAssertEqual(error as? LetterModel.ReadError, .notAModel)
+        }
+        var cut = Data("CNG1".utf8)
+        cut.append(contentsOf: [4, 8, 28, 0])
+        XCTAssertThrowsError(try LetterModel(data: cut)) { error in
+            XCTAssertEqual(error as? LetterModel.ReadError, .truncated)
+        }
+    }
+}
+
+/// The auto language mode in the keyboard: the language of each sentence comes from its letters,
+/// a tap on the language key fixes one sentence, and a long press locks the language.
+@MainActor
+final class AutoLanguageKeyboardTests: XCTestCase {
+    private var keyboardView: KeyboardView!
+    private var document: FakeDocument!
+    private var controller: KeyboardTextController!
+    private var autoOn = true
+    private static let lockedKey = "autoLanguageLocked"
+
+    override func setUp() {
+        super.setUp()
+        UserDefaults.standard.removeObject(forKey: Self.lockedKey)
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.removeObject(forKey: Self.lockedKey)
+        super.tearDown()
+    }
+
+    private func makeController(before: String = "") {
+        keyboardView = KeyboardView()
+        document = FakeDocument(before: before)
+        controller = KeyboardTextController(
+            keyboardView: keyboardView, document: document, spellChecker: FakeSpellChecker(),
+            pinyinEngine: { PinyinEngine(dictionaryText: testDictionary) })
+        controller.autoLanguageIsOn = { [unowned self] in self.autoOn }
+    }
+
+    private func type(_ text: String) {
+        for character in text {
+            controller.keyboardView(keyboardView, insert: String(character))
+        }
+    }
+
+    func testPinyinLettersShowChineseBeforeTheSpaceAndCommitAtTheSpace() {
+        makeController()
+        type("nih")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "nih")
+        // At the fourth letter the letters look like Pinyin, and they move into the Pinyin buffer.
+        type("a")
+        XCTAssertTrue(controller.chineseMode)
+        XCTAssertEqual(controller.pinyinBuffer, "niha")
+        XCTAssertEqual(document.markedText, "niha")
+        type("o ")
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}")
+    }
+
+    func testTheFirstSpaceSwitchesShortPinyin() {
+        makeController()
+        type("wo")
+        XCTAssertFalse(controller.chineseMode)
+        type(" ")
+        XCTAssertTrue(controller.chineseMode)
+        XCTAssertEqual(document.text, "\u{6211}")
+    }
+
+    func testEnglishStaysEnglish() {
+        makeController()
+        type("the quick you ")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "the quick you ")
+        makeController()
+        type("you ")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "you ")
+    }
+
+    func testTheLanguageBeforeLeansTheNextSentence() {
+        makeController()
+        type("nihao ")
+        type(".")
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}")
+        // After a Chinese sentence, "he" stays Pinyin.
+        type("he ")
+        XCTAssertTrue(controller.chineseMode)
+        makeController()
+        type("he ")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "he ")
+    }
+
+    func testClearEnglishSwitchesBackAfterAChineseSentence() {
+        makeController()
+        type("nihao ")
+        type(".")
+        type("you ")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}you ")
+    }
+
+    func testATapOnTheLanguageKeyFixesTheSentenceUntilItsEnd() {
+        makeController()
+        type("niha")
+        XCTAssertTrue(controller.chineseMode)
+        // The tap puts the letters into the field as typed, and the sentence stays English.
+        controller.keyboardView(keyboardView, edit: .toggleLanguage)
+        XCTAssertFalse(controller.chineseMode)
+        type("o ")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "nihao ")
+        // The sentence mark ends the override, and the next sentence is chosen again.
+        type(". nihao ")
+        XCTAssertTrue(controller.chineseMode)
+        XCTAssertEqual(document.text, "nihao. \u{4F60}\u{597D}")
+    }
+
+    func testATapMovesEnglishLettersIntoThePinyinBuffer() {
+        makeController()
+        type("ni")
+        XCTAssertFalse(controller.chineseMode)
+        controller.keyboardView(keyboardView, edit: .toggleLanguage)
+        XCTAssertTrue(controller.chineseMode)
+        XCTAssertEqual(controller.pinyinBuffer, "ni")
+        XCTAssertEqual(document.text, "ni")
+        XCTAssertEqual(document.markedText, "ni")
+    }
+
+    func testBackwardAndATapTurnAWrongChineseCommitIntoEnglish() {
+        makeController()
+        type("wo ")
+        XCTAssertEqual(document.text, "\u{6211}")
+        // The Backward key brings the letters back, and a tap on the language key puts them in as typed.
+        controller.keyboardView(keyboardView, edit: .undo)
+        XCTAssertEqual(document.text, "wo")
+        controller.keyboardView(keyboardView, edit: .toggleLanguage)
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "wo")
+        XCTAssertEqual(controller.pinyinBuffer, "")
+    }
+
+    func testALongPressLocksTheLanguageAndASecondOneUnlocksIt() {
+        makeController()
+        controller.keyboardView(keyboardView, edit: .lockLanguage)
+        XCTAssertTrue(controller.autoLanguageLocked)
+        XCTAssertEqual(keyboardView.spaceCaption, "English \u{00B7} locked")
+        type("nihao ")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "nihao ")
+        controller.keyboardView(keyboardView, edit: .lockLanguage)
+        XCTAssertFalse(controller.autoLanguageLocked)
+        XCTAssertEqual(keyboardView.spaceCaption, "English \u{00B7} auto")
+        type(". nihao ")
+        XCTAssertTrue(controller.chineseMode)
+    }
+
+    func testWithTheSettingOffTheKeyboardKeepsItsLanguage() {
+        autoOn = false
+        makeController()
+        type("nihao ")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "nihao ")
+        controller.keyboardView(keyboardView, edit: .lockLanguage)
+        XCTAssertFalse(controller.autoLanguageLocked)
+    }
+
+    func testTextInsideASentenceIsNotChosenAgain() {
+        makeController(before: "hello ")
+        type("nihao ")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "hello nihao ")
+    }
+
+    func testADeleteKeepsTheSentenceLettersInStep() {
+        makeController()
+        type("nihx")
+        controller.keyboardViewDeleteBackward(keyboardView)
+        type("a")
+        XCTAssertTrue(controller.chineseMode)
+        XCTAssertEqual(controller.pinyinBuffer, "niha")
+    }
+}

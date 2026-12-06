@@ -1,0 +1,8 @@
+discriminative_lr: full model fit on all dev in 37.5 s, ships 526215 bytes, {'settings': {'hash_bits': 18, 'ngram_max': 5, 'use_words': False, 'use_lexicon': False, 'C': 1.0, 'first_space_weight': 4.0}}
+  fold 0: fit in 24.3 s, {'settings': {'hash_bits': 18, 'ngram_max': 5, 'use_words': False, 'use_lexicon': False, 'C': 1.0, 'first_space_weight': 4.0}}
+  fold 1: fit in 21.4 s, {'settings': {'hash_bits': 18, 'ngram_max': 5, 'use_words': False, 'use_lexicon': False, 'C': 1.0, 'first_space_weight': 4.0}}
+  fold 2: fit in 25.0 s, {'settings': {'hash_bits': 18, 'ngram_max': 5, 'use_words': False, 'use_lexicon': False, 'C': 1.0, 'first_space_weight': 4.0}}
+  fold 3: fit in 25.4 s, {'settings': {'hash_bits': 18, 'ngram_max': 5, 'use_words': False, 'use_lexicon': False, 'C': 1.0, 'first_space_weight': 4.0}}
+  fold 4: fit in 27.2 s, {'settings': {'hash_bits': 18, 'ngram_max': 5, 'use_words': False, 'use_lexicon': False, 'C': 1.0, 'first_space_weight': 4.0}}
+wrote discriminative_lr.dev.tsv: 10791 streams, 298889 calls, 187.45 us per call
+wrote discriminative_lr.test.tsv: 10778 streams, 297415 calls, 183.66 us per call
