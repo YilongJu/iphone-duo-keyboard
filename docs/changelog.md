@@ -26,6 +26,8 @@ build holds its own entry. The line with the commit and the upload time follows 
   above the safe area. Before, the keyboard had a fixed height and ran off the screen when iOS
   gave the field less room.
 
+Commit `b2b0477`, uploaded 2026-12-06 16:01 UTC.
+
 ## Build 84
 
 **What you notice**
