@@ -1419,7 +1419,7 @@ final class KeyboardLayoutTests: XCTestCase {
         let layout = KeyboardLayout.make(style: .wide, layer: .letters, showsGlobe: true)
         let one = layout.rows[1].first { $0.kind == .dual("1", "!") }
         XCTAssertNotNil(one)
-        XCTAssertEqual(one?.weight ?? 0, 0.9, accuracy: 0.0001)
+        XCTAssertEqual(one?.weight ?? 0, 0.94, accuracy: 0.0001)
         XCTAssertGreaterThan(layout.rows[1].last?.weight ?? 0, 1.5)
     }
 
@@ -1656,6 +1656,30 @@ final class ReturnKeyColorTests: XCTestCase {
         }
     }
 
+    /// Checks that the return key shows the app's logo, with no drawn key around it.
+    private func assertLogoLook(
+        _ key: KeyView, _ context: String, file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        XCTAssertTrue(key.showsLogo, "logo, \(context)", file: file, line: line)
+        XCTAssertFalse(key.drawsKey, "drawn key, \(context)", file: file, line: line)
+        XCTAssertEqual(key.shownImageName, KeyboardView.logoImageName, "image, \(context)", file: file, line: line)
+        XCTAssertNil(key.shownSymbolName, "symbol, \(context)", file: file, line: line)
+        // The image is in the bundle, so the logo is not an empty place.
+        _ = try symbolView(of: key, file: file, line: line)
+    }
+
+    /// A field without an action: the compact layout keeps its gray return key, and the wide and
+    /// the split layout show the logo beside their newline key.
+    private func assertDefaultReturnLook(
+        _ key: KeyView, style: LayoutStyle, _ context: String, file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        if style == .compact {
+            try assertLineBreakLook(key, context, file: file, line: line)
+        } else {
+            try assertLogoLook(key, context, file: file, line: line)
+        }
+    }
+
     func testOnlyTheDefaultReturnKeyTypeTypesALineBreak() throws {
         XCTAssertFalse(KeyboardTextLogic.returnKeyPerformsAction(for: .default))
         for type in actionTypes {
@@ -1683,15 +1707,17 @@ final class ReturnKeyColorTests: XCTestCase {
                     try assertActionLook(returnKey(of: view), "\(style) \(layer), return key type \(type.rawValue)")
                 }
                 view.returnKeyType = .default
-                try assertLineBreakLook(returnKey(of: view), "\(style) \(layer), default")
+                try assertDefaultReturnLook(returnKey(of: view), style: style, "\(style) \(layer), default")
                 view.returnKeyType = .search
             }
         }
     }
 
-    func testTheReturnKeyOfALineBreakFieldKeepsItsGrayLook() throws {
+    func testTheReturnKeyOfALineBreakFieldKeepsItsGrayLookInTheCompactLayout() throws {
         try XCTSkipUnless(KeyboardDevice.current == .phone, "An iPad chooses its layout by the orientation of the screen")
-        for (width, style) in widths {
+        // The wide and the split layout show the logo there
+        // (testAFieldWithoutAnActionShowsTheLogoInPlaceOfTheWideReturnKey).
+        for (width, style) in widths where style == .compact {
             let view = makeView(width: width)
             XCTAssertEqual(view.returnKeyType, .default)
             for layer in layers {
@@ -1777,16 +1803,16 @@ final class ReturnKeyColorTests: XCTestCase {
     func testTheReturnKeyFollowsTheFieldWhenTheFieldChanges() throws {
         let view = makeView(width: 669)
         // A new keyboard has a field that types a line break, as a field of the Notes app does.
-        try assertLineBreakLook(returnKey(of: view), "a new keyboard")
-        XCTAssertEqual(try returnKey(of: view).shownSymbolName, "return.left")
+        // The wide layout then shows the logo in place of the return key.
+        try assertDefaultReturnLook(returnKey(of: view), style: view.style, "a new keyboard")
         // The person moves to a search field.
         view.returnKeyType = .search
         try assertActionLook(returnKey(of: view), "a search field")
         XCTAssertEqual(try returnKey(of: view).shownSymbolName, "magnifyingglass")
+        XCTAssertTrue(try returnKey(of: view).drawsKey)
         // The person moves back to the notes field.
         view.returnKeyType = .default
-        try assertLineBreakLook(returnKey(of: view), "the notes field again")
-        XCTAssertEqual(try returnKey(of: view).shownSymbolName, "return.left")
+        try assertDefaultReturnLook(returnKey(of: view), style: view.style, "the notes field again")
         // The person moves to the field of a message.
         view.returnKeyType = .send
         try assertActionLook(returnKey(of: view), "a message field")
@@ -1815,9 +1841,11 @@ final class ReturnKeyColorTests: XCTestCase {
                 view.layoutIfNeeded()
                 try assertActionLook(returnKey(of: view), "width \(width), Chinese mode, \(layer)")
             }
-            // A field that types a line break keeps the gray key in Chinese mode.
+            // A field that types a line break keeps the gray key of the compact layout, and the
+            // logo of the wide layout, in Chinese mode.
             view.returnKeyType = .default
-            try assertLineBreakLook(returnKey(of: view), "width \(width), Chinese mode, default")
+            try assertDefaultReturnLook(
+                returnKey(of: view), style: view.style, "width \(width), Chinese mode, default")
         }
     }
 }

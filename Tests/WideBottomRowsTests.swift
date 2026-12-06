@@ -26,7 +26,7 @@ final class WideBottomRowsTests: XCTestCase {
     func testCommaPeriodAndSlashOfTheWideLettersAreAsWideAsALetterKey() throws {
         let row = KeyboardLayout.make(style: .wide, layer: .letters, showsGlobe: true).rows[4]
         let letter = try XCTUnwrap(row.first { $0.kind == .character("m") }).weight
-        XCTAssertEqual(letter, 1, accuracy: 0.0001)
+        XCTAssertEqual(letter, 1.04, accuracy: 0.0001)
         for kind in [KeyKind.dual(",", "<"), .dual(".", ">"), .dual("/", "?")] {
             XCTAssertEqual(try XCTUnwrap(row.first { $0.kind == kind }, "\(kind)").weight, letter, accuracy: 0.0001, "\(kind)")
         }
@@ -145,6 +145,9 @@ final class WideBottomRowsTests: XCTestCase {
         try XCTSkipUnless(KeyboardDevice.current == .phone)
         for width in [CGFloat(669), 951] {
             let (keyboardView, document, controller) = makeKeyboard(width: width)
+            // A field with an action has a return key. A field without one shows the logo there
+            // (testAFieldWithoutAnActionShowsTheLogoInPlaceOfTheReturnKey).
+            keyboardView.returnKeyType = .send
             var hidden = 0
             controller.onDismiss = { hidden += 1 }
             let returnKey = try key(.returnKey, of: keyboardView, "\(width)")
@@ -161,6 +164,52 @@ final class WideBottomRowsTests: XCTestCase {
             tap(dismiss, on: keyboardView)
             XCTAssertEqual(hidden, 1, "\(width)")
         }
+    }
+
+    func testAFieldWithoutAnActionShowsTheLogoInPlaceOfTheReturnKey() throws {
+        try XCTSkipUnless(KeyboardDevice.current == .phone)
+        for width in [CGFloat(669), 951] {
+            let (keyboardView, document, controller) = makeKeyboard(width: width)
+            XCTAssertTrue(keyboardView.delegate === controller)
+            XCTAssertEqual(keyboardView.returnKeyType, .default)
+            XCTAssertTrue(keyboardView.returnKeyShowsLogo, "\(width)")
+            for layer in Self.layers {
+                keyboardView.show(layer: layer)
+                keyboardView.layoutIfNeeded()
+                let logo = try key(.returnKey, of: keyboardView, "\(width) \(layer)")
+                XCTAssertTrue(logo.showsLogo, "\(width) \(layer)")
+                XCTAssertFalse(logo.drawsKey, "\(width) \(layer)")
+                XCTAssertEqual(logo.shownImageName, KeyboardView.logoImageName, "\(width) \(layer)")
+                // The logo takes no touch: it types nothing, and it does not light up.
+                let before = document.text
+                tap(logo, on: keyboardView)
+                tap(CGPoint(x: keyboardView.bounds.maxX - 1, y: keyboardView.bounds.maxY - 1), on: keyboardView)
+                XCTAssertEqual(document.text, before, "\(width) \(layer)")
+                XCTAssertFalse(logo.isHighlighted, "\(width) \(layer)")
+                XCTAssertEqual(logo.rippleCount, 0, "\(width) \(layer)")
+                // The newline key beside it types the line break.
+                tap(try key(.newline, of: keyboardView, "\(width) \(layer)"), on: keyboardView)
+                XCTAssertEqual(document.text, before + "\n", "\(width) \(layer)")
+            }
+            // A field with an action brings the return key back.
+            keyboardView.returnKeyType = .search
+            let returnKey = try key(.returnKey, of: keyboardView, "\(width) search")
+            XCTAssertFalse(returnKey.showsLogo, "\(width)")
+            XCTAssertTrue(returnKey.drawsKey, "\(width)")
+            XCTAssertEqual(returnKey.shownSymbolName, "magnifyingglass", "\(width)")
+        }
+    }
+
+    func testTheCompactLayoutKeepsItsReturnKeyInAFieldWithoutAnAction() throws {
+        try XCTSkipUnless(KeyboardDevice.current == .phone)
+        let (keyboardView, document, controller) = makeKeyboard(width: 466)
+        XCTAssertTrue(keyboardView.delegate === controller)
+        XCTAssertFalse(keyboardView.returnKeyShowsLogo)
+        let returnKey = try key(.returnKey, of: keyboardView, "compact")
+        XCTAssertFalse(returnKey.showsLogo)
+        XCTAssertEqual(returnKey.shownSymbolName, "return.left")
+        tap(returnKey, on: keyboardView)
+        XCTAssertEqual(document.text, "\n")
     }
 
     func testTheNewlineKeyTypesALineBreakInAFieldWithoutAnAction() throws {
