@@ -1656,27 +1656,24 @@ final class ReturnKeyColorTests: XCTestCase {
         }
     }
 
-    /// Checks that the return key shows the app's logo, with no drawn key around it.
-    private func assertLogoLook(
+    /// Checks that the return key has no width: the space bar of its row has its place.
+    private func assertHiddenReturnKey(
         _ key: KeyView, _ context: String, file: StaticString = #filePath, line: UInt = #line
-    ) throws {
-        XCTAssertTrue(key.showsLogo, "logo, \(context)", file: file, line: line)
-        XCTAssertFalse(key.drawsKey, "drawn key, \(context)", file: file, line: line)
-        XCTAssertEqual(key.shownImageName, KeyboardView.logoImageName, "image, \(context)", file: file, line: line)
-        XCTAssertNil(key.shownSymbolName, "symbol, \(context)", file: file, line: line)
-        // The image is in the bundle, so the logo is not an empty place.
-        _ = try symbolView(of: key, file: file, line: line)
+    ) {
+        key.superview?.layoutIfNeeded()
+        XCTAssertEqual(key.hitFrame.width, 0, accuracy: 0.001, "hit width, \(context)", file: file, line: line)
+        XCTAssertEqual(key.frame.size, .zero, "drawn size, \(context)", file: file, line: line)
     }
 
     /// A field without an action: the compact layout keeps its gray return key, and the wide and
-    /// the split layout show the logo beside their newline key.
+    /// the split layout hide it beside their newline key.
     private func assertDefaultReturnLook(
         _ key: KeyView, style: LayoutStyle, _ context: String, file: StaticString = #filePath, line: UInt = #line
     ) throws {
         if style == .compact {
             try assertLineBreakLook(key, context, file: file, line: line)
         } else {
-            try assertLogoLook(key, context, file: file, line: line)
+            assertHiddenReturnKey(key, context, file: file, line: line)
         }
     }
 
@@ -1715,8 +1712,8 @@ final class ReturnKeyColorTests: XCTestCase {
 
     func testTheReturnKeyOfALineBreakFieldKeepsItsGrayLookInTheCompactLayout() throws {
         try XCTSkipUnless(KeyboardDevice.current == .phone, "An iPad chooses its layout by the orientation of the screen")
-        // The wide and the split layout show the logo there
-        // (testAFieldWithoutAnActionShowsTheLogoInPlaceOfTheWideReturnKey).
+        // The wide and the split layout hide the return key there
+        // (WideBottomRowsTests.testAFieldWithoutAnActionHidesTheReturnKeyAndWidensTheSpaceBar).
         for (width, style) in widths where style == .compact {
             let view = makeView(width: width)
             XCTAssertEqual(view.returnKeyType, .default)
@@ -1803,13 +1800,14 @@ final class ReturnKeyColorTests: XCTestCase {
     func testTheReturnKeyFollowsTheFieldWhenTheFieldChanges() throws {
         let view = makeView(width: 669)
         // A new keyboard has a field that types a line break, as a field of the Notes app does.
-        // The wide layout then shows the logo in place of the return key.
+        // The wide layout then hides the return key.
         try assertDefaultReturnLook(returnKey(of: view), style: view.style, "a new keyboard")
         // The person moves to a search field.
         view.returnKeyType = .search
         try assertActionLook(returnKey(of: view), "a search field")
         XCTAssertEqual(try returnKey(of: view).shownSymbolName, "magnifyingglass")
-        XCTAssertTrue(try returnKey(of: view).drawsKey)
+        view.layoutIfNeeded()
+        XCTAssertGreaterThan(try returnKey(of: view).hitFrame.width, 0)
         // The person moves back to the notes field.
         view.returnKeyType = .default
         try assertDefaultReturnLook(returnKey(of: view), style: view.style, "the notes field again")
@@ -1842,7 +1840,7 @@ final class ReturnKeyColorTests: XCTestCase {
                 try assertActionLook(returnKey(of: view), "width \(width), Chinese mode, \(layer)")
             }
             // A field that types a line break keeps the gray key of the compact layout, and the
-            // logo of the wide layout, in Chinese mode.
+            // hidden key of the wide layout, in Chinese mode.
             view.returnKeyType = .default
             try assertDefaultReturnLook(
                 returnKey(of: view), style: view.style, "width \(width), Chinese mode, default")

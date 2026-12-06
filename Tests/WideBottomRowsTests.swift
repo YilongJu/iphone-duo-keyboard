@@ -145,8 +145,8 @@ final class WideBottomRowsTests: XCTestCase {
         try XCTSkipUnless(KeyboardDevice.current == .phone)
         for width in [CGFloat(669), 951] {
             let (keyboardView, document, controller) = makeKeyboard(width: width)
-            // A field with an action has a return key. A field without one shows the logo there
-            // (testAFieldWithoutAnActionShowsTheLogoInPlaceOfTheReturnKey).
+            // A field with an action has a return key. A field without one hides it
+            // (testAFieldWithoutAnActionHidesTheReturnKeyAndWidensTheSpaceBar).
             keyboardView.returnKeyType = .send
             var hidden = 0
             controller.onDismiss = { hidden += 1 }
@@ -166,37 +166,58 @@ final class WideBottomRowsTests: XCTestCase {
         }
     }
 
-    func testAFieldWithoutAnActionShowsTheLogoInPlaceOfTheReturnKey() throws {
+    func testAHiddenReturnKeyGivesItsWidthToTheSpaceBarBeforeIt() {
+        for style in [LayoutStyle.wide, .split] {
+            let row = KeyboardLayout.make(style: style, layer: .letters, showsGlobe: true).rows[5]
+            let shown = KeyboardLayout.drawnWeights(of: row, showsRedo: true)
+            let hidden = KeyboardLayout.drawnWeights(of: row, showsRedo: true, hidesReturn: true)
+            let returnIndex = row.firstIndex { $0.kind == .returnKey }!
+            let spaceIndex = row[..<returnIndex].lastIndex { $0.kind == .space }!
+            XCTAssertEqual(hidden[returnIndex], 0, "\(style)")
+            XCTAssertEqual(hidden[spaceIndex], shown[spaceIndex] + shown[returnIndex], accuracy: 0.0001, "\(style)")
+            XCTAssertEqual(hidden.reduce(0, +), shown.reduce(0, +), accuracy: 0.0001, "\(style)")
+            for index in row.indices where index != returnIndex && index != spaceIndex {
+                XCTAssertEqual(hidden[index], shown[index], "\(style) \(row[index].kind)")
+            }
+        }
+    }
+
+    func testAFieldWithoutAnActionHidesTheReturnKeyAndWidensTheSpaceBar() throws {
         try XCTSkipUnless(KeyboardDevice.current == .phone)
         for width in [CGFloat(669), 951] {
             let (keyboardView, document, controller) = makeKeyboard(width: width)
             XCTAssertTrue(keyboardView.delegate === controller)
             XCTAssertEqual(keyboardView.returnKeyType, .default)
-            XCTAssertTrue(keyboardView.returnKeyShowsLogo, "\(width)")
+            XCTAssertTrue(keyboardView.hidesReturnKey, "\(width)")
             for layer in Self.layers {
                 keyboardView.show(layer: layer)
+                // With an action the return key ends the row.
+                keyboardView.returnKeyType = .search
                 keyboardView.layoutIfNeeded()
-                let logo = try key(.returnKey, of: keyboardView, "\(width) \(layer)")
-                XCTAssertTrue(logo.showsLogo, "\(width) \(layer)")
-                XCTAssertFalse(logo.drawsKey, "\(width) \(layer)")
-                XCTAssertEqual(logo.shownImageName, KeyboardView.logoImageName, "\(width) \(layer)")
-                // The logo takes no touch: it types nothing, and it does not light up.
+                let returnKey = try key(.returnKey, of: keyboardView, "\(width) \(layer)")
+                let rowEnd = returnKey.hitFrame.maxX
+                let returnWidth = returnKey.hitFrame.width
+                XCTAssertGreaterThan(returnWidth, 0, "\(width) \(layer)")
+                let spaces = keyboardView.subviews.compactMap { $0 as? KeyView }.filter { $0.key.kind == .space && !$0.isHidden }
+                let space = try XCTUnwrap(spaces.max { $0.hitFrame.maxX < $1.hitFrame.maxX }, "\(width) \(layer)")
+                let spaceWidth = space.hitFrame.width
+                // Without an action the return key has no width, the space bar takes its place,
+                // and the key that hides the keyboard ends the row.
+                keyboardView.returnKeyType = .default
+                keyboardView.layoutIfNeeded()
+                XCTAssertEqual(returnKey.hitFrame.width, 0, accuracy: 0.001, "\(width) \(layer)")
+                XCTAssertEqual(returnKey.frame.size, .zero, "\(width) \(layer)")
+                XCTAssertEqual(space.hitFrame.width, spaceWidth + returnWidth, accuracy: 0.5, "\(width) \(layer)")
+                let dismiss = try key(.dismiss, of: keyboardView, "\(width) \(layer)")
+                XCTAssertEqual(dismiss.hitFrame.minX, space.hitFrame.maxX, accuracy: 0.5, "\(width) \(layer)")
+                XCTAssertEqual(dismiss.hitFrame.maxX, rowEnd, accuracy: 0.5, "\(width) \(layer)")
+                // The newline key types the line break, and a tap on the wider space bar types a space.
                 let before = document.text
-                tap(logo, on: keyboardView)
-                tap(CGPoint(x: keyboardView.bounds.maxX - 1, y: keyboardView.bounds.maxY - 1), on: keyboardView)
-                XCTAssertEqual(document.text, before, "\(width) \(layer)")
-                XCTAssertFalse(logo.isHighlighted, "\(width) \(layer)")
-                XCTAssertEqual(logo.rippleCount, 0, "\(width) \(layer)")
-                // The newline key beside it types the line break.
                 tap(try key(.newline, of: keyboardView, "\(width) \(layer)"), on: keyboardView)
                 XCTAssertEqual(document.text, before + "\n", "\(width) \(layer)")
+                tap(CGPoint(x: space.hitFrame.maxX - 2, y: space.hitFrame.midY), on: keyboardView)
+                XCTAssertEqual(document.text, before + "\n ", "\(width) \(layer)")
             }
-            // A field with an action brings the return key back.
-            keyboardView.returnKeyType = .search
-            let returnKey = try key(.returnKey, of: keyboardView, "\(width) search")
-            XCTAssertFalse(returnKey.showsLogo, "\(width)")
-            XCTAssertTrue(returnKey.drawsKey, "\(width)")
-            XCTAssertEqual(returnKey.shownSymbolName, "magnifyingglass", "\(width)")
         }
     }
 
@@ -204,9 +225,9 @@ final class WideBottomRowsTests: XCTestCase {
         try XCTSkipUnless(KeyboardDevice.current == .phone)
         let (keyboardView, document, controller) = makeKeyboard(width: 466)
         XCTAssertTrue(keyboardView.delegate === controller)
-        XCTAssertFalse(keyboardView.returnKeyShowsLogo)
+        XCTAssertFalse(keyboardView.hidesReturnKey)
         let returnKey = try key(.returnKey, of: keyboardView, "compact")
-        XCTAssertFalse(returnKey.showsLogo)
+        XCTAssertGreaterThan(returnKey.hitFrame.width, 0)
         XCTAssertEqual(returnKey.shownSymbolName, "return.left")
         tap(returnKey, on: keyboardView)
         XCTAssertEqual(document.text, "\n")

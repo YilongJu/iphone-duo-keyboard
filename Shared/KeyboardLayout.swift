@@ -404,17 +404,22 @@ struct KeyboardLayout {
     /// The widths of a row's keys as the keyboard draws them, in key units. The Redo key shows
     /// only while the edit history holds a step to make again. While the key is hidden, it has
     /// no width, and the prediction strip of its row has the width of the Redo key too.
-    static func drawnWeights(of row: [Key], showsRedo: Bool) -> [CGFloat] {
-        guard !showsRedo, let redo = row.first(where: { $0.kind == .redo }),
-            row.contains(where: { $0.kind == .predictionStrip })
-        else { return row.map(\.weight) }
-        return row.map { key in
-            switch key.kind {
-            case .redo: return 0
-            case .predictionStrip: return key.weight + redo.weight
-            default: return key.weight
-            }
+    ///
+    /// With `hidesReturn` the return key has no width, and the nearest space bar before it has
+    /// the width of the return key too (`KeyboardView.hidesReturnKey`).
+    static func drawnWeights(of row: [Key], showsRedo: Bool, hidesReturn: Bool = false) -> [CGFloat] {
+        var weights = row.map(\.weight)
+        if !showsRedo, let redo = row.firstIndex(where: { $0.kind == .redo }),
+            let strip = row.firstIndex(where: { $0.kind == .predictionStrip }) {
+            weights[strip] += weights[redo]
+            weights[redo] = 0
         }
+        if hidesReturn, let returnKey = row.firstIndex(where: { $0.kind == .returnKey }),
+            let space = row[..<returnKey].lastIndex(where: { $0.kind == .space }) {
+            weights[space] += weights[returnKey]
+            weights[returnKey] = 0
+        }
+        return weights
     }
 
     /// Sum of the row heights of a style, in letter rows.
