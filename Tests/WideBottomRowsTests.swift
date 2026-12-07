@@ -63,6 +63,14 @@ final class WideBottomRowsTests: XCTestCase {
         }
     }
 
+    func testTheLanguageKeySitsBetweenTheSpaceBarAndTheKeyThatHidesTheKeyboard() {
+        for style in [LayoutStyle.wide, .split] {
+            let row = KeyboardLayout.make(style: style, layer: .letters, showsGlobe: true).rows[5].map(\.kind)
+            XCTAssertEqual(Array(row.suffix(4)), [.space, .language, .dismiss, .returnKey], "\(style)")
+            XCTAssertEqual(row.filter { $0 == .language }.count, 1, "\(style)")
+        }
+    }
+
     func testTheNewlineKeyHasTheFormerPlaceOfTheReturnKey() throws {
         // The return key ended the home row of the letters with 1.35 key units, and the fourth
         // row of the symbol layers with 1.5.
@@ -208,8 +216,11 @@ final class WideBottomRowsTests: XCTestCase {
                 XCTAssertEqual(returnKey.hitFrame.width, 0, accuracy: 0.001, "\(width) \(layer)")
                 XCTAssertEqual(returnKey.frame.size, .zero, "\(width) \(layer)")
                 XCTAssertEqual(space.hitFrame.width, spaceWidth + returnWidth, accuracy: 0.5, "\(width) \(layer)")
+                // The key after the space bar starts at its edge: the language key in the letters,
+                // and the key that hides the keyboard in the symbol layers.
+                let next = try key(layer == .letters ? .language : .dismiss, of: keyboardView, "\(width) \(layer)")
+                XCTAssertEqual(next.hitFrame.minX, space.hitFrame.maxX, accuracy: 0.5, "\(width) \(layer)")
                 let dismiss = try key(.dismiss, of: keyboardView, "\(width) \(layer)")
-                XCTAssertEqual(dismiss.hitFrame.minX, space.hitFrame.maxX, accuracy: 0.5, "\(width) \(layer)")
                 XCTAssertEqual(dismiss.hitFrame.maxX, rowEnd, accuracy: 0.5, "\(width) \(layer)")
                 // The newline key types the line break, and a tap on the wider space bar types a space.
                 let before = document.text
