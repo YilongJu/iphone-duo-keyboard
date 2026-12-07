@@ -7,6 +7,22 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 89
+
+**What you notice**
+
+- On the iPad and the open phone, the language key 中/A sits right of the space bar, between the
+  space bar and the key that hides the keyboard. The bottom row reads: globe, .?123, space bar,
+  中/A, hide keyboard, and the return key in a field with an action.
+- The narrow phone layout keeps its order.
+
+**Behind it**
+
+- This build is the first from the branch `main`, which now holds the auto language work of the
+  branch `explore/auto-language`.
+- The split layout divides the bottom row at the space bar, so the language key sits in its
+  right half.
+
 ## Build 88
 
 **What you notice**
