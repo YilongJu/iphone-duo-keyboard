@@ -55,6 +55,19 @@ final class AutoLanguageDetectorTests: XCTestCase {
         }
     }
 
+    func testEnglishChatAbbreviationsStayEnglishAtTheFirstSpace() {
+        let detector = Self.detector
+        // The letter model reads these as Pinyin initials, so the list keeps them English.
+        for word in ["btw", "brb", "fyi", "lmao", "nvm", "smh", "thx", "tldr", "ttyl", "wtf", "plz", "hmm"] {
+            for previous in [false, true] {
+                XCTAssertFalse(detector.commitsChinese(word + " ", previousWasChinese: previous), "\(word) \(previous)")
+            }
+        }
+        // Pinyin initials that are also short English stay with the model.
+        XCTAssertTrue(detector.commitsChinese("jr ", previousWasChinese: false))
+        XCTAssertTrue(detector.commitsChinese("nihao ", previousWasChinese: false))
+    }
+
     func testTextOutsideTheModelGivesNoOdds() {
         XCTAssertNil(Self.detector.logRatio("abc1"))
         XCTAssertNil(Self.detector.logOdds("^a", previousWasChinese: false))
@@ -239,6 +252,18 @@ final class AutoLanguageKeyboardTests: XCTestCase {
         XCTAssertFalse(controller.chineseMode)
         XCTAssertEqual(controller.pinyinBuffer, "")
         XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}nih")
+    }
+
+    func testBtwStaysEnglishInEitherLanguage() {
+        makeController()
+        type("btw ")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "btw ")
+        makeController()
+        typeAChineseSentence()
+        type("btw,")
+        XCTAssertFalse(controller.chineseMode)
+        XCTAssertEqual(document.text, "\u{4F60}\u{597D}\u{3002}btw,")
     }
 
     func testAPeriodAfterAnAbbreviationKeepsItEnglish() {
