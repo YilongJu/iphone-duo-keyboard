@@ -7,6 +7,23 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 91
+
+**What you notice**
+
+- The keyboard no longer crashes when an app such as Chrome resets its text field. Before, the
+  keyboard could stop, restart and stop again many times in a row: build 89 logged 89 crashes.
+
+**Behind it**
+
+- UIKit declares the proxy's `documentIdentifier` as a `UUID`, but the proxy returns nil while an
+  app resets its document. Swift's bridge stopped the keyboard on that nil. The keyboard now reads
+  the identifier through Objective-C (`DocumentIdentifier`), and a field without one gets a fixed
+  identifier that stands for no field.
+- The two crash reports from the phone (build 89, iOS 27.3, Chrome) both stop in
+  `UUID._unconditionallyBridgeFromObjectiveC`, called while UIKit resets the document state. The
+  two memory reports of the same hour show other processes stopped, not the keyboard.
+
 ## Build 90
 
 **What you notice**

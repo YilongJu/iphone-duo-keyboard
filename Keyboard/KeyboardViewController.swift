@@ -195,7 +195,8 @@ final class ProxyDocument: KeyboardDocument {
     /// iOS gives a keyboard the clipboard only when the user turns on Full Access.
     var canUseClipboard: Bool { controller.hasFullAccess }
 
-    var documentIdentifier: UUID { proxy.documentIdentifier }
+    /// The proxy can return nil here although UIKit declares a `UUID` (`DocumentIdentifier`).
+    var documentIdentifier: UUID { DocumentIdentifier.read(from: proxy) }
 
     /// A field can turn autocorrection off, and a field for an address or a number does not hold prose.
     var allowsAutocorrection: Bool {
