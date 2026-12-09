@@ -175,6 +175,15 @@ struct AutoLanguageDetector {
     /// english_early_threshold.py).
     static let englishShowThreshold = -3.6755005952233084
     static let englishShowMinimumLetters = 2
+    /// English abbreviations that stay English at the first space or mark, whatever the model
+    /// says. The letter model reads many of them as Pinyin initials, as "btw" for "by the way".
+    /// Short letters that are also common Pinyin initials, such as "jr" (就如) or "ty", are not
+    /// in the list; no first word of a Pinyin sentence in the benchmark is in it.
+    static let englishAbbreviations: Set<String> = [
+        "afaik", "asap", "brb", "btw", "dr", "etc", "ftw", "fwiw", "fyi", "gtg", "hmm", "idc", "idk",
+        "iirc", "imho", "imo", "irl", "lmao", "lol", "ltd", "mr", "mrs", "ms", "nvm", "omg", "pls",
+        "plz", "ppl", "smh", "sr", "tbh", "thx", "tldr", "ttyl", "tyvm", "wtf",
+    ]
     /// The benchmark scored streams of up to 40 characters.
     static let streamLimit = 40
 
@@ -245,6 +254,9 @@ struct AutoLanguageDetector {
     /// True when the letters of the first segment become Chinese text at the first space.
     /// `stream` ends with that space.
     func commitsChinese(_ stream: String, previousWasChinese: Bool) -> Bool {
+        if Self.englishAbbreviations.contains(stream.trimmingCharacters(in: .whitespaces).lowercased()) {
+            return false
+        }
         guard let odds = logOdds(stream, previousWasChinese: previousWasChinese) else { return false }
         return odds >= Self.commitThreshold
     }

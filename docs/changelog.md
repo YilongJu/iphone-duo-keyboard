@@ -7,6 +7,22 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 90
+
+**What you notice**
+
+- With auto language on, "btw" and other English chat abbreviations stay English at the first
+  space or mark, after an English or a Chinese sentence: btw, brb, fyi, idk, imo, tbh, lol, lmao,
+  omg, nvm, smh, thx, tldr, ttyl, wtf, pls, plz, hmm, asap, afaik, iirc, fwiw and a few more.
+- Dr, Mr, Mrs, Ms, Sr, Ltd and etc stay English too.
+
+**Behind it**
+
+- The letter model reads many of these words as Pinyin initials: "btw " scored as Pinyin even
+  after an English sentence. A fixed list now keeps them English at the first space or mark.
+- Short letters that are also common Pinyin initials, such as "jr" (就如) or "ty", are not in the
+  list. No first word of a Pinyin sentence in the benchmark is in it.
+
 ## Build 89
 
 **What you notice**
