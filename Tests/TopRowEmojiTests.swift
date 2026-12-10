@@ -18,7 +18,10 @@ final class TopRowEmojiTests: XCTestCase {
     private static let wideWidth: CGFloat = 669
     private static let splitWidth: CGFloat = 951
 
-    private static let topKinds: [KeyKind] = [.selectAll, .cut, .copy, .paste]
+    /// The keys of the top row around the strip. The closed phone has no Cut key.
+    private var topKinds: [KeyKind] {
+        keyboardView.style == .compact ? [.selectAll, .copy, .paste] : [.selectAll, .cut, .copy, .paste]
+    }
 
     private func makeKeyboard(width: CGFloat) {
         let height = KeyboardView.preferredHeight(forWidth: width, compactHeight: false, device: .phone, landscape: false)
@@ -105,11 +108,11 @@ final class TopRowEmojiTests: XCTestCase {
     }
 
     private func allContentFrames() throws -> [[CGRect]] {
-        try Self.topKinds.map { contentFrames(try keyView($0)) }
+        try topKinds.map { contentFrames(try keyView($0)) }
     }
 
     private func allDrawnFrames() throws -> [CGRect] {
-        try Self.topKinds.map { try drawnFrame(try keyView($0)) }
+        try topKinds.map { try drawnFrame(try keyView($0)) }
     }
 
     /// A finger tap that reaches the keyboard view itself, as a tap on a key does.
