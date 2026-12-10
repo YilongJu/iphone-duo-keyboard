@@ -160,8 +160,13 @@ final class TypingSpeedTests: XCTestCase {
 
     // MARK: Place
 
+    /// The widths of the open phone. The closed phone shows no typing speed.
+    private func openWidths() -> [CGFloat] {
+        widths().filter { $0 > 466 }
+    }
+
     func testTheTypingSpeedLiesBetweenSelectAllAndTheBackwardKeyAtEveryWidth() throws {
-        for width in widths() {
+        for width in openWidths() {
             makeKeyboard(width: width)
             let speed = keyboardView.typingSpeedView
             XCTAssertFalse(speed.isHidden, "\(width)")
@@ -179,11 +184,16 @@ final class TypingSpeedTests: XCTestCase {
         }
     }
 
-    func testSelectAllOfTheClosedPhoneHasTheWidthOfCutAndTheTypingSpeedIsWider() throws {
+    func testTheClosedPhoneShowsNoTypingSpeedAndNoCutKey() throws {
         makeKeyboard(width: 466)
-        let selectAll = try keyView(.selectAll).hitFrame.width
-        XCTAssertEqual(selectAll, try keyView(.cut).hitFrame.width, accuracy: 0.5)
-        XCTAssertGreaterThan(keyboardView.typingSpeedView.frame.width, selectAll)
+        XCTAssertTrue(keyboardView.typingSpeedView.isHidden)
+        let kinds = keyboardView.subviews.compactMap { $0 as? KeyView }.map(\.key.kind)
+        XCTAssertFalse(kinds.contains(.typingSpeed))
+        XCTAssertFalse(kinds.contains(.cut))
+        // Select All has the width of Copy, and the Backward key stands right of Select All.
+        let selectAll = try keyView(.selectAll).hitFrame
+        XCTAssertEqual(selectAll.width, try keyView(.copy).hitFrame.width, accuracy: 0.5)
+        XCTAssertEqual(try keyView(.undo).hitFrame.minX, selectAll.maxX, accuracy: 0.5)
     }
 
     func testSelectAllOfTheOpenPhoneHasTheWidthOfCutAndOfTheTypingSpeed() throws {
@@ -197,7 +207,7 @@ final class TypingSpeedTests: XCTestCase {
     }
 
     func testAThreeDigitTypingSpeedFitsItsPlaceAtEveryWidth() throws {
-        for width in widths() {
+        for width in openWidths() {
             makeKeyboard(width: width)
             let speed = keyboardView.typingSpeedView
             speed.wordsPerMinute = 188
@@ -218,7 +228,7 @@ final class TypingSpeedTests: XCTestCase {
     }
 
     func testATouchOnTheTypingSpeedPressesNoKey() throws {
-        for width in widths() {
+        for width in openWidths() {
             makeKeyboard(width: width, before: "hello")
             let speed = keyboardView.typingSpeedView.frame
             let row = try keyView(.selectAll).hitFrame

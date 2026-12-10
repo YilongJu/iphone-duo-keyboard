@@ -13,6 +13,10 @@ build holds its own entry. The line with the commit and the upload time follows 
 
 - The keyboard no longer crashes when an app such as Chrome resets its text field. Before, the
   keyboard could stop, restart and stop again many times in a row: build 89 logged 89 crashes.
+- On the closed phone and on other iPhones, the top row no longer shows the WPM number or the Cut
+  key, so the strip of emoji and predicted words is wider: 6.25 of the 10 key units in place of
+  4.5, or 7 while the Redo key is hidden. Select All, Copy and Paste stay. The open phone and the
+  iPad keep the WPM number and Cut.
 
 **Behind it**
 
@@ -20,6 +24,9 @@ build holds its own entry. The line with the commit and the upload time follows 
   app resets its document. Swift's bridge stopped the keyboard on that nil. The keyboard now reads
   the identifier through Objective-C (`DocumentIdentifier`), and a field without one gets a fixed
   identifier that stands for no field.
+- The compact layout's top row in `Shared/keyboard-layout.json` drops `typingSpeed` and `cut`,
+  and the prediction strip takes their 1.75 key units. The layout check allows the typing speed
+  in the wide layout only.
 - The two crash reports from the phone (build 89, iOS 27.3, Chrome) both stop in
   `UUID._unconditionallyBridgeFromObjectiveC`, called while UIKit resets the document state. The
   two memory reports of the same hour show other processes stopped, not the keyboard.

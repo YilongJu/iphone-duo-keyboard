@@ -141,7 +141,8 @@ final class TopRowEmojiTests: XCTestCase {
             let labels = emojiLabels()
             XCTAssertEqual(labels.compactMap(\.text), ["\u{1F44D}", "\u{1F44F}"], "\(width)")
             let selectAll = try drawnFrame(try keyView(.selectAll))
-            let cut = try drawnFrame(try keyView(.cut))
+            // The key right of the strip is Cut, or Copy on the closed phone, which has no Cut key.
+            let right = try drawnFrame(try keyView(keyboardView.style == .compact ? .copy : .cut))
             let row = try keyView(.selectAll).hitFrame
             let strip = keyboardView.predictionStrip.frame
             // The first emoji starts at the left end of the strip, right after the typing speed.
@@ -150,7 +151,7 @@ final class TopRowEmojiTests: XCTestCase {
             for label in labels {
                 let box = frame(of: label)
                 XCTAssertGreaterThanOrEqual(box.minX, selectAll.maxX, "\(width)")
-                XCTAssertLessThanOrEqual(box.maxX, cut.minX, "\(width)")
+                XCTAssertLessThanOrEqual(box.maxX, right.minX, "\(width)")
                 XCTAssertGreaterThanOrEqual(box.minY, row.minY - 0.5, "\(width)")
                 XCTAssertLessThanOrEqual(box.maxY, row.maxY + 0.5, "\(width)")
             }

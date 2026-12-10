@@ -1,7 +1,8 @@
 # Edit history: the Backward key and the Redo key
 
 The Backward key takes the newest step of the edit history back. The Redo key makes that step
-again. Both keys are in the top row, right of the typing speed, in every layer and every layout.
+again. Both keys are in the top row, in every layer and every layout: right of the typing speed,
+or right of Select All on the closed phone, which shows no typing speed.
 
 ## Terms
 

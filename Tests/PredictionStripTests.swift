@@ -30,18 +30,21 @@ private final class PredictingSpellChecker: SpellChecking {
 
 /// The top row of keys: the small Select All key at the left, the typing speed, the Backward
 /// key, the Redo key, the prediction strip, and the small keys Cut, Copy and Paste at the right.
-/// The row has no Home key and no End key.
+/// The compact layout of the closed phone has no typing speed and no Cut key, so its strip is
+/// wider. The row has no Home key and no End key.
 @MainActor
 final class TopRowLayoutTests: XCTestCase {
-    private static let topKinds: [KeyKind] = [
-        .selectAll, .typingSpeed, .undo, .redo, .predictionStrip, .cut, .copy, .paste,
-    ]
+    private static func topKinds(_ style: LayoutStyle) -> [KeyKind] {
+        style == .compact
+            ? [.selectAll, .undo, .redo, .predictionStrip, .copy, .paste]
+            : [.selectAll, .typingSpeed, .undo, .redo, .predictionStrip, .cut, .copy, .paste]
+    }
 
     func testTheTopRowHoldsSelectAllTheStripAndTheSmallKeysInEveryLayer() {
         for style in [LayoutStyle.compact, .wide, .split] {
             for layer in [KeyboardLayer.letters, .symbols, .more] {
                 let layout = KeyboardLayout.make(style: style, layer: layer, showsGlobe: true)
-                XCTAssertEqual(layout.rows[0].map(\.kind), Self.topKinds, "\(style) \(layer)")
+                XCTAssertEqual(layout.rows[0].map(\.kind), Self.topKinds(style), "\(style) \(layer)")
                 let others = layout.rows.dropFirst().joined().map(\.kind)
                 XCTAssertFalse(others.contains(.predictionStrip), "\(style) \(layer)")
                 let all = layout.rows.joined().map(\.kind)
@@ -63,12 +66,13 @@ final class TopRowLayoutTests: XCTestCase {
 
     func testASmallKeyOfTheCompactLayoutTakesThreeQuartersOfAKeyUnit() throws {
         let row = KeyboardLayout.make(style: .compact, layer: .letters, showsGlobe: true).rows[0]
-        // Select All has the width of Cut, Copy and Paste, and the typing speed has one key unit.
-        XCTAssertEqual(try XCTUnwrap(row.first { $0.kind == .selectAll }).weight, 0.75, accuracy: 0.0001)
-        XCTAssertEqual(try XCTUnwrap(row.first { $0.kind == .typingSpeed }).weight, 1, accuracy: 0.0001)
-        for kind in [KeyKind.undo, .redo, .cut, .copy, .paste] {
+        for kind in [KeyKind.selectAll, .undo, .redo, .copy, .paste] {
             XCTAssertEqual(try XCTUnwrap(row.first { $0.kind == kind }).weight, 0.75, accuracy: 0.0001, "\(kind)")
         }
+        // The closed phone has no typing speed and no Cut key, and the strip takes their 1.75 units.
+        XCTAssertFalse(row.contains { $0.kind == .typingSpeed })
+        XCTAssertFalse(row.contains { $0.kind == .cut })
+        XCTAssertEqual(try XCTUnwrap(row.first { $0.kind == .predictionStrip }).weight, 6.25, accuracy: 0.0001)
         XCTAssertEqual(row.reduce(0) { $0 + $1.weight }, KeyboardSpec.shared.compact.units, accuracy: 0.0001)
     }
 
@@ -157,6 +161,11 @@ final class PredictionStripTests: XCTestCase {
         KeyboardDevice.current == .phone ? [Self.compactWidth, Self.wideWidth, Self.splitWidth] : [Self.compactWidth]
     }
 
+    /// The key right of the strip: Cut, or Copy on the closed phone, which has no Cut key.
+    private func keyRightOfTheStrip() -> KeyKind {
+        keyboardView.style == .compact ? .copy : .cut
+    }
+
     // MARK: Place
 
     func testTheStripLiesBetweenTheBackwardKeyAndCutAtEveryWidth() throws {
@@ -165,14 +174,15 @@ final class PredictionStripTests: XCTestCase {
             let strip = keyboardView.predictionStrip
             XCTAssertFalse(strip.isHidden, "\(width)")
             let selectAll = try keyView(.selectAll).hitFrame
-            let cut = try keyView(.cut).hitFrame
-            // The typing speed and the Backward key stand between Select All and the strip.
-            // The Redo key is hidden while the edit history holds no step to make again.
+            let right = try keyView(keyRightOfTheStrip()).hitFrame
+            // The typing speed and the Backward key stand between Select All and the strip; the
+            // closed phone has no typing speed. The Redo key is hidden while the edit history
+            // holds no step to make again.
             XCTAssertEqual(strip.frame.minX, try keyView(.undo).hitFrame.maxX, accuracy: 0.5, "\(width)")
-            XCTAssertEqual(
-                try keyView(.undo).hitFrame.minX, try keyView(.typingSpeed).hitFrame.maxX, accuracy: 0.5, "\(width)")
+            let leftOfBackward = try keyboardView.style == .compact ? selectAll : keyView(.typingSpeed).hitFrame
+            XCTAssertEqual(try keyView(.undo).hitFrame.minX, leftOfBackward.maxX, accuracy: 0.5, "\(width)")
             XCTAssertGreaterThan(strip.frame.minX, selectAll.maxX, "\(width)")
-            XCTAssertEqual(strip.frame.maxX, cut.minX, accuracy: 0.5, "\(width)")
+            XCTAssertEqual(strip.frame.maxX, right.minX, accuracy: 0.5, "\(width)")
             // The strip reaches from the keyboard's upper edge to the lower edge of the top row.
             XCTAssertEqual(strip.frame.minY, 0, accuracy: 0.5, "\(width)")
             XCTAssertEqual(strip.frame.maxY, selectAll.maxY, accuracy: 0.5, "\(width)")
@@ -507,11 +517,12 @@ final class PredictionStripTests: XCTestCase {
             type("hao")
             let row = keyboardView.candidateBar
             XCTAssertFalse(row.isHidden, "\(width)")
-            // The row stays between Select All and Cut, and those keys stay in view.
+            // The row stays between Select All and the key right of the strip, and those keys
+            // stay in view.
             XCTAssertGreaterThanOrEqual(row.frame.minX, try keyView(.selectAll).hitFrame.maxX, "\(width)")
-            XCTAssertLessThanOrEqual(row.frame.maxX, try keyView(.cut).hitFrame.minX, "\(width)")
+            XCTAssertLessThanOrEqual(row.frame.maxX, try keyView(keyRightOfTheStrip()).hitFrame.minX, "\(width)")
             XCTAssertTrue(keyboardView.predictionStrip.frame.contains(row.frame), "\(width)")
-            for kind in [KeyKind.selectAll, .cut, .copy, .paste] {
+            for kind in [KeyKind.selectAll, keyRightOfTheStrip(), .copy, .paste] {
                 XCTAssertFalse(try keyView(kind).isHidden, "\(kind) \(width)")
             }
         }
@@ -543,8 +554,8 @@ final class PredictionStripTests: XCTestCase {
         let row = keyboardView.candidateBar
         XCTAssertFalse(row.isHidden)
         XCTAssertGreaterThanOrEqual(row.frame.minX, try keyView(.selectAll).hitFrame.maxX)
-        XCTAssertLessThanOrEqual(row.frame.maxX, try keyView(.cut).hitFrame.minX)
-        for kind in [KeyKind.selectAll, .cut, .copy, .paste] {
+        XCTAssertLessThanOrEqual(row.frame.maxX, try keyView(keyRightOfTheStrip()).hitFrame.minX)
+        for kind in [KeyKind.selectAll, keyRightOfTheStrip(), .copy, .paste] {
             XCTAssertFalse(try keyView(kind).isHidden, "\(kind)")
         }
     }

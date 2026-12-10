@@ -1,26 +1,30 @@
 # Prediction strip
 
-The prediction strip is the part of the top row of keys between the Backward key and Cut. It shows
+The prediction strip is the part of the top row of keys between the Backward key and Cut, or Copy
+on the closed phone. It shows
 the emoji of the word before the cursor, and then the predicted words. A predicted word is a
 word that starts with the letters the person is typing, or a word that often follows the word
 before the cursor. A tap on a predicted word types the word and a space.
 
 ## The top row
 
-The top row holds, from left to right: Select All, the typing speed, the Backward key, the Redo
-key, the prediction strip, Cut, Copy and Paste. All three layers hold the same row.
+The top row of the wide and the split layout holds, from left to right: Select All, the typing
+speed, the Backward key, the Redo key, the prediction strip, Cut, Copy and Paste. The compact
+layout of the closed phone and of other iPhones has no typing speed and no Cut key, so its strip
+is wider: Select All, the Backward key, the Redo key, the prediction strip, Copy and Paste. All
+three layers of a layout hold the same row.
 `Shared/keyboard-layout.json` names the two places that are no keys as `typingSpeed` and
 `predictionStrip`, and the two keys of the edit history as `undo` and `redo`.
 [edit-history.md](edit-history.md) describes the Backward key and the Redo key.
 
 | Layout | Typing speed | Small key, each | Prediction strip, Redo key hidden | Prediction strip, Redo key shown |
 | --- | --- | --- | --- | --- |
-| Compact, 10 key units | 1 | 0.75 | 5.25 | 4.5 |
+| Compact, 10 key units | none | 0.75 | 7 | 6.25 |
 | Wide, 13.5 key units | one third of 2.3 | one third of 2.3 | 8.9 | 8.13 |
 | Split, 19.5 key units | one third of 2.3 | one third of 2.3 | 14.9 | 14.13 |
 
-The small keys are Select All, the Backward key, the Redo key, Cut, Copy and Paste. They have
-one width in each layout. The Redo key shows only while the edit history holds a step to make
+The small keys are Select All, the Backward key, the Redo key, Cut (where the layout has it),
+Copy and Paste. They have one width in each layout. The Redo key shows only while the edit history holds a step to make
 again. While the Redo key is hidden, the strip has the width of the Redo key too. One key unit
 is the width of one letter key. In the split layout the strip crosses the empty middle, so the
 top row has no empty middle of its own.
@@ -35,7 +39,8 @@ script that turns the candidate into the images `Shared/select-all@2x.png` and
 `Shared/select-all@3x.png`. The key tints the icon with the color of its text.
 
 The typing speed is a number of words per minute with "WPM" below it
-(`Shared/TypingSpeed.swift`). The typing speed is no key, and a touch on it presses no key.
+(`Shared/TypingSpeed.swift`). The typing speed is no key, and a touch on it presses no key. The
+closed phone does not show it.
 
 | Term | Rule |
 | --- | --- |
@@ -90,8 +95,8 @@ flowchart TD
   "PyTorch" for "Py" ([domain-pack-design.md](domain-pack-design.md)).
 - **Candidate row.** The Chinese candidates and the proofreader's fix of a sentence show in
   the candidate row. The candidate row lies in the place of the strip, between Select All and
-  Cut, and covers the strip while it shows. Select All, Cut, Copy and Paste stay in view and
-  react.
+  the key right of the strip, and covers the strip while it shows. Select All, Cut, Copy and
+  Paste stay in view and react.
 
 ## Order of the predicted words
 
@@ -154,7 +159,7 @@ Reduce Motion on, no ripple shows.
 
 The strip takes the full cell of its place in the row and the keyboard's edge above it. A
 touch in that cell never reaches a key, so a finger that misses a word cannot press Select All
-or Cut. A finger that comes down on the strip first types the letter of a finger that still
+or the key right of the strip. A finger that comes down on the strip first types the letter of a finger that still
 rests on a key. When that letter changes the words, the lift of the first finger selects
 nothing.
 
@@ -171,7 +176,7 @@ nothing.
 - The typing speed counts characters, so Chinese text gives a low number: a Chinese word of
   two characters counts as two fifths of a word.
 - The strip predicts English words only. Chinese mode shows its candidates in the candidate row.
-- The candidate row has the width of the strip: about 60% of the top row on the closed phone.
+- The candidate row has the width of the strip: about 70% of the top row on the closed phone.
   A long fix of the proofreader scrolls sideways there.
 
 ## Checks

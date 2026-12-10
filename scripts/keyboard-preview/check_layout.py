@@ -23,15 +23,16 @@ The script exits with an error and lists every broken rule. The rules:
    The strip is a place for the emoji and the predicted words, and no key. A wide first row
    names the strip as its split point, because the strip crosses the empty middle of the split
    layout.
-10. The first row of every layer holds exactly one typing speed, and no other row holds one.
-    The typing speed is a place for a number, and no key.
+10. The first row of every layer of the wide layout holds exactly one typing speed, and no other
+    row holds one. The typing speed is a place for a number, and no key. The compact layout has
+    no typing speed and no Cut key, so its prediction strip is wider.
 11. Every layer of the wide layout has exactly one newline key. The return key of the wide
     layout does the field's action, so the newline key is the key for a line break.
 12. The first row of every layer holds exactly one Backward key ("undo") and exactly one Redo
-    key ("redo"), and no other row holds one. The typing speed, the Backward key, the Redo key
-    and the prediction strip stand in this order, each right after the one before. The Redo key
-    is hidden while the keyboard has no step to redo, and the strip then takes its width, so the
-    Redo key must stand right beside the strip.
+    key ("redo"), and no other row holds one. The typing speed (where the layout has one), the
+    Backward key, the Redo key and the prediction strip stand in this order, each right after the
+    one before. The Redo key is hidden while the keyboard has no step to redo, and the strip then
+    takes its width, so the Redo key must stand right beside the strip.
 13. Select All, the Backward key, the Redo key, Cut, Copy and Paste of one first row have the
     same width.
 """
@@ -131,15 +132,16 @@ def check(layout):
                     elif style_name == "wide" and row.get("split") != strips[0]:
                         problems.append(f"{where} row 0: the split value {row.get('split')!r} is not the place of the prediction strip")
                     speeds = [index for index, key in enumerate(row["keys"]) if key_parts(key)[0] == SPEED]
-                    if len(speeds) != 1:
-                        problems.append(f"{where} row 0: {len(speeds)} typing speeds, expected 1")
+                    wanted_speeds = 1 if style_name == "wide" else 0
+                    if len(speeds) != wanted_speeds:
+                        problems.append(f"{where} row 0: {len(speeds)} typing speeds, expected {wanted_speeds}")
                     names = [key_parts(key)[0] for key in row["keys"]]
                     for name in (UNDO, REDO):
                         if names.count(name) != 1:
                             problems.append(f"{where} row 0: {names.count(name)} '{name}' keys, expected 1")
-                    order = [SPEED, UNDO, REDO, STRIP]
+                    order = [SPEED, UNDO, REDO, STRIP] if style_name == "wide" else [UNDO, REDO, STRIP]
                     if all(names.count(name) == 1 for name in order):
-                        start = names.index(SPEED)
+                        start = names.index(order[0])
                         if names[start:start + len(order)] != order:
                             problems.append(
                                 f"{where} row 0: the typing speed, the Backward key, the Redo key and the "

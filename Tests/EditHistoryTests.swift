@@ -531,9 +531,11 @@ final class BackwardKeyLayoutTests: XCTestCase {
     func testTheSmallKeysOfTheTopRowHaveOneWidthInEachLayout() throws {
         for style in [LayoutStyle.compact, .wide, .split] {
             let row = KeyboardLayout.make(style: style, layer: .letters, showsGlobe: true).rows[0]
-            let cut = try XCTUnwrap(row.first { $0.kind == .cut }).weight
-            for kind in [KeyKind.selectAll, .undo, .redo, .copy, .paste] {
-                XCTAssertEqual(try XCTUnwrap(row.first { $0.kind == kind }).weight, cut, accuracy: 0.0001, "\(style) \(kind)")
+            let copy = try XCTUnwrap(row.first { $0.kind == .copy }).weight
+            // The compact layout of the closed phone has no Cut key.
+            let kinds: [KeyKind] = style == .compact ? [.selectAll, .undo, .redo, .paste] : [.selectAll, .undo, .redo, .cut, .paste]
+            for kind in kinds {
+                XCTAssertEqual(try XCTUnwrap(row.first { $0.kind == kind }).weight, copy, accuracy: 0.0001, "\(style) \(kind)")
             }
         }
     }
@@ -557,8 +559,11 @@ final class BackwardKeyLayoutTests: XCTestCase {
             let backward = try keyView(.undo)
             XCTAssertFalse(backward.isHidden, "\(width)")
             XCTAssertEqual(backward.shownSymbolName, "arrow.uturn.backward", "\(width)")
-            XCTAssertEqual(backward.hitFrame.minX, keyboardView.typingSpeedView.frame.maxX, accuracy: 0.5, "\(width)")
-            XCTAssertEqual(backward.hitFrame.width, try keyView(.cut).hitFrame.width, accuracy: 0.5, "\(width)")
+            // The closed phone has no typing speed, so the Backward key stands right of Select All.
+            let left = try keyboardView.style == .compact
+                ? keyView(.selectAll).hitFrame.maxX : keyboardView.typingSpeedView.frame.maxX
+            XCTAssertEqual(backward.hitFrame.minX, left, accuracy: 0.5, "\(width)")
+            XCTAssertEqual(backward.hitFrame.width, try keyView(.copy).hitFrame.width, accuracy: 0.5, "\(width)")
         }
     }
 
@@ -586,7 +591,9 @@ final class BackwardKeyLayoutTests: XCTestCase {
             XCTAssertEqual(redo.hitFrame.width, backward.hitFrame.width, accuracy: 0.5, "\(width)")
             XCTAssertEqual(strip.frame.minX, redo.hitFrame.maxX, accuracy: 0.5, "\(width)")
             XCTAssertEqual(strip.frame.width, widthWithoutRedo - redo.hitFrame.width, accuracy: 0.5, "\(width)")
-            XCTAssertEqual(strip.frame.maxX, try keyView(.cut).hitFrame.minX, accuracy: 0.5, "\(width)")
+            // The key right of the strip is Cut, or Copy on the closed phone, which has no Cut key.
+            let right = try keyView(keyboardView.style == .compact ? .copy : .cut)
+            XCTAssertEqual(strip.frame.maxX, right.hitFrame.minX, accuracy: 0.5, "\(width)")
 
             try tap(.redo)
             XCTAssertEqual(document.text, "hello", "\(width)")
