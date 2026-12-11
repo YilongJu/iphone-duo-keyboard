@@ -445,6 +445,8 @@ final class AutoLanguageKeyboardTests: XCTestCase {
         controller.keyboardView(keyboardView, edit: .toggleLanguage)
         XCTAssertTrue(controller.chineseMode)
         type("wo python ")
-        XCTAssertFalse(document.text.contains("python"))
+        // Without the word check, the space after letters with no candidate types the letters
+        // alone, with no space before or after them.
+        XCTAssertEqual(document.text, "\u{6211}python")
     }
 }
