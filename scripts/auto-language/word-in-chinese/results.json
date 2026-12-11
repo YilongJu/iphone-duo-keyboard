@@ -1,0 +1,105 @@
+{
+  "threshold_parses": -1.4,
+  "threshold_other": -1.35,
+  "halves": {
+    "dev": {
+      "chinese_words": 3100,
+      "chinese_typed_as_english": 0.001935483870967742,
+      "chinese_typed_as_english_examples": [
+        "aer",
+        "es",
+        "ay",
+        "tbe",
+        "tbal",
+        "whjl"
+      ],
+      "chinese_typed_as_english_by_category": {
+        "zh_clause": 0.0,
+        "zh_word_commit": 0.001,
+        "zh_initials": 0.008333333333333333
+      },
+      "slipped_chinese_words": 1394,
+      "slipped_chinese_typed_as_english": 0.0007173601147776184,
+      "english_words": 3313,
+      "english_typed_as_english": 0.9535164503471174,
+      "english_parses_share": 0.16359794747962572,
+      "english_that_parse_typed_as_english": 0.8321033210332104,
+      "english_that_do_not_parse_typed_as_english": 0.9772645254420786
+    },
+    "test": {
+      "chinese_words": 3096,
+      "chinese_typed_as_english": 0.006136950904392765,
+      "chinese_typed_as_english_examples": [
+        "lading",
+        "make",
+        "able",
+        "thw",
+        "wry",
+        "hwt",
+        "aa",
+        "whqn",
+        "swll",
+        "whkc",
+        "ntal",
+        "tbhs",
+        "ex",
+        "nel",
+        "eyeb",
+        "nny",
+        "rcey",
+        "wrez",
+        "hta"
+      ],
+      "chinese_typed_as_english_by_category": {
+        "zh_clause": 0.0,
+        "zh_word_commit": 0.002,
+        "zh_initials": 0.028333333333333332
+      },
+      "slipped_chinese_words": 1387,
+      "slipped_chinese_typed_as_english": 0.0021629416005767843,
+      "english_words": 3391,
+      "english_typed_as_english": 0.9135948097906222,
+      "english_parses_share": 0.1672073134768505,
+      "english_that_parse_typed_as_english": 0.7583774250440917,
+      "english_that_do_not_parse_typed_as_english": 0.9447592067988668
+    }
+  },
+  "hand_list": {
+    "words": 157,
+    "typed_as_english": 0.7961783439490446,
+    "stay_chinese": [
+      "word",
+      "pdf",
+      "mac",
+      "sdk",
+      "ai",
+      "chatgpt",
+      "boss",
+      "hr",
+      "ceo",
+      "kpi",
+      "demo",
+      "test",
+      "bye",
+      "nice",
+      "wow",
+      "emm",
+      "wifi",
+      "usb",
+      "cpu",
+      "gpu",
+      "ssd",
+      "data",
+      "sql",
+      "link",
+      "like",
+      "fan",
+      "gym",
+      "mini",
+      "ipo",
+      "tesla",
+      "linkedin",
+      "airbnb"
+    ]
+  }
+}

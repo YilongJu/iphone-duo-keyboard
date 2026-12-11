@@ -184,6 +184,16 @@ struct AutoLanguageDetector {
         "iirc", "imho", "imo", "irl", "lmao", "lol", "ltd", "mr", "mrs", "ms", "nvm", "omg", "pls",
         "plz", "ppl", "smh", "sr", "tbh", "thx", "tldr", "ttyl", "tyvm", "wtf",
     ]
+    /// Inside a sentence that the keyboard types in Chinese, a word becomes English at these log
+    /// odds or less, with the lean toward Chinese. A word of one letter or of exactly one Pinyin
+    /// syllable stays Chinese, as "she" for 设. A word whose letters split into Pinyin
+    /// syllables, the last one possibly unfinished, takes the first threshold. Another word takes
+    /// the second, unless its letters are the first letters of a dictionary word, as "nh" for
+    /// 你好. The thresholds let at most 0.2 percent of the dev Chinese words without a slip
+    /// become English (scripts/auto-language/word-in-chinese).
+    static let wordEnglishThresholdParses = -1.4
+    static let wordEnglishThresholdOther = -1.35
+    static let wordEnglishMinimumLetters = 2
     /// The benchmark scored streams of up to 40 characters.
     static let streamLimit = 40
 
@@ -259,6 +269,15 @@ struct AutoLanguageDetector {
         }
         guard let odds = logOdds(stream, previousWasChinese: previousWasChinese) else { return false }
         return odds >= Self.commitThreshold
+    }
+
+    /// True when the letters of one word inside a Chinese sentence are an English word.
+    /// `isOneSyllable`, `parsesAsPinyin` and `readsAsFirstLetters` come from `PinyinEngine`.
+    func wordIsEnglish(_ word: String, isOneSyllable: Bool, parsesAsPinyin: Bool, readsAsFirstLetters: Bool) -> Bool {
+        guard word.count >= Self.wordEnglishMinimumLetters, !isOneSyllable,
+              let odds = logOdds(word + " ", previousWasChinese: true) else { return false }
+        if parsesAsPinyin { return odds <= Self.wordEnglishThresholdParses }
+        return !readsAsFirstLetters && odds <= Self.wordEnglishThresholdOther
     }
 
     /// True when a sentence starts at the end of `textBefore`: the field is empty, or its text

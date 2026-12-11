@@ -261,6 +261,25 @@ final class PinyinEngine {
         return (units.map { $0.syllable }, remainder)
     }
 
+    /// True when the letters are exactly one syllable, as "she".
+    func isOneSyllable(_ letters: String) -> Bool {
+        syllables.contains(letters)
+    }
+
+    /// True when every typed letter splits into syllables, and the letters after the last whole
+    /// syllable start one more syllable, as in "mingt".
+    func parsesAsPinyin(_ letters: String) -> Bool {
+        let (_, remainder) = split(letters)
+        if remainder.isEmpty { return !letters.isEmpty }
+        return !remainder.contains("'") && syllables.contains { $0.hasPrefix(remainder) }
+    }
+
+    /// True when the letters are the first letters of the syllables of a dictionary word of two
+    /// or more syllables, as "nh" for 你好.
+    func readsAsFirstLetters(_ letters: String) -> Bool {
+        wordsByFirstLetters[letters.replacingOccurrences(of: "'", with: "")] != nil
+    }
+
     /// The typed letters with a mark between syllables, as in "ni'hao", for the candidate bar.
     func display(for letters: String) -> String {
         let (units, remainder) = split(letters)

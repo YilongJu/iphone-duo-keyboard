@@ -68,6 +68,36 @@ final class AutoLanguageDetectorTests: XCTestCase {
         XCTAssertTrue(detector.commitsChinese("nihao ", previousWasChinese: false))
     }
 
+    func testAWordInsideAChineseSentenceIsEnglishOnlyWhenTheLettersSayItClearly() {
+        let detector = Self.detector
+        let engine = PinyinEngine(dictionaryText: testDictionary)
+        func english(_ word: String) -> Bool {
+            detector.wordIsEnglish(
+                word, isOneSyllable: engine.isOneSyllable(word), parsesAsPinyin: engine.parsesAsPinyin(word),
+                readsAsFirstLetters: engine.readsAsFirstLetters(word))
+        }
+        for word in ["python", "iphone", "github", "deadline", "meeting"] {
+            XCTAssertTrue(english(word), word)
+        }
+        // Pinyin, a single letter, and the first letters of a dictionary word stay Chinese. The
+        // full dictionary's "she" (设) reads as English to the letter model, and it stays Chinese
+        // as one syllable. The test dictionary holds "men" as its one-syllable case.
+        for word in ["nihao", "zhongguo", "women", "xian", "p", "nh", "men"] {
+            XCTAssertFalse(english(word), word)
+        }
+    }
+
+    func testPinyinLettersParseWithAnUnfinishedLastSyllable() {
+        let engine = PinyinEngine(dictionaryText: testDictionary)
+        XCTAssertTrue(engine.parsesAsPinyin("nihao"))
+        XCTAssertTrue(engine.parsesAsPinyin("nih"))
+        XCTAssertTrue(engine.parsesAsPinyin("xi'an"))
+        XCTAssertFalse(engine.parsesAsPinyin("python"))
+        XCTAssertFalse(engine.parsesAsPinyin(""))
+        XCTAssertTrue(engine.readsAsFirstLetters("nh"))
+        XCTAssertFalse(engine.readsAsFirstLetters("py"))
+    }
+
     func testTextOutsideTheModelGivesNoOdds() {
         XCTAssertNil(Self.detector.logRatio("abc1"))
         XCTAssertNil(Self.detector.logOdds("^a", previousWasChinese: false))
@@ -368,5 +398,53 @@ final class AutoLanguageKeyboardTests: XCTestCase {
         type("a")
         XCTAssertTrue(controller.chineseMode)
         XCTAssertEqual(controller.pinyinBuffer, "niha")
+    }
+
+    func testAnEnglishWordInsideAChineseSentenceGoesInAsTypedWithSpaces() {
+        makeController()
+        type("wo ")
+        XCTAssertEqual(document.text, "\u{6211}")
+        type("python")
+        XCTAssertEqual(controller.pinyinBuffer, "python")
+        type(" ")
+        // The keyboard stays in Chinese mode, so the next letters are Pinyin again.
+        XCTAssertTrue(controller.chineseMode)
+        XCTAssertEqual(document.text, "\u{6211} python ")
+        type("ni ")
+        XCTAssertEqual(document.text, "\u{6211} python \u{4F60}")
+    }
+
+    func testAMarkEndsAnEnglishWordInsideAChineseSentence() {
+        makeController()
+        type("wo python,")
+        XCTAssertEqual(document.text, "\u{6211} python\u{FF0C}")
+        XCTAssertTrue(controller.chineseMode)
+    }
+
+    func testPinyinWordsInsideAChineseSentenceStayChinese() {
+        makeController()
+        // "men" is an English-looking spelling of a Pinyin syllable, and "nh" is the first
+        // letters of 你好.
+        type("wo men ")
+        XCTAssertEqual(document.text, "\u{6211}\u{4EEC}")
+        type("nh ")
+        XCTAssertEqual(document.text, "\u{6211}\u{4EEC}\u{4F60}\u{597D}")
+    }
+
+    func testADeleteKeepsTheEnglishWordInStep() {
+        makeController()
+        type("wo pythonx")
+        controller.keyboardViewDeleteBackward(keyboardView)
+        type(" ")
+        XCTAssertEqual(document.text, "\u{6211} python ")
+    }
+
+    func testTheWordCheckNeedsTheAutoLanguageMode() {
+        autoOn = false
+        makeController()
+        controller.keyboardView(keyboardView, edit: .toggleLanguage)
+        XCTAssertTrue(controller.chineseMode)
+        type("wo python ")
+        XCTAssertFalse(document.text.contains("python"))
     }
 }

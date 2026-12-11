@@ -541,6 +541,13 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     var autoLanguageDetector: AutoLanguageDetector?
     /// Where the auto language mode stands in the sentence that the person types now.
     private(set) var autoLanguageSentence = AutoLanguageSentence.idle
+    /// Inside a sentence that the keyboard types in Chinese, the letters typed since the Pinyin
+    /// buffer was last empty, in lower case. The keyboard reads them as one word, which may be an
+    /// English word, as "python" in "我用python写". Nil while no such word is open.
+    private var autoLanguageWord: String?
+    /// True while the first candidate is the typed letters as an English word, because
+    /// `AutoLanguageDetector.wordIsEnglish` read the open word as English.
+    private var englishWordLeads = false
     /// True after a long press on the language key: the keyboard keeps its language and stops
     /// choosing one, until the next long press. The keyboard stores it, so a new start keeps it.
     private(set) var autoLanguageLocked = UserDefaults.standard.bool(forKey: KeyboardTextController.autoLanguageLockedKey)
@@ -1406,6 +1413,13 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             lead = (modelLead.engineFirst, modelLead.text)
         }
         pinyinCandidates = letters.isEmpty ? [] : pinyinEngine.candidates(for: letters, modelLead: lead)
+        englishWordLeads = !letters.isEmpty && openWordIsEnglish()
+        if englishWordLeads {
+            // The typed letters lead, as typed, and the Chinese candidates follow them.
+            pinyinCandidates.removeAll { $0.word == pinyinBuffer }
+            pinyinCandidates.insert(
+                PinyinCandidate(word: pinyinBuffer, consumedLetters: pinyinBuffer.count, spelling: letters), at: 0)
+        }
         showRow()
     }
 
@@ -1648,6 +1662,10 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// Types the candidate at `index` and keeps the letters the candidate did not cover.
     private func selectCandidate(at index: Int) {
         guard pinyinCandidates.indices.contains(index) else { return }
+        if index == 0, englishWordLeads {
+            commitEnglishWordInChineseSentence()
+            return
+        }
         let candidate = pinyinCandidates[index]
         insertCommittedPinyin(candidate.word)
         pinyinEngine.learn(spelling: candidate.spelling, word: candidate.word)
@@ -1721,7 +1739,15 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         }
         if !pinyinBuffer.isEmpty {
             if text == " " {
-                if pinyinCandidates.isEmpty { commitPinyinLetters() } else { selectCandidate(at: 0) }
+                if englishWordLeads {
+                    // The space ends the English word and goes in after it, as in English.
+                    commitEnglishWordInChineseSentence()
+                    insertWithSpaceRemoval(text, keepsSpace: keepsSpace)
+                } else if pinyinCandidates.isEmpty {
+                    commitPinyinLetters()
+                } else {
+                    selectCandidate(at: 0)
+                }
                 return true
             }
             if text == "\n" || text == KeyboardTextLogic.lineSeparator {
@@ -1815,6 +1841,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
                 ? .open(stream: "", previousWasChinese: chineseMode) : .decided
             autoLanguageSwitchedEarly = false
         }
+        followWordInChineseSentence(text, isLetter: isLetter)
         guard case .open(let stream, let previousWasChinese) = autoLanguageSentence else { return }
         if isLetter || text == "'" {
             let longer = stream + text.lowercased()
@@ -1864,6 +1891,51 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             autoLanguageSwitchedEarly = true
             commitPinyinLettersAsEnglish(addsCapitals: true)
         }
+    }
+
+    /// Follows the word that the person types inside a sentence of Chinese text. A letter typed
+    /// while the Pinyin buffer is empty opens a word. A letter or an apostrophe typed while the
+    /// buffer holds exactly the word's letters makes the word longer. Anything else closes it.
+    private func followWordInChineseSentence(_ text: String, isLetter: Bool) {
+        guard chineseMode, case .decided = autoLanguageSentence, isLetter || text == "'" else {
+            if isLetter || text == "'" { autoLanguageWord = nil }
+            return
+        }
+        if isLetter, pinyinBuffer.isEmpty {
+            autoLanguageWord = text.lowercased()
+        } else if let word = autoLanguageWord, !pinyinBuffer.isEmpty, pinyinBuffer.lowercased() == word {
+            autoLanguageWord = word + text.lowercased()
+        } else {
+            autoLanguageWord = nil
+        }
+    }
+
+    /// True when the open word inside a Chinese sentence holds all the waiting Pinyin letters
+    /// and reads as English.
+    private func openWordIsEnglish() -> Bool {
+        guard autoLanguageActive, chineseMode, case .decided = autoLanguageSentence,
+              let word = autoLanguageWord, pinyinBuffer.lowercased() == word else { return false }
+        return loadedAutoLanguageDetector().wordIsEnglish(
+            word, isOneSyllable: pinyinEngine.isOneSyllable(word), parsesAsPinyin: pinyinEngine.parsesAsPinyin(word),
+            readsAsFirstLetters: pinyinEngine.readsAsFirstLetters(word))
+    }
+
+    /// Types the waiting Pinyin letters as an English word and stays in Chinese mode. A space
+    /// goes in front of the word when it follows a Chinese character, as in "我用 python".
+    private func commitEnglishWordInChineseSentence() {
+        let letters = pinyinBuffer
+        let before = textBeforePinyinLetters
+        sessionPicks = []
+        autoLanguageWord = nil
+        insertInPlaceOfMarkedPinyin(Self.followsChineseCharacter(before) ? " " + letters : letters)
+        pinyinBuffer = ""
+        refreshCandidates()
+    }
+
+    /// True when the text ends with a Chinese character, so a Latin word after it takes a space.
+    static func followsChineseCharacter(_ text: String) -> Bool {
+        guard let last = text.unicodeScalars.last else { return false }
+        return last.properties.isUnifiedIdeograph
     }
 
     /// Puts the Pinyin letters into the field as typed and switches to English. With
@@ -2387,6 +2459,9 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
                 ? .idle : .open(stream: String(stream.dropLast()), previousWasChinese: previousWasChinese)
         }
         if !pinyinBuffer.isEmpty {
+            if let word = autoLanguageWord, pinyinBuffer.lowercased() == word {
+                autoLanguageWord = word.count > 1 ? String(word.dropLast()) : nil
+            }
             pinyinBuffer.removeLast()
             refreshCandidates()
             return

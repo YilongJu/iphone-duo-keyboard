@@ -7,6 +7,31 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 92
+
+**What you notice**
+
+- With auto language on, an English word inside a Chinese sentence goes in as typed. Type "wo",
+  space, "python", space, "xie", space, and the field shows "我 python 写". While you type the
+  word, the candidate row shows your letters first, and the Chinese candidates follow them.
+- The keyboard puts a space between a Chinese character and the English word after it. The
+  space you type after the word stays, and a mark such as a comma goes right after the word.
+- The keyboard stays in Chinese mode, so the next letters are Pinyin again.
+- A word of one Pinyin syllable, such as "she" for 设, stays Chinese. So do the first letters of a
+  dictionary word, such as "nh" for 你好.
+
+**Behind it**
+
+- Inside a sentence that the keyboard types in Chinese, each run of letters typed after an empty
+  Pinyin buffer is one word. `AutoLanguageDetector.wordIsEnglish` reads it with the letter model,
+  leaned toward Chinese. A word whose letters split into Pinyin syllables becomes English at log
+  odds of -1.4 or less, and another word at -1.35 or less.
+- The study in `scripts/auto-language/word-in-chinese` chose the thresholds on the dev half. On
+  the test half, 0% of Pinyin clauses, 0.2% of single Pinyin words and 2.8% of clause initials
+  such as "whqn" become English. 91% of the English words of software text become English, and
+  80% of a hand list of English words that people type in Chinese text. Short words such as
+  "pdf", "cpu" and "demo" stay Chinese.
+
 ## Build 91
 
 **What you notice**
