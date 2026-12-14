@@ -4,6 +4,10 @@ import UIKit
 protocol KeyboardViewDelegate: AnyObject {
     func keyboardView(_ keyboardView: KeyboardView, insert text: String)
     func keyboardViewDeleteBackward(_ keyboardView: KeyboardView)
+    /// A finger on a shift key and a finger on the backspace together: deletes the word before
+    /// the cursor, or in Chinese the Pinyin letters of the last character
+    /// (`KeyboardTextController`).
+    func keyboardViewDeleteWordBackward(_ keyboardView: KeyboardView)
     func keyboardViewReturn(_ keyboardView: KeyboardView)
     func keyboardView(_ keyboardView: KeyboardView, moveCursorBy offset: Int)
     func keyboardView(_ keyboardView: KeyboardView, edit command: EditCommand)
@@ -264,7 +268,22 @@ final class KeyboardView: UIView {
 
     /// True while shift is on because of automatic capitalization. Automatic shift makes the
     /// next letter upper case and leaves number and punctuation keys on their base character.
-    private(set) var shiftIsAutomatic = false
+    private(set) var shiftIsAutomatic = false {
+        didSet { if oldValue != shiftIsAutomatic { refreshBackspace() } }
+    }
+
+    /// True when a press on the backspace deletes a whole word
+    /// (`keyboardViewDeleteWordBackward`): while a finger rests on a shift key, or while a tap
+    /// on shift has turned shift on for the next letter. Automatic shift and caps lock leave
+    /// the backspace deleting one character.
+    var backspaceDeletesWord: Bool {
+        shiftFingerDown || shiftIsTappedOn
+    }
+
+    /// True while a tap on shift has turned shift on for the next letter.
+    private var shiftIsTappedOn: Bool {
+        shiftState == .on && !shiftIsAutomatic
+    }
 
     /// The owner calls this after each text change with the capitalization rule's result.
     func setAutomaticShift(_ capitalize: Bool) {
@@ -283,6 +302,8 @@ final class KeyboardView: UIView {
     private var activeTouches: [UITouch: TouchState] = [:]
     private var repeatTimer: Timer?
     private var repeatingKind: KeyKind?
+    /// True while the backspace repeats by words, because a finger rests on a shift key.
+    private var repeatingWords = false
     private var lastShiftTapTime: TimeInterval = 0
 
     private final class TouchState {
@@ -299,6 +320,12 @@ final class KeyboardView: UIView {
         /// of a letter key after a slide up or down.
         var alternateActive = false
         var alternateFromHold = false
+        /// A shift touch: the shift state before the finger came down. The finger down changes
+        /// the shift state, and a chord with the backspace sets this state again.
+        var shiftBefore: (state: ShiftState, automatic: Bool)?
+        /// A shift touch that made a chord with the backspace. Such a finger changes the shift
+        /// state no more.
+        var shiftIsModifier = false
 
         init(keyView: KeyView) {
             self.keyView = keyView
@@ -455,6 +482,23 @@ final class KeyboardView: UIView {
         setNeedsLayout()
     }
 
+    /// True while a finger rests on a shift key.
+    private(set) var shiftFingerDown = false {
+        didSet { if oldValue != shiftFingerDown { refreshBackspace() } }
+    }
+
+    /// Shows the backspace icon for `backspaceDeletesWord`: filled when a press deletes a word.
+    private func refreshBackspace() {
+        for keyView in rows.joined() where keyView.key.kind == .backspace {
+            keyView.apply(display(for: .backspace))
+        }
+    }
+
+    /// Sets `shiftFingerDown` from the fingers on the keys.
+    private func updateShiftFingerDown() {
+        shiftFingerDown = activeTouches.values.contains { $0.keyView.key.kind == .shift }
+    }
+
     private func refreshLabels() {
         for keyView in rows.joined() {
             keyView.apply(display(for: keyView.key.kind))
@@ -487,7 +531,7 @@ final class KeyboardView: UIView {
             }
             return KeyDisplay(primary: style == .compact ? "space" : nil, primaryFontSize: wordSize)
         case .backspace:
-            return KeyDisplay(symbolName: "delete.left")
+            return KeyDisplay(symbolName: backspaceDeletesWord ? "delete.left.fill" : "delete.left")
         case .shift:
             switch shiftState {
             case .off: return KeyDisplay(symbolName: "shift")
@@ -715,12 +759,34 @@ final class KeyboardView: UIView {
 
             let kind = keyView.key.kind
             switch kind {
+            case .backspace where heldShift(besides: state) != nil:
+                // Shift held, then the backspace: the chord deletes a word.
+                state.committed = true
+                if let shift = heldShift(besides: state) { useAsModifier(shift) }
+                deleteWord()
+                startRepeating(kind, words: true)
+            case .backspace where shiftIsTappedOn:
+                // A tap turned shift on: the backspace deletes a word and uses up the shift,
+                // as a letter would.
+                state.committed = true
+                shiftState = .off
+                deleteWord()
+                startRepeating(kind, words: true)
             case _ where kind.repeats:
                 state.committed = true
                 perform(kind)
                 startRepeating(kind)
+            case .shift where heldBackspace(besides: state):
+                // The backspace held, then shift: the chord deletes a word, and the backspace
+                // goes on by words. This finger leaves the shift state as it is.
+                state.committed = true
+                state.shiftIsModifier = true
+                lastShiftTapTime = 0
+                deleteWord()
+                startRepeating(.backspace, words: true)
             case .shift:
                 state.committed = true
+                state.shiftBefore = (shiftState, shiftIsAutomatic)
                 handleShiftTap(at: touch.timestamp)
             case .capsLock:
                 state.committed = true
@@ -732,6 +798,7 @@ final class KeyboardView: UIView {
                 break
             }
         }
+        updateShiftFingerDown()
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -784,6 +851,7 @@ final class KeyboardView: UIView {
             guard let state = activeTouches.removeValue(forKey: touch) else { continue }
             finish(state, commit: true)
         }
+        updateShiftFingerDown()
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -794,6 +862,7 @@ final class KeyboardView: UIView {
             // two fingers does not drop letters.
             finish(state, commit: state.keyView.key.kind.isTextKey && !state.cursorMode)
         }
+        updateShiftFingerDown()
     }
 
     private func finish(_ state: TouchState, commit: Bool) {
@@ -805,6 +874,11 @@ final class KeyboardView: UIView {
         let kind = state.keyView.key.kind
         if kind.repeats && kind == repeatingKind {
             stopRepeating()
+        }
+        if kind == .shift, state.shiftIsModifier, repeatingKind == .backspace, repeatingWords,
+           heldShift(besides: state) == nil {
+            // The shift finger lifts while the backspace stays: the backspace goes on by characters.
+            startRepeating(.backspace, words: false)
         }
         state.keyView.isHighlighted = false
         let useAlternate = state.alternateActive
@@ -843,6 +917,7 @@ final class KeyboardView: UIView {
         for state in states {
             finish(state, commit: false)
         }
+        updateShiftFingerDown()
     }
 
     private func handleShiftTap(at timestamp: TimeInterval) {
@@ -857,6 +932,35 @@ final class KeyboardView: UIView {
         } else {
             shiftState = shiftState == .off ? .on : .off
         }
+    }
+
+    // MARK: Shift with the backspace
+
+    /// The touch of a finger that rests on a shift key, other than `state`.
+    private func heldShift(besides state: TouchState) -> TouchState? {
+        activeTouches.values.first { $0 !== state && $0.keyView.key.kind == .shift }
+    }
+
+    /// True while a finger other than `state` rests on the backspace.
+    private func heldBackspace(besides state: TouchState) -> Bool {
+        activeTouches.values.contains { $0 !== state && $0.keyView.key.kind == .backspace }
+    }
+
+    /// Makes a held shift finger a modifier of the backspace. The shift state goes back to the
+    /// state before that finger came down, so the chord leaves shift and caps lock as they were.
+    private func useAsModifier(_ shift: TouchState) {
+        guard !shift.shiftIsModifier else { return }
+        shift.shiftIsModifier = true
+        lastShiftTapTime = 0
+        if let before = shift.shiftBefore {
+            shiftIsAutomatic = before.automatic
+            shiftState = before.state
+        }
+    }
+
+    private func deleteWord() {
+        lastShiftTapTime = 0
+        delegate?.keyboardViewDeleteWordBackward(self)
     }
 
     private func setCursorModeAppearance(_ active: Bool) {
@@ -1014,11 +1118,19 @@ final class KeyboardView: UIView {
         }
     }
 
-    private func startRepeating(_ kind: KeyKind) {
+    /// Seconds a finger rests on a repeating key before the repeat starts.
+    private static let repeatDelay: TimeInterval = 0.45
+    /// Seconds between two repeats of a key.
+    private static let repeatInterval: TimeInterval = 0.08
+    /// Seconds between two word deletes while shift and the backspace stay down.
+    private static let wordRepeatInterval: TimeInterval = 0.25
+
+    private func startRepeating(_ kind: KeyKind, words: Bool = false) {
         stopRepeating()
         repeatingKind = kind
+        repeatingWords = words
         repeatTimer = Timer.scheduledTimer(
-            timeInterval: 0.45, target: self, selector: #selector(repeatDelayFired(_:)),
+            timeInterval: Self.repeatDelay, target: self, selector: #selector(repeatDelayFired(_:)),
             userInfo: nil, repeats: false)
     }
 
@@ -1026,16 +1138,21 @@ final class KeyboardView: UIView {
         repeatTimer?.invalidate()
         repeatTimer = nil
         repeatingKind = nil
+        repeatingWords = false
     }
 
     @objc private func repeatDelayFired(_ timer: Timer) {
         repeatTimer = Timer.scheduledTimer(
-            timeInterval: 0.08, target: self, selector: #selector(repeatFired(_:)),
-            userInfo: nil, repeats: true)
+            timeInterval: repeatingWords ? Self.wordRepeatInterval : Self.repeatInterval, target: self,
+            selector: #selector(repeatFired(_:)), userInfo: nil, repeats: true)
     }
 
     @objc private func repeatFired(_ timer: Timer) {
         guard let kind = repeatingKind else { return }
-        perform(kind)
+        if repeatingWords {
+            deleteWord()
+        } else {
+            perform(kind)
+        }
     }
 }

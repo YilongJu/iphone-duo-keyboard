@@ -1,0 +1,30 @@
+{
+  "zhihu": {
+    "file": "zhihu-qa-part-000060.jsonl.zst",
+    "url": "https://huggingface.co/datasets/KrisTHL181/zhihu-qa/resolve/main/shards/part-000060.jsonl.zst",
+    "bytes": 188926412,
+    "sha256": "3f1b13a08c1df45c0287e11b99a7b731ff4cfb85bfa0cef60aa7bb526b9437a0",
+    "license": "ODC-By 1.0 (Open Data Commons Attribution License)"
+  },
+  "v2ex": {
+    "file": "v2ex-comment-train-00000.parquet",
+    "url": "https://huggingface.co/datasets/networkcat/V2EX/resolve/main/data/comment/train-00000.parquet",
+    "bytes": 134976126,
+    "sha256": "52ccd7045364a56d558048d0209d90e83ec46ab88c32ad10f7aec58693757859",
+    "license": "none given; the dataset card says it is published for archival purposes. Local research only: the text stays on this PC."
+  },
+  "hn": {
+    "file": "hacker-news-train-00020-of-00039.parquet",
+    "url": "https://huggingface.co/datasets/OpenPipe/hacker-news/resolve/main/data/train-00020-of-00039.parquet",
+    "bytes": 283988979,
+    "sha256": "78d88b676f84b0057df36488060bb01103d774a88f26808e8c96559384fc5062",
+    "license": "no license field on the OpenPipe copy; the comments belong to their authors under the Hacker News terms. Local research only."
+  },
+  "blogs": {
+    "file": "blog-authorship-blogs.zip",
+    "url": "https://huggingface.co/datasets/barilan/blog_authorship_corpus/resolve/main/data/blogs.zip",
+    "bytes": 312949121,
+    "sha256": "1dfa6996663515a4baf8c1b71713ce8fe9a314b13778701447e4663bbc64c983",
+    "license": "the dataset card says unknown; the original Bar-Ilan release is for non-commercial research (Schler et al. 2006). Local research only."
+  }
+}

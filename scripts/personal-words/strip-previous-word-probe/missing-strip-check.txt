@@ -1,0 +1,4 @@
+no repaired strip file /tmp/tmp.lkTWfetkzz/hn/dev/170d067ce1a1f10e.json: run repair_strip.py hn/dev
+replay.py exit code: 1
+no repaired strip file /tmp/tmp.lkTWfetkzz/hn/dev/170d067ce1a1f10e.json: run repair_strip.py hn/dev
+sweep.py exit code: 1

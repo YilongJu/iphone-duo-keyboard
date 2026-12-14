@@ -69,6 +69,30 @@ typedef struct duo_lexicon {
     const struct duo_lexicon *supplement;
 } duo_lexicon;
 
+/* The word number that stands for no word: the start of the text for the calls that take a
+   previous word, and the answer for text that is not a lexicon word. */
+#define DUO_NO_WORD 0xFFFFFFFFu
+/* Set in the number of an English word that only the supplement holds. The rest of the number
+   is the word's place in the supplement's word table. */
+#define DUO_SUPPLEMENT_BIT 0x40000000u
+
+/* The personal table: the words and word pairs of one person, each with a personal value. The
+   keyboard builds it from the personal store (docs/personal-word-counts-design.md) and points
+   duo_params.personal at it. The engine reads the arrays in place and does not copy them.
+
+   A word number is the number that duo_word_number gives. Both arrays are sorted ascending, with
+   no number or key twice. The word of every pair is also in `words`, with a value of 0 in mode 1
+   when it has no value of its own. In mode 2 a value is the person's log probability, so a word
+   without one of its own takes -INFINITY there. duo_personal_check checks these rules. */
+typedef struct {
+    const uint32_t *words;        /* ascending word numbers that have a value */
+    const float *word_values;
+    uint32_t word_count;
+    const uint64_t *pairs;        /* ascending keys ((uint64_t)previous << 32) | word */
+    const float *pair_values;
+    uint32_t pair_count;
+} duo_personal;
+
 /* Costs are in natural-log units, the same scale as the word probabilities: a cost of 4.6 makes
    a reading 100 times less likely. */
 typedef struct {
@@ -154,6 +178,25 @@ typedef struct {
        out, for text that the person ends with a mark or a line break, where a comma right before
        that key makes no sense. */
     int last_letter_as_comma;
+    /* The personal table, or NULL. NULL turns the personal values off, and every result is then
+       the same as without these fields. With a table, the engine changes the log probability lp
+       of each word w after the word p that its search, its single-word candidates, its scores of
+       the text as typed and its predicted words read:
+       mode 1 (additive): lp + word value of w + pair value of (p, w) when the pair is listed;
+       mode 2 (interpolate): lp' = max(lp, log((1 - personal_lambda) e^lp + personal_lambda P)),
+       with P = (1 - personal_beta) e^(word value of w) + personal_beta e^(pair value of (p, w)),
+       and the pair term 0 when the pair is not listed. In mode 2, lp is the whole value that
+       the search gives w after the words before it: the back-off weights and the reading cost
+       included, because together they make the log probability of w (its letters and its
+       text) in that place. Slip costs are not part of lp. A word that the table does not hold
+       keeps lp in both modes, and text kept as typed gets no value. */
+    const duo_personal *personal;
+    int personal_mode;
+    float personal_lambda;
+    float personal_beta;
+    /* The predicted words add this times the change that the personal value makes to the word's
+       log probability to the value that orders them. */
+    float personal_prediction_weight;
 } duo_params;
 
 typedef struct {
@@ -162,6 +205,9 @@ typedef struct {
     int consumed;
     /* Log probability of the reading, slips included. */
     float score;
+    /* The personal part of the score: the sum of the changes that the personal values made to the
+       log probabilities of the reading's words. 0 without a personal table. */
+    float personal;
 } duo_result;
 
 /* Checks the bytes and fills `lexicon`. Returns 1 on success and 0 when the bytes are not a
@@ -191,8 +237,52 @@ int duo_lexicon_set_supplement(duo_lexicon *lexicon, const duo_lexicon *suppleme
 duo_params duo_english_params(void);
 duo_params duo_pinyin_params(void);
 
-/* Sets one parameter by its field name. Returns 1, or 0 for an unknown name. */
+/* Sets one parameter by its field name. Returns 1, or 0 for an unknown name. The names include
+   personal_mode, personal_lambda, personal_beta and personal_prediction_weight. The table
+   itself is a pointer, which the caller sets in the field `personal`. */
 int duo_params_set(duo_params *params, const char *name, float value);
+
+/* Returns 1 when params->personal is a table that meets the rules above for the settings in
+   `params`, and 0 otherwise. The rules:
+   - the table is not NULL, both arrays are ascending with no number twice, every pair's word is
+     in `words`, and every word number is below the lexicon's word count (or, with
+     DUO_SUPPLEMENT_BIT, below the supplement's);
+   - personal_mode is 1 or 2, personal_lambda and personal_beta are numbers from 0 to 1, and
+     personal_prediction_weight is a number of 0 or more (none of them NaN or infinite);
+   - mode 2 needs reading_cost_weight 1, because it mixes the engine's value of a word as a log
+     probability, and only the weight 1 makes that value the log probability of the word's
+     letters and text after the words before it;
+   - mode 1: every word value and pair value is a number of 0 or more;
+   - mode 2: every value is a log probability, so 0 or less. A word value can be -INFINITY (a
+     pair word without a value of its own); a pair value must be a number.
+   The values depend on the mode, so a caller sets the mode, the floats and the table in
+   `params` first, and checks again after a change of the mode. A caller checks a table once,
+   when it builds it. The search calls check the settings (not the values) on every call and
+   return no results when they break a rule. */
+int duo_personal_check(const duo_lexicon *lexicon, const duo_params *params);
+
+/* The number of the lexicon word with these letters and this text. Pinyin: `spelling` holds
+   the letters of the word's Pinyin, as "nihao", and `text` the Chinese text. English:
+   `spelling` holds the word in lower case and `text` the word as the lexicon holds it; the
+   supplement is searched after the main lexicon, and a word that only the supplement holds
+   gets DUO_SUPPLEMENT_BIT. A NULL `text` gives the word that the engine reads for the spelling
+   when it reads the previous word of English text: the first word of the spelling. Returns 1
+   and sets `number`, or 0 when the lexicon holds no such word. */
+int duo_word_number(const duo_lexicon *lexicon, const char *spelling, const char *text, uint32_t *number);
+
+/* A word's own log probability in the lexicon file (or the supplement, for a number with
+   DUO_SUPPLEMENT_BIT), or NAN for a number that names no word. */
+float duo_word_log_probability(const duo_lexicon *lexicon, uint32_t number);
+
+/* Splits committed Pinyin into lexicon words. Finds the words whose spellings, one after the
+   other, are exactly `letters`, and whose texts, one after the other, are exactly `text`. Of
+   all such covers it takes the one with the highest sum of the words' own log probabilities.
+   Writes the word numbers into `numbers`, and into `ends` the end offset in `letters` of each
+   word. Returns the count of words, 0 when no cover exists or the input is bad, and -1 when the
+   cover holds more than `capacity` words. `letters` holds 1 to DUO_MAX_TYPED letters a to z. */
+int duo_pinyin_segment(
+    const duo_lexicon *lexicon, const char *letters, const char *text,
+    uint32_t *numbers, int *ends, int capacity);
 
 /* Reads typed English text and writes the text the person most likely meant.
    `typed` holds one or a few words in lower case: letters, apostrophes and single spaces.
@@ -223,6 +313,8 @@ typedef struct {
     int as_typed;
     /* 1 for the reading that duo_correct_english returns for the same input. */
     int chosen;
+    /* The personal part of the score, as in duo_result. */
+    float personal;
 } duo_reading;
 
 /* Writes the readings of typed English text that the search keeps, best score first, into
@@ -259,7 +351,9 @@ typedef struct {
     char text[DUO_PREDICTED_WORD_SIZE];
     /* The value that orders the words. duo_predict_english: the log probability of the word
        after the word before it, by the lexicon's word and word-pair statistics.
-       duo_predict_english_with_model: the value that its comment describes. */
+       duo_predict_english_with_model: the value that its comment describes. With a personal
+       table, both add personal_prediction_weight times the change that the personal values
+       make to the engine's log probability of the word. */
     float log_probability;
     /* The form with the highest value for the language model, one of DUO_FORM_*.
        duo_predict_english always gives DUO_FORM_LOWER. */
@@ -340,6 +434,15 @@ int duo_convert_pinyin(
     const duo_lexicon *lexicon, const duo_params *params,
     const char *typed, duo_result *results, int capacity);
 
+/* duo_convert_pinyin after a known previous word: the search starts after the lexicon word
+   `previous` (a number from duo_word_number) in place of the sentence start, so the word pairs
+   and triples of the lexicon and the person's word pairs act across a commit. The single-word
+   candidates take the person's pair values after `previous` too. DUO_NO_WORD gives the
+   result of duo_convert_pinyin. Returns 0 also for a number that names no word. */
+int duo_convert_pinyin_after(
+    const duo_lexicon *lexicon, const duo_params *params, uint32_t previous,
+    const char *typed, duo_result *results, int capacity);
+
 /* The highest `keep_per_end` of duo_pinyin_readings. */
 #define DUO_MAX_KEEP_PER_END 16
 
@@ -366,6 +469,12 @@ int duo_convert_pinyin(
    finds no reading of all the letters. */
 int duo_pinyin_readings(
     const duo_lexicon *lexicon, const duo_params *params,
+    const char *typed, duo_result *results, int capacity, int keep_per_end);
+
+/* duo_pinyin_readings after a known previous word, as duo_convert_pinyin_after. Its first
+   result is the first result of duo_convert_pinyin_after for the same input. */
+int duo_pinyin_readings_after(
+    const duo_lexicon *lexicon, const duo_params *params, uint32_t previous,
     const char *typed, duo_result *results, int capacity, int keep_per_end);
 
 #ifdef __cplusplus

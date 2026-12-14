@@ -87,6 +87,36 @@ enum KeyboardTextLogic {
         }
     }
 
+    // MARK: Word delete
+
+    /// The count of characters that shift with the backspace deletes before the cursor: the
+    /// last word, with the spaces and marks after it. "Hello, world! " loses "world! ".
+    ///
+    /// The system's word boundaries find the word (`NSString` by words), the same boundaries a
+    /// text view of iOS uses to move by words. They keep "don't" as one word, and they cut
+    /// Chinese text into dictionary words, so "我们去公园。" loses "公园。".
+    /// A delete never crosses a line break: a line break before the cursor goes alone, and
+    /// text after a line break with no word goes back to the line break.
+    static func wordDeleteLength(before text: String) -> Int {
+        guard let last = text.last else { return 0 }
+        if last.isNewline { return 1 }
+        let lineStart = text.lastIndex(where: { $0.isNewline }).map { text.index(after: $0) } ?? text.startIndex
+        let line = String(text[lineStart...])
+        let ns = line as NSString
+        var lastWord: NSRange?
+        ns.enumerateSubstrings(
+            in: NSRange(location: 0, length: ns.length), options: [.byWords, .reverse, .substringNotRequired]
+        ) { _, range, _, stop in
+            lastWord = range
+            stop.pointee = true
+        }
+        guard let lastWord else { return line.count }
+        guard let word = Range(lastWord, in: line) else {
+            preconditionFailure("The word at \(lastWord) does not fall on characters of \(line.debugDescription)")
+        }
+        return line[word.lowerBound...].count
+    }
+
     // MARK: Space before a mark
 
     /// The ASCII marks. A mark is a punctuation character that follows a word with no space

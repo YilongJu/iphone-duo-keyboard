@@ -27,9 +27,12 @@ final class FakeTouch: UITouch {
 @MainActor
 final class RecordingKeyboardDelegate: KeyboardViewDelegate {
     var inserted: [String] = []
+    /// The deletes in order: "character" for the backspace alone, "word" for shift with the backspace.
+    var deletes: [String] = []
 
     func keyboardView(_ keyboardView: KeyboardView, insert text: String) { inserted.append(text) }
-    func keyboardViewDeleteBackward(_ keyboardView: KeyboardView) {}
+    func keyboardViewDeleteBackward(_ keyboardView: KeyboardView) { deletes.append("character") }
+    func keyboardViewDeleteWordBackward(_ keyboardView: KeyboardView) { deletes.append("word") }
     func keyboardViewReturn(_ keyboardView: KeyboardView) {}
     func keyboardView(_ keyboardView: KeyboardView, moveCursorBy offset: Int) {}
     func keyboardView(_ keyboardView: KeyboardView, edit command: EditCommand) {}

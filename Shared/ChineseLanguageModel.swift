@@ -12,19 +12,31 @@ import Foundation
 ///
 /// The benchmark tuned the weight and the margin on the development cases
 /// (docs/zh-lm-benchmark.md, option B): weight 0.5 and margin 0.
+///
+/// With the personal word counts the combined score is c_i = e_i + weight * l_i +
+/// personalWeight * p_i, where p_i is the personal part of reading i (docs/personal-word-counts-design.md,
+/// "Ranking outside the engine"). e_i already holds p_i once.
 struct ChineseRerankRule: Equatable {
     let weight: Double
     let margin: Double
+    /// `PersonalLearningSettings.chinese.personalWeight` in the keyboard.
+    var personalWeight: Double = 0
 
     /// The setting of build/zh-lm/bench/results/wenzhong2-gpt2-110m-ft.json.
     static let bundled = ChineseRerankRule(weight: 0.5, margin: 0)
 
     /// The index of the reading that leads. Both arrays hold one number per reading, in the
-    /// engine's order, and must have the same count, 1 or more.
-    func choose(engineScores: [Double], logProbabilities: [Double]) -> Int {
+    /// engine's order, and must have the same count, 1 or more. `personalParts` holds the personal
+    /// part of each reading, or is nil for readings without a personal table.
+    func choose(engineScores: [Double], logProbabilities: [Double], personalParts: [Double]? = nil) -> Int {
         precondition(!engineScores.isEmpty && engineScores.count == logProbabilities.count,
                      "\(engineScores.count) engine scores and \(logProbabilities.count) model numbers")
-        let combined = zip(engineScores, logProbabilities).map { $0 + weight * $1 }
+        precondition(personalParts == nil || personalParts!.count == engineScores.count,
+                     "one personal part per reading")
+        var combined = zip(engineScores, logProbabilities).map { $0 + weight * $1 }
+        if let personalParts, personalWeight != 0 {
+            combined = zip(combined, personalParts).map { $0 + personalWeight * $1 }
+        }
         var best = 0
         for index in combined.indices where combined[index] > combined[best] { best = index }
         return combined[best] > combined[0] + margin ? best : 0
@@ -148,7 +160,7 @@ struct ChineseRerankStatistics {
 private final class ChineseRerankRequest: @unchecked Sendable {
     let lock = NSLock()
     var wanted: (context: [Int32], candidates: [[Int32]], scorer: LanguageModelScorer, engineScores: [Double],
-                 completion: @MainActor @Sendable (Int?) -> Void)?
+                 personalParts: [Double], completion: @MainActor @Sendable (Int?) -> Void)?
 }
 
 /// The request for predictions that the worker reads next. `wanted` is shared under the lock.
@@ -222,10 +234,10 @@ final class ChineseLanguageModel: ChineseReranking {
     }
 
     /// The model file of the bundle. scripts/ci/fetch_language_model.sh downloads it before the build.
-    static func bundled(device: duo_lm_device) -> ChineseLanguageModel {
+    static func bundled(device: duo_lm_device, rule: ChineseRerankRule = .bundled) -> ChineseLanguageModel {
         ChineseLanguageModel(
             modelPath: Bundle(for: ChineseLanguageModel.self).path(forResource: modelResource, ofType: "gguf"),
-            device: device)
+            device: device, rule: rule)
     }
 
     private nonisolated static func open(
@@ -348,9 +360,10 @@ final class ChineseLanguageModel: ChineseReranking {
         let contextIDs = Array(tokenizer.ids(of: context).suffix(Int(DUO_LM_MAX_CONTEXT_TOKENS)))
         let candidateIDs = readings.map { tokenizer.ids(of: $0.text) }
         let engineScores = readings.map { Double($0.score) }
+        let personalParts = readings.map { Double($0.personal) }
         let request = request
         request.lock.lock()
-        request.wanted = (contextIDs, candidateIDs, scorer, engineScores, completion)
+        request.wanted = (contextIDs, candidateIDs, scorer, engineScores, personalParts, completion)
         request.lock.unlock()
         let rule = rule
         worker.async {
@@ -366,7 +379,8 @@ final class ChineseLanguageModel: ChineseReranking {
                 switch result {
                 case .scores(let scores):
                     let choice = rule.choose(
-                        engineScores: wanted.engineScores, logProbabilities: scores.map { $0.logProbability })
+                        engineScores: wanted.engineScores, logProbabilities: scores.map { $0.logProbability },
+                        personalParts: wanted.personalParts)
                     self.statistics.recordRead(milliseconds: milliseconds, changed: choice != 0)
                     wanted.completion(choice)
                 case .refused(let reason):

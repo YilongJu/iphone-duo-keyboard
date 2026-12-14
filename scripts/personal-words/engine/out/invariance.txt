@@ -1,0 +1,39 @@
+Invariance of the engine with duo_params.personal == NULL against git HEAD 8161f18
+Inputs: 5754 Pinyin cases, 5173 English cases, 5173 prediction inputs
+
+cli_pinyin: identical (5754 lines)
+    HEAD:  duo_cli: 5754 inputs, 52.315 ms of processor time per input
+    new:   duo_cli: 5754 inputs, 58.725 ms of processor time per input
+cli_candidates: identical (5754 lines)
+    HEAD:  duo_cli: 5754 inputs, 56.745 ms of processor time per input
+    new:   duo_cli: 5754 inputs, 60.941 ms of processor time per input
+cli_nbest: identical (5754 lines)
+    HEAD:  duo_cli: 5754 inputs, 61.276 ms of processor time per input
+    new:   duo_cli: 5754 inputs, 69.270 ms of processor time per input
+cli_english: identical (5173 lines)
+    HEAD:  duo_cli: 5173 inputs, 19.434 ms of processor time per input
+    new:   duo_cli: 5173 inputs, 15.661 ms of processor time per input
+cli_predict: identical (5173 lines)
+    HEAD:  duo_cli: 5173 inputs, 1.486 ms of processor time per input
+    new:   duo_cli: 5173 inputs, 1.315 ms of processor time per input
+dump_pinyin: identical (5754 lines)
+    HEAD:  invariance_dump pinyin: 5754 inputs, 92.432 ms of processor time per input
+    new:   invariance_dump pinyin: 5754 inputs, 115.892 ms of processor time per input
+dump_english: identical (5173 lines)
+    HEAD:  invariance_dump english: 5173 inputs, 30.562 ms of processor time per input
+    new:   invariance_dump english: 5173 inputs, 36.754 ms of processor time per input
+dump_predict: identical (5173 lines)
+    HEAD:  invariance_dump predict: 5173 inputs, 3.859 ms of processor time per input
+    new:   invariance_dump predict: 5173 inputs, 3.244 ms of processor time per input
+
+With a random personal table of 20000 words and 50000 pairs (new engine):
+mode 1 dump_pinyin: invariance_dump pinyin: 5754 inputs, 126.606 ms of processor time per input
+mode 1 dump_english: invariance_dump english: 5173 inputs, 40.604 ms of processor time per input
+mode 1 dump_predict: invariance_dump predict: 5173 inputs, 5.249 ms of processor time per input
+mode 1 predictions with the place per depth against a plain binary search: identical
+    plain search: invariance_dump predict: 5173 inputs, 9.295 ms of processor time per input
+mode 2 dump_pinyin: invariance_dump pinyin: 5754 inputs, 124.414 ms of processor time per input
+mode 2 dump_english: invariance_dump english: 5173 inputs, 29.452 ms of processor time per input
+mode 2 dump_predict: invariance_dump predict: 5173 inputs, 5.450 ms of processor time per input
+mode 2 predictions with the place per depth against a plain binary search: identical
+    plain search: invariance_dump predict: 5173 inputs, 9.765 ms of processor time per input

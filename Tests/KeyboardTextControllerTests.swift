@@ -13,6 +13,7 @@ final class FakeDocument: KeyboardDocument {
     var canUseClipboard = true
     var documentIdentifier = UUID()
     var allowsAutocorrection = true
+    var allowsLearning = true
 
     init(before: String, after: String = "") {
         text = before + after

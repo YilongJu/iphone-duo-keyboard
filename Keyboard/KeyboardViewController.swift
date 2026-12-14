@@ -23,16 +23,35 @@ final class KeyboardViewController: UIInputViewController {
     private let languageModel = KeyboardViewController.sharedLanguageModel
     /// The one Chinese model of the process, for the same reason. It picks the first Pinyin
     /// candidate, loads when the keyboard appears in Chinese, and frees the English model then.
-    private static let sharedChineseModel = ChineseLanguageModel.bundled(device: DUO_LM_DEVICE_GPU)
+    private static let sharedChineseModel = ChineseLanguageModel.bundled(
+        device: DUO_LM_DEVICE_GPU,
+        rule: ChineseRerankRule(weight: ChineseRerankRule.bundled.weight, margin: ChineseRerankRule.bundled.margin,
+                                personalWeight: PersonalLearningSettings.keyboard.chinese.personalWeight))
     private let chineseModel = KeyboardViewController.sharedChineseModel
-    private lazy var reranker = EnglishReranker(scorer: languageModel, rule: KeyboardLanguageModel.rule)
+    private lazy var reranker = EnglishReranker(
+        scorer: languageModel, rule: KeyboardViewController.withPersonalWeight(KeyboardLanguageModel.rule))
+    /// The personal word counts of the process (docs/personal-word-counts-design.md). One learner
+    /// for all controllers, for the reason of `sharedLanguageModel`: two learners alive at once
+    /// would write the same files. Each new controller attaches its own engines.
+    private static let sharedPersonalLearner: PersonalLearner = {
+        let learner = PersonalLearner(settings: .keyboard, folder: PersonalLearner.keyboardFolder())
+        learner.worksInBackground = true
+        return learner
+    }()
     /// The kept words go to the store of the app group, where the app lists them, when the
     /// person gave the keyboard Full Access. Without it iOS does not let the keyboard write there.
+    private lazy var spellChecker = EngineSpellChecker.bundled(
+        reranker: reranker, predictor: languageModel, sharesKeptWords: hasFullAccess)
     private lazy var textController = KeyboardTextController(
-        keyboardView: keyboardView, document: document,
-        spellChecker: EngineSpellChecker.bundled(
-            reranker: reranker, predictor: languageModel, sharesKeptWords: hasFullAccess),
+        keyboardView: keyboardView, document: document, spellChecker: spellChecker,
         pinyinEngine: { PinyinEngine.bundled() })
+
+    /// The English rule with the personal weight of `PersonalLearningSettings.keyboard`.
+    private static func withPersonalWeight(_ rule: RerankRule) -> RerankRule {
+        var weighted = rule
+        weighted.personalWeight = PersonalLearningSettings.keyboard.english.personalWeight
+        return weighted
+    }
     private var heightConstraint: NSLayoutConstraint?
 
     override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
@@ -51,6 +70,9 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // The keyboard learns the words that the person commits. The counts stay on the phone.
+        spellChecker.attach(Self.sharedPersonalLearner)
+        textController.personalLearner = Self.sharedPersonalLearner
         textController.proofreader = SystemModelProofreader()
         // The test loads its own model only when the person types "duo:lm" and a space. Its
         // first lines describe the model that re-ranks the corrections.
@@ -207,6 +229,18 @@ final class ProxyDocument: KeyboardDocument {
         default:
             return true
         }
+    }
+
+    /// The kinds of field whose text is a secret or a name for a sign-in. iOS gives a secure field
+    /// its own keyboard, but not a password field that shows its text, nor a user name field.
+    private static let privateContentTypes: Set<UITextContentType> = [
+        .password, .newPassword, .username, .oneTimeCode, .creditCardNumber,
+    ]
+
+    var allowsLearning: Bool {
+        guard allowsAutocorrection, proxy.isSecureTextEntry != true else { return false }
+        guard let contentType = proxy.textContentType.flatMap({ $0 }) else { return true }
+        return !Self.privateContentTypes.contains(contentType)
     }
 
     func insertText(_ text: String) {

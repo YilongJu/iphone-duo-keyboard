@@ -307,3 +307,229 @@ final class TypingEngineTests: XCTestCase {
         XCTAssertEqual(engine.candidates(for: "nihao").first?.word, "\u{62DF}\u{597D}")
     }
 }
+
+/// Tests of the personal table of the C typing engine (docs/personal-word-counts-design.md,
+/// section "C engine interface"). scripts/personal-words/engine/check_personal.c checks the same
+/// behavior in C. Each test makes its own engines, because a personal table changes an engine.
+@MainActor
+final class PersonalTableTests: XCTestCase {
+    private static let pinyinLexicon = TypingLexicon(resource: "lexicon-pinyin", fullCheck: false)
+    private static let englishLexicon = TypingLexicon(resource: "lexicon-english", fullCheck: false)
+
+    // The Chinese words of the tests, named by their Pinyin.
+    private let wo = "\u{6211}"
+    private let shi = "\u{662F}"
+    private let xue = "\u{5B66}"
+    private let xuesheng = "\u{5B66}\u{751F}"
+    private let li = "\u{79BB}"
+    private let sheng = "\u{751F}"
+    // The other word of "sheng" ("province"), which leads without a word before.
+    private let shengProvince = "\u{7701}"
+
+    private func pinyin() -> PinyinTypingEngine { PinyinTypingEngine(lexicon: Self.pinyinLexicon) }
+    private func english() -> EnglishTypingEngine { EnglishTypingEngine(lexicon: Self.englishLexicon) }
+
+    func testWordNumbersAndTheirLogProbabilities() {
+        let engine = pinyin()
+        let nihao = engine.wordNumber(spelling: "nihao", text: "\u{4F60}\u{597D}")
+        XCTAssertNotNil(nihao)
+        XCTAssertNotNil(engine.wordLogProbability(nihao!))
+        XCTAssertNil(engine.wordNumber(spelling: "nihao", text: "\u{518D}\u{89C1}"))
+        XCTAssertNil(engine.wordLogProbability(typingEngineNoWord))
+        // The single-word candidate of an exact spelling has the word's own log probability.
+        let word = engine.candidates(for: "nihao", limit: 10).dropFirst().first { $0.consumedLetters == 5 }!
+        XCTAssertEqual(engine.wordLogProbability(engine.wordNumber(spelling: "nihao", text: word.text)!), word.score)
+
+        let englishEngine = english()
+        let the = englishEngine.wordNumber(word: "the", text: "the")
+        XCTAssertNotNil(the)
+        XCTAssertEqual(englishEngine.wordNumber(word: "the", text: nil), the)
+        XCTAssertNil(englishEngine.wordNumber(word: "qqqqz", text: nil))
+    }
+
+    func testSegmentSplitsCommittedPinyinIntoLexiconWords() {
+        let engine = pinyin()
+        let words = engine.segment(letters: "woshixuesheng", text: wo + shi + xuesheng)
+        XCTAssertEqual(words?.map(\.end), [2, 5, 13])
+        XCTAssertEqual(words?.map(\.number), [
+            engine.wordNumber(spelling: "wo", text: wo)!,
+            engine.wordNumber(spelling: "shi", text: shi)!,
+            engine.wordNumber(spelling: "xuesheng", text: xuesheng)!,
+        ])
+        XCTAssertNil(engine.segment(letters: "nihao", text: "\u{518D}\u{89C1}"))
+    }
+
+    func testTheReadingsAfterAWordStartAfterThatWord() {
+        let engine = pinyin()
+        let after = engine.wordNumber(spelling: "xue", text: xue)!
+        XCTAssertEqual(engine.candidates(for: "sheng", limit: 1).first?.text, shengProvince)
+        XCTAssertEqual(engine.candidates(for: "sheng", after: after, limit: 1).first?.text, sheng)
+        let readings = engine.readings(for: "sheng", after: after, count: 8, readingsPerEnd: 4)
+        XCTAssertEqual(readings.first?.text, sheng)
+        XCTAssertEqual(readings.first?.score, engine.candidates(for: "sheng", after: after, limit: 1).first?.score)
+        // No word before gives the readings without a word before.
+        let plain = engine.candidates(for: "woshixuesheng", limit: 5)
+        let noWord = engine.candidates(for: "woshixuesheng", after: typingEngineNoWord, limit: 5)
+        XCTAssertEqual(plain.map(\.text), noWord.map(\.text))
+        XCTAssertEqual(plain.map(\.score), noWord.map(\.score))
+    }
+
+    func testAnAdditiveValueLiftsALowerWordToTheFirstReading() {
+        let engine = pinyin()
+        let before = engine.candidates(for: "shi", limit: 10)
+        let target = before[5]
+        let gap = before[0].score - target.score
+        let number = engine.wordNumber(spelling: "shi", text: target.text)!
+        engine.setPersonalTable(PersonalTable(words: [number: gap + 1], pairs: [:], mode: .additive, predictionWeight: 1))
+        let first = engine.readings(for: "shi", count: 8, readingsPerEnd: 4).first
+        XCTAssertEqual(first?.text, target.text)
+        XCTAssertEqual(first?.personal ?? 0, gap + 1, accuracy: 1e-4)
+        XCTAssertEqual(engine.candidates(for: "shi", limit: 1).first?.text, target.text)
+        engine.setPersonalTable(nil)
+        XCTAssertEqual(engine.candidates(for: "shi", limit: 10).map(\.text), before.map(\.text))
+        XCTAssertEqual(engine.candidates(for: "shi", limit: 1).first?.personal, 0)
+    }
+
+    func testAPairValueActsOnlyAfterItsPreviousWord() {
+        let engine = pinyin()
+        let after = engine.wordNumber(spelling: "xue", text: xue)!
+        let other = engine.wordNumber(spelling: "dian", text: "\u{7535}")!
+        let word = engine.wordNumber(spelling: "li", text: li)!
+        let alone = engine.candidates(for: "li", limit: 1).first!.text
+        let afterOther = engine.candidates(for: "li", after: other, limit: 1).first!.text
+        engine.setPersonalTable(PersonalTable(
+            words: [word: 0], pairs: [PersonalTable.Pair(previous: after, word: word): 8], mode: .additive,
+            predictionWeight: 1))
+        XCTAssertEqual(engine.candidates(for: "li", after: after, limit: 1).first?.text, li)
+        XCTAssertEqual(engine.candidates(for: "li", after: after, limit: 1).first?.personal, 8)
+        XCTAssertEqual(engine.candidates(for: "li", limit: 1).first?.text, alone)
+        XCTAssertEqual(engine.candidates(for: "li", after: other, limit: 1).first?.text, afterOther)
+    }
+
+    func testThePersonalPartAddsTheValuesAlongTheReading() {
+        let engine = pinyin()
+        let first = engine.wordNumber(spelling: "wo", text: wo)!
+        let second = engine.wordNumber(spelling: "shi", text: shi)!
+        engine.setPersonalTable(PersonalTable(
+            words: [first: 1.25, second: 0.5], pairs: [PersonalTable.Pair(previous: first, word: second): 2],
+            mode: .additive, predictionWeight: 1))
+        let reading = engine.readings(for: "woshi", count: 8, readingsPerEnd: 4).first
+        XCTAssertEqual(reading?.text, wo + shi)
+        XCTAssertEqual(reading?.personal, 3.75)
+    }
+
+    func testTheInterpolateModeRaisesAWordToThePersonsProbability() {
+        let engine = pinyin()
+        let before = engine.candidates(for: "shi", limit: 12)
+        let target = before[10]
+        let number = engine.wordNumber(spelling: "shi", text: target.text)!
+        engine.setPersonalTable(PersonalTable(
+            words: [number: log(0.5)], pairs: [:], mode: .interpolate(lambda: 0.5, beta: 0), predictionWeight: 1))
+        XCTAssertEqual(engine.candidates(for: "shi", limit: 1).first?.text, target.text)
+        // A personal probability below the lexicon's never lowers the word.
+        engine.setPersonalTable(PersonalTable(
+            words: [number: -40], pairs: [:], mode: .interpolate(lambda: 0.5, beta: 0), predictionWeight: 1))
+        XCTAssertEqual(engine.candidates(for: "shi", limit: 12).map(\.score), before.map(\.score))
+    }
+
+    func testAnEnglishValueChangesTheCorrectionAndProtectsATypedWord() {
+        let engine = english()
+        XCTAssertEqual(engine.reading(previousWord: "", typed: "hwo"), "who")
+        XCTAssertEqual(engine.reading(previousWord: "", typed: "ane"), "and")
+        let how = engine.wordNumber(word: "how", text: "how")!
+        let ane = engine.wordNumber(word: "ane", text: "ane")!
+        engine.setPersonalTable(PersonalTable(words: [how: 1, ane: 3], pairs: [:], mode: .additive, predictionWeight: 1))
+        XCTAssertEqual(engine.reading(previousWord: "", typed: "hwo"), "how")
+        XCTAssertEqual(engine.readings(previousWord: "", typed: "hwo", limit: 8)?.first { $0.chosen }?.personal, 1)
+        XCTAssertEqual(engine.reading(previousWord: "", typed: "ane"), "ane")
+        XCTAssertEqual(engine.readings(previousWord: "", typed: "ane", limit: 8)?.first { $0.asTyped }?.personal, 3)
+    }
+
+    func testThePredictedWordsFollowThePersonalTable() {
+        let engine = english()
+        let before = engine.predictedWords(previousWord: "", typed: "to", limit: 20)
+        XCTAssertNotEqual(before.first, "tomorrow")
+        let tomorrow = engine.wordNumber(word: "tomorrow", text: "tomorrow")!
+        engine.setPersonalTable(PersonalTable(words: [tomorrow: 5], pairs: [:], mode: .additive, predictionWeight: 1))
+        XCTAssertEqual(engine.predictedWords(previousWord: "", typed: "to", limit: 20).first, "tomorrow")
+        engine.setPersonalTable(PersonalTable(words: [tomorrow: 5], pairs: [:], mode: .additive, predictionWeight: 0))
+        XCTAssertEqual(engine.predictedWords(previousWord: "", typed: "to", limit: 20), before)
+    }
+
+    /// The text, the letters, the exact bits of the score and the personal part of each reading.
+    private func fingerprint(_ readings: [PinyinReading]) -> [String] {
+        readings.map { "\($0.text) \($0.consumedLetters) \($0.score.bitPattern) \($0.personal.bitPattern)" }
+    }
+
+    func testAnEmptyOrAbsentTableLeavesEveryResultUnchanged() {
+        let plainPinyin = pinyin()
+        let after = plainPinyin.wordNumber(spelling: "xue", text: xue)!
+        let letters = ["shi", "woshixuesheng", "nihaoma", "zhongguorenminjiefangjun", "dianhus", "xainzai", "sheng"]
+        let modes: [PersonalTable.Mode] = [.additive, .interpolate(lambda: 0.3, beta: 0.5)]
+        for mode in modes {
+            let withEmpty = pinyin()
+            withEmpty.setPersonalTable(PersonalTable(words: [:], pairs: [:], mode: mode, predictionWeight: 1))
+            let thenNone = pinyin()
+            thenNone.setPersonalTable(PersonalTable(words: [:], pairs: [:], mode: mode, predictionWeight: 1))
+            thenNone.setPersonalTable(nil)
+            for engine in [withEmpty, thenNone] {
+                for typed in letters {
+                    for previous in [typingEngineNoWord, after] {
+                        XCTAssertEqual(fingerprint(engine.candidates(for: typed, after: previous, limit: 20)),
+                                       fingerprint(plainPinyin.candidates(for: typed, after: previous, limit: 20)),
+                                       "\(mode) candidates of \(typed)")
+                        XCTAssertEqual(
+                            fingerprint(engine.readings(for: typed, after: previous, count: 8, readingsPerEnd: 4)),
+                            fingerprint(plainPinyin.readings(for: typed, after: previous, count: 8, readingsPerEnd: 4)),
+                            "\(mode) readings of \(typed)")
+                    }
+                }
+            }
+        }
+
+        let plainEnglish = english()
+        let typedSpans = ["teh", "hwo", "ane", "thequick", "hellom", "don;t", "of teh"]
+        for mode in modes {
+            let withEmpty = english()
+            withEmpty.setPersonalTable(PersonalTable(words: [:], pairs: [:], mode: mode, predictionWeight: 1))
+            for typed in typedSpans {
+                XCTAssertEqual(withEmpty.reading(previousWord: "", typed: typed),
+                               plainEnglish.reading(previousWord: "", typed: typed), "\(mode) reading of \(typed)")
+                // EnglishReading compares the scores exactly.
+                XCTAssertEqual(withEmpty.readings(previousWord: "the", typed: typed, limit: 8),
+                               plainEnglish.readings(previousWord: "the", typed: typed, limit: 8), "\(mode) readings of \(typed)")
+            }
+            XCTAssertEqual(withEmpty.predictedWords(previousWord: "thank", typed: "y", limit: 20),
+                           plainEnglish.predictedWords(previousWord: "thank", typed: "y", limit: 20))
+        }
+    }
+
+    func testSettingTheSupplementTakesThePersonalTableOff() {
+        let supplement = TypingLexicon(resource: "supplement-ai-software", fullCheck: false)
+        let plain = EnglishTypingEngine(lexicon: Self.englishLexicon, supplement: supplement)
+        let engine = EnglishTypingEngine(lexicon: Self.englishLexicon, supplement: supplement)
+        let how = engine.wordNumber(word: "how", text: "how")!
+        let table = PersonalTable(words: [how: 1], pairs: [:], mode: .additive, predictionWeight: 1)
+
+        engine.setPersonalTable(table)
+        XCTAssertTrue(engine.personalTable === table)
+        XCTAssertEqual(engine.reading(previousWord: "", typed: "hwo"), "how")
+        // The same supplement again still takes the table off.
+        engine.setSupplement(supplement)
+        XCTAssertNil(engine.personalTable)
+        XCTAssertEqual(engine.reading(previousWord: "", typed: "hwo"), "who")
+        XCTAssertEqual(engine.readings(previousWord: "", typed: "hwo", limit: 8),
+                       plain.readings(previousWord: "", typed: "hwo", limit: 8))
+
+        engine.setPersonalTable(table)
+        engine.setSupplement(nil)
+        XCTAssertNil(engine.personalTable)
+        let noSupplement = english()
+        XCTAssertEqual(engine.readings(previousWord: "", typed: "hwo", limit: 8),
+                       noSupplement.readings(previousWord: "", typed: "hwo", limit: 8))
+
+        // The caller sets the table again after the change, with numbers for the new supplement.
+        engine.setPersonalTable(table)
+        XCTAssertEqual(engine.reading(previousWord: "", typed: "hwo"), "how")
+    }
+}

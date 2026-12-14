@@ -87,6 +87,7 @@ final class MeteredDocument: KeyboardDocument {
     var canUseClipboard: Bool { base.canUseClipboard }
     var documentIdentifier: UUID { base.documentIdentifier }
     var allowsAutocorrection: Bool { base.allowsAutocorrection }
+    var allowsLearning: Bool { base.allowsLearning }
 
     func insertText(_ text: String) {
         beforeEdit(.insert(text))

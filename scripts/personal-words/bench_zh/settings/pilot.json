@@ -1,0 +1,48 @@
+{
+ "baseline": "baseline",
+ "defaults": {
+  "old_memory": true,
+  "personal_weight": 0.0,
+  "rebuild_every": 200,
+  "use_previous": false,
+  "count_first": true, "increment_by": "unit", "min_chars": 1, "short_scale": 1.0, "short_fixed_full": false,
+  "min_fixes": 0, "pairs_across_units": false,
+  "store": {
+   "mode": "count", "gamma": 1.0, "mu": 100.0, "kappa": 1.0, "gamma_pair": 1.0, "kappa_pair": 1.0,
+   "lambda_": 0.1, "beta": 0.5, "half_life": 2000.0, "min_uses": 2, "cap": 5.0, "capacity": 20000,
+   "pick_increment": 1.0, "default_increment": 0.5, "typed_increment": 1.0, "corrected_increment": 0.5
+  }
+ },
+ "settings": [
+  {"name": "baseline", "store": null},
+  {"name": "count", "store": {}},
+  {"name": "mdi", "store": {"mode": "mdi"}},
+  {"name": "count-short2-none", "min_chars": 2, "short_scale": 0.0, "store": {}},
+  {"name": "count-short2-fixed", "min_chars": 2, "short_scale": 0.0, "short_fixed_full": true, "store": {}},
+  {"name": "count-short2-half", "min_chars": 2, "short_scale": 0.5, "store": {}},
+  {"name": "count-short3-fixed", "min_chars": 3, "short_scale": 0.0, "short_fixed_full": true, "store": {}},
+  {"name": "count-picksonly", "count_first": false, "store": {}},
+  {"name": "count-byword", "increment_by": "word", "store": {}},
+  {"name": "count-fix1", "min_fixes": 1, "store": {}},
+  {"name": "count-fix1-short2-none", "min_fixes": 1, "min_chars": 2, "short_scale": 0.0, "store": {}},
+  {"name": "count-pinyinime", "count_first": false, "min_fixes": 1, "min_chars": 2, "short_scale": 0.0, "store": {}},
+  {"name": "count-across", "pairs_across_units": true, "store": {}},
+  {"name": "count-across-short2-none", "pairs_across_units": true, "min_chars": 2, "short_scale": 0.0, "store": {}},
+  {"name": "count-nopairs", "store": {"gamma_pair": 0.0}},
+  {"name": "mdi-short2-fixed", "min_chars": 2, "short_scale": 0.0, "short_fixed_full": true, "store": {"mode": "mdi"}},
+  {"name": "mdi-fix1", "min_fixes": 1, "store": {"mode": "mdi"}},
+  {"name": "mdi-picksonly", "count_first": false, "store": {"mode": "mdi"}},
+  {"name": "mdi-across", "pairs_across_units": true, "store": {"mode": "mdi"}},
+  {"name": "count-short2-fixed-noold", "old_memory": false, "min_chars": 2, "short_scale": 0.0, "short_fixed_full": true, "store": {}},
+  {"name": "count-w0.25", "personal_weight": 0.25, "store": {}}
+ ],
+ "grids": [
+  {"prefix": "count", "base": {"store": {}}, "axes": {"store.gamma": [0.5, 2.0]}},
+  {"prefix": "count", "base": {"store": {}}, "axes": {"store.kappa": [0.5, 4.0]}},
+  {"prefix": "mdi", "base": {"store": {"mode": "mdi"}}, "axes": {"store.mu": [30.0, 300.0]}},
+  {"prefix": "count", "base": {"store": {}}, "axes": {"store.half_life": [0.0, 500.0]}},
+  {"prefix": "count", "base": {"store": {}}, "axes": {"store.cap": [1.0, 2.0]}},
+  {"prefix": "count", "base": {"store": {}}, "axes": {"store.min_uses": [1, 3]}},
+  {"prefix": "count", "base": {"store": {}}, "axes": {"store.default_increment": [0.25]}}
+ ]
+}

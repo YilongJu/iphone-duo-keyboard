@@ -1,0 +1,26 @@
+{
+ "baseline": "baseline",
+ "defaults": {
+  "old_memory": true,
+  "personal_weight": 0.0,
+  "rebuild_every": 200,
+  "use_previous": false,
+  "count_first": true, "increment_by": "unit", "min_chars": 1, "short_scale": 1.0, "short_fixed_full": false,
+  "min_fixes": 0, "pairs_across_units": false,
+  "store": {
+   "mode": "mdi", "gamma": 1.0, "mu": 100.0, "kappa": 1.0, "gamma_pair": 1.0, "kappa_pair": 1.0,
+   "lambda_": 0.1, "beta": 0.5, "half_life": 2000.0, "min_uses": 2, "cap": 5.0, "capacity": 20000,
+   "pick_increment": 1.0, "default_increment": 0.5, "typed_increment": 1.0, "corrected_increment": 0.5
+  }
+ },
+ "settings": [
+  {"name": "baseline", "store": null},
+  {"name": "none", "old_memory": false, "store": null},
+  {"name": "mdi-g1-mu100+old", "store": {"mode": "mdi", "gamma": 1.0, "mu": 100.0}},
+  {"name": "mdi-g1-mu100", "old_memory": false, "store": {"mode": "mdi", "gamma": 1.0, "mu": 100.0}},
+  {"name": "count-g1-k1+old", "store": {"mode": "count", "gamma": 1.0, "kappa": 1.0}},
+  {"name": "count-g1-k1", "old_memory": false, "store": {"mode": "count", "gamma": 1.0, "kappa": 1.0}},
+  {"name": "mdi-g1-mu100-w1", "old_memory": false, "personal_weight": 1.0, "store": {"mode": "mdi", "gamma": 1.0, "mu": 100.0}},
+  {"name": "count-g1-k1-w1", "old_memory": false, "personal_weight": 1.0, "store": {"mode": "count", "gamma": 1.0, "kappa": 1.0}}
+ ]
+}

@@ -7,6 +7,56 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 93
+
+**What you notice**
+
+- The candidates learn the words you use. In Chinese, a word you pick moves up the next time you
+  type its letters, also inside a longer sentence. In English, the words you type, keep and pick
+  from the strip rank higher in corrections and predictions.
+- A take-back teaches the keyboard too. When you take back a correction, the word you typed
+  counts, and the correction does not. When you undo a pick or delete a word you just typed, it
+  does not count.
+- With auto language on, you can pick an English word from the Chinese candidate row. A tap or a
+  number key types it with no space before it, as in "我用python". The space key still puts a
+  space before and after the word.
+- Fields that turn autocorrection off, such as address fields, and fields for a password, a user
+  name or a code teach the keyboard nothing.
+- Hold either shift key and press the backspace to delete a whole word. In English the word goes
+  with the spaces and marks after it, so "Hello, world! " becomes "Hello, ". In Chinese, waiting
+  Pinyin letters lose the letters of their last character, so "nihao" becomes "ni". Typed Chinese
+  text loses its last word. Keep both keys down to go on word by word. The chord leaves shift and
+  caps lock as they were. A tap on shift works too: after the tap turns shift on, the next
+  backspace deletes a word and turns shift off. The backspace shows a filled icon whenever a
+  press deletes a word. Automatic capitals and caps lock leave the backspace deleting one
+  character.
+
+**Behind it**
+
+- The keyboard keeps a count of each word and word pair you commit, one store for Chinese and one
+  for English. A count loses half its weight after 2000 counted words. Each store keeps the 2000
+  words with the highest counts and 4000 word pairs, about 15 MB for both. The counts raise the
+  word's score inside the typing engine.
+- The rules and numbers come from the benchmark in `scripts/personal-words`, which replays the
+  typing of 32 Chinese and 24 English writers. Chinese mixes your own share of a word into the
+  dictionary's share (mu 3000, at most 4 points of log probability). In that benchmark the first
+  Chinese candidate was right 84.4% of the time, up from 81.0%, and every writer gained. English
+  adds 0.75 times the log of 1 plus the count over 3, from the second use of a word. English
+  word errors fell from 2.14% to 2.10%, and the top 3 predictions held the next word 0.9 points
+  more often.
+- A Chinese pick counts 1 and a first candidate 0.5. English counts 1 for a word as typed, 0.5
+  for a correction and 1 for a pick.
+- A count waits for your next commit, so an undo or a delete can still cancel it. The keyboard
+  updates the words of each commit at once, and every value every 200 commits.
+- The counts stay on the phone, in the keyboard's own folder, and out of backups. They go to the
+  file after every 20 commits and when the keyboard closes. Each language's file loads in the
+  background the first time you type that language.
+- The old memory of your last 4 picks per letters stays on, as the benchmark measured it.
+- The shift chord finds a word with the system's word boundaries, the same ones a text view of
+  iOS uses to move by words. A held chord deletes a word every 0.25 seconds after the usual 0.45
+  second wait, and goes back to single characters when shift lifts. The chord takes back no
+  correction, and a delete of a word you just typed cancels its count.
+
 ## Build 92
 
 **What you notice**

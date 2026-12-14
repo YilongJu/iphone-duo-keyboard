@@ -1,0 +1,41 @@
+PASS  NULL table and empty table give the same Pinyin results: 6 inputs, candidates and readings
+PASS  NULL table and empty table give the same English results: 7 typed spans and one prediction
+PASS  the table passes duo_personal_check
+PASS  mode 1 lifts a lower word of "shi" to the first reading: 10 candidates, 十 was 6th, gap 3.940; first now 十, personal 4.940
+PASS  the raised word appears once in the results: 十 appears 1 time(s) in 10 results
+PASS  the single-word candidates are sorted by the new score: value 2.268: results 是, 十 (score -6.132, personal 2.268), 时
+PASS  the readings agree with the conversion, personal part too: 8 readings, first 是, personal 0.000
+PASS  the pair table passes duo_personal_check
+PASS  a pair value acts only after its previous word: without table: alone 里, after 学 历, after 电 力; with pair (学, 离): alone 里, after 学 离 (personal 8.00), after 电 力
+PASS  a word deep in a node with a personal value is still scored: 栅 is candidate 100 of "shi" (own log probability -26.39); "woshi" reads 我是 without and 我栅 with value 25 (personal 25.00); readings first 我栅
+PASS  mode 2 lifts a word to the first reading: 师 (own -10.101) with person P 0.5, lambda 0.5: first reading 师, personal 8.715
+PASS  mode 2 gives lp' = log((1 - lambda) e^lp + lambda P): P 0.00492: results 是, 师 (score -6.0000, expected -6.0000, personal 4.1007), 时
+PASS  mode 2 leaves a word whose personal probability is lower unchanged: value -40
+PASS  mode 2 pair term acts after its previous word only: alone 是 (personal 0.000), after 学 师 (personal 10.011)
+PASS  segment covers a real clause: 我是学生 -> 3 words: wo#2066 shi#5343 xuesheng#240320
+PASS  segment covers a real clause: 你好吗 -> 1 words: nihaoma#146461
+PASS  segment covers a real clause: 中国人民 -> 1 words: zhongguorenmin#690038
+PASS  segment covers a real clause: 今天天气很好 -> 2 words: jintiantianqi#610959 henhao#70990
+PASS  segment covers a real clause: 我们一起去看电影 -> 3 words: women#46988 yiqiqu#104953 kandianying#461798
+PASS  segment refuses a mismatch and a short capacity: mismatch gives 0, capacity 2 gives -1
+PASS  Pinyin word number round trip: 1 exact candidates of "nihao": number found and own log probability equals the candidate score
+PASS  English word number and refusals: the=2741, first word of "the"=2741, log probability -2.924; unknown spelling 0, wrong text 0
+PASS  a supplement-only English word has DUO_SUPPLEMENT_BIT: pytorch = supplement word 606, log probability -10.753
+PASS  the _after calls start after the previous word: "sheng" alone 省 (-8.291), after DUO_NO_WORD 省 (-8.291), after 学 生 (-6.382), readings after 学 first 生 (-6.382)
+PASS  a previous word number outside the lexicon is refused
+PASS  the personal part is the sum of the values along the reading: "woshi" reads 我是 with personal 3.750; readings first 我是 personal 3.750; next reading that starts with 我 personal 1.250 (1.25 expected)
+PASS  the personal part of one word is its value: "wo" reads 我 with personal 1.250
+PASS  a personal value changes the chosen correction: "hwo" corrects to who without and how with value 1 on "how" (personal 1.00, chosen reading personal 1.00)
+PASS  a personal value protects a typed word through the margin rule: "ane" (a lexicon word) corrects to and without and stays ane with value 3 (typed reading personal 3.00, chosen 1)
+PASS  an English pair value acts after its previous word only: "hwo" alone who, after "i" how (without table after "i": who)
+PASS  a personal value moves a predicted word first: "tomorrow" was 13 of 20 (gap 2.141); with weight 1 first is tomorrow at -6.523
+PASS  with personal_prediction_weight 0 the prediction order stays
+PASS  a personal pair orders the predicted words after its previous word: after "thank" first yours, alone first you
+PASS  a personal value moves a word first in the model order: model order: "tomorrow" was 13 (gap 0.670); first now tomorrow
+PASS  a table with a mode other than 1 or 2 is refused
+PASS  duo_personal_check refuses broken tables: unsorted words 0, pair word not in words 0
+PASS  duo_params_set knows the personal fields
+PASS  duo_personal_check refuses NaN, infinite and out-of-range values and settings: 26 of 26 cases right; wrong: 
+PASS  mode 2 needs reading_cost_weight 1: mode 2 weight 1 accepted 1, weight 0.5 accepted 0, search results 0; mode 1 weight 0.5 accepted 1
+PASS  the searches refuse a lambda or beta outside 0 to 1 set after the check: check before the change 1, searches refused 1
+0 failed

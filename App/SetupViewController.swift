@@ -284,6 +284,9 @@ final class TextViewDocument: KeyboardDocument {
 
     var allowsAutocorrection: Bool { true }
 
+    /// The preview keyboard has no personal learner, and the test field holds no secret.
+    var allowsLearning: Bool { true }
+
     func insertText(_ text: String) {
         textView.insertText(text)
     }

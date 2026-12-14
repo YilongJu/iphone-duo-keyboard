@@ -414,10 +414,22 @@ final class AutoLanguageKeyboardTests: XCTestCase {
         XCTAssertEqual(document.text, "\u{6211} python \u{4F60}")
     }
 
+    func testATapOnTheEnglishWordTypesItWithNoSpaceBefore() {
+        makeController()
+        type("wo python")
+        XCTAssertEqual(keyboardView.candidateWords.first, "python")
+        controller.keyboardView(keyboardView, didSelectCandidateAt: 0)
+        XCTAssertTrue(controller.chineseMode)
+        XCTAssertEqual(document.text, "\u{6211}python")
+        type("ni ")
+        XCTAssertEqual(document.text, "\u{6211}python\u{4F60}")
+    }
+
     func testAMarkEndsAnEnglishWordInsideAChineseSentence() {
         makeController()
         type("wo python,")
-        XCTAssertEqual(document.text, "\u{6211} python\u{FF0C}")
+        // The mark types the first candidate, as a tap does, so no space goes before the word.
+        XCTAssertEqual(document.text, "\u{6211}python\u{FF0C}")
         XCTAssertTrue(controller.chineseMode)
     }
 

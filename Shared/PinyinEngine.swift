@@ -58,6 +58,19 @@ final class PinyinEngine {
     private(set) var learnedWords: [String: [String]]
     private let saveLearnedWords: ([String: [String]]) -> Void
 
+    /// False turns the remembered picks off: `learn` remembers nothing, and the candidates read no
+    /// remembered word (`PersonalLearningSettings.keepsOldPinyinMemory`). The stored picks stay.
+    var usesLearnedWords = true
+
+    /// The remembered picks that the candidates read: `learnedWords`, or none while
+    /// `usesLearnedWords` is false.
+    private var memory: [String: [String]] { usesLearnedWords ? learnedWords : [:] }
+
+    /// The lexicon word before the typed letters, for a typing engine that reads after it
+    /// (`PersonalLearningSettings.readsAfterPreviousWord`). `typingEngineNoWord`, the default,
+    /// reads from the sentence start.
+    var wordBefore = typingEngineNoWord
+
     /// A learned word counts as this likely at least. The value is above the likelihood of any
     /// two dictionary words together, which puts a learned phrase ahead of the same syllables
     /// cut into separate words.
@@ -261,6 +274,43 @@ final class PinyinEngine {
         return (units.map { $0.syllable }, remainder)
     }
 
+    /// The count of characters at the end of the typed letters that type the last Chinese
+    /// character. Shift with the backspace deletes them.
+    /// - Letters that are whole syllables lose the last syllable, cut as `segment` cuts them:
+    ///   "nihao" loses "hao", and "xian" is one syllable.
+    /// - Letters after the last whole syllable lose their longest end that is a syllable or the
+    ///   start of one: "nihaozh" loses "zh", and "nhao" loses "hao". With no such end, the last
+    ///   letter goes.
+    /// - An apostrophe goes with the letters after it, and apostrophes at the end go with the
+    ///   letters before them: "xi'an" loses "'an", and "xi'" loses all three characters.
+    func lettersOfLastCharacter(in letters: String) -> Int {
+        let lower = letters.lowercased()
+        let trailing = lower.reversed().prefix { $0 == "'" }.count
+        let body = String(lower.dropLast(trailing))
+        guard !body.isEmpty else { return letters.count }
+        let (units, remainder) = split(body)
+        var count: Int
+        if remainder.isEmpty {
+            // A body without a remainder is whole syllables, and it does not end with an apostrophe.
+            guard let last = units.last else {
+                preconditionFailure("The letters \(body.debugDescription) split into no syllables and no remainder")
+            }
+            count = last.syllable.count
+        } else {
+            let tail = Array(remainder)
+            count = 1
+            for length in stride(from: min(longestSyllable, tail.count), to: 1, by: -1) {
+                let end = String(tail.suffix(length))
+                if syllables.contains(where: { $0.hasPrefix(end) }) {
+                    count = length
+                    break
+                }
+            }
+        }
+        if body.dropLast(count).hasSuffix("'") { count += 1 }
+        return count + trailing
+    }
+
     /// True when the letters are exactly one syllable, as "she".
     func isOneSyllable(_ letters: String) -> Bool {
         syllables.contains(letters)
@@ -291,7 +341,7 @@ final class PinyinEngine {
 
     /// The words for a spelling: the learned words first, then the dictionary's words.
     private func words(for spelling: String) -> [String] {
-        let learned = learnedWords[spelling] ?? []
+        let learned = memory[spelling] ?? []
         let known = (entries[spelling] ?? []).map { $0.word }.filter { !learned.contains($0) }
         return learned + known
     }
@@ -299,7 +349,7 @@ final class PinyinEngine {
     /// The most likely word for a spelling and its likelihood, or nil for an unknown spelling.
     private func topWord(for spelling: String) -> Entry? {
         let top = entries[spelling]?.first
-        guard let learned = learnedWords[spelling]?.first else { return top }
+        guard let learned = memory[spelling]?.first else { return top }
         return Entry(word: learned, logProbability: max(top?.logProbability ?? Self.learnedLogProbability, Self.learnedLogProbability))
     }
 
@@ -342,7 +392,8 @@ final class PinyinEngine {
     func readingsForTheModel(of letters: String) -> [PinyinReading] {
         guard let decoder, !letters.contains("'") else { return [] }
         let readings = decoder.readings(
-            for: letters, count: ChineseLanguageModel.readingCount, readingsPerEnd: ChineseLanguageModel.readingsPerEnd)
+            for: letters, after: wordBefore, count: ChineseLanguageModel.readingCount,
+            readingsPerEnd: ChineseLanguageModel.readingsPerEnd)
         return readings.count >= 2 ? readings : []
     }
 
@@ -460,7 +511,7 @@ final class PinyinEngine {
                 let lettersBefore = String(letters.prefix(units[0..<start].reduce(0) { $0 + $1.characters }))
                 let textBefore: String?
                 if let decoder = self.decoder, !letters.contains("'") {
-                    let reading = decoder.candidates(for: lettersBefore, limit: 1).first
+                    let reading = decoder.candidates(for: lettersBefore, after: wordBefore, limit: 1).first
                     textBefore = reading?.consumedLetters == lettersBefore.count ? reading?.text : nil
                 } else {
                     textBefore = sentence(for: Array(parsed[0..<start]))
@@ -489,7 +540,7 @@ final class PinyinEngine {
             return result
         }
 
-        for word in learnedWords[letters] ?? [] {
+        for word in memory[letters] ?? [] {
             add(word, consumed: letters.count, spelling: letters)
         }
         addWordsThatCompleteAllLetters()
@@ -497,15 +548,16 @@ final class PinyinEngine {
             addWordsForPartOfASyllable()
             // Letters that are neither first letters nor part of a syllable hold a slip at
             // their start, and the typing engine reads them.
-            addReadings(withModelLead(decoder.candidates(for: letters, limit: limit)))
+            addReadings(withModelLead(decoder.candidates(for: letters, after: wordBefore, limit: limit)))
             return result
         }
         let engineLimit = max(limit - Self.placesForDictionaryWords, 1)
-        var readings = decoder.candidates(for: letters, limit: engineLimit)
+        var readings = decoder.candidates(for: letters, after: wordBefore, limit: engineLimit)
         /// Count of readings that stay ahead of the sentences that end with a completed word.
         var leadingReadings = 1
         if !remainder.isEmpty {
-            let wholeSyllables = decoder.candidates(for: String(letters.prefix(allCharacters)), limit: engineLimit)
+            let wholeSyllables = decoder.candidates(
+                for: String(letters.prefix(allCharacters)), after: wordBefore, limit: engineLimit)
             if let all = readings.first, let part = wholeSyllables.first {
                 if all.text == part.text {
                     readings = wholeSyllables
@@ -563,6 +615,7 @@ final class PinyinEngine {
     /// Remembers that the user picked `word` for `spelling`. The word then comes first for
     /// that spelling, and the sentence search prefers the word.
     func learn(spelling: String, word: String) {
+        guard usesLearnedWords else { return }
         var keys: [String] = []
         // The syllables, as in "ni hao": this class's own reading looks the pick up here.
         let syllableCount = spelling.split(separator: " ").count

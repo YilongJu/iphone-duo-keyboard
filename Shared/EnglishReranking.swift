@@ -17,6 +17,9 @@ struct EnglishReading: Equatable {
     /// (`duo_english_words_known`). Every reading of one span holds the same value. A typed
     /// span with an unknown word, as "thst", gives false.
     var typedWordsKnown = true
+    /// The personal part of `score`: the sum of the changes that the personal table made to the
+    /// log probabilities of the reading's words (`duo_reading.personal`). 0 without a table.
+    var personal: Double = 0
 }
 
 /// Typed words that the keyboard never changes. After texts such as "use the" or "the", the
@@ -42,7 +45,7 @@ enum WordsKeptAsTyped {
         guard !staying.contains(where: { $0.chosen }) else { return staying }
         return staying.map {
             EnglishReading(text: $0.text, score: $0.score, slipCost: $0.slipCost, asTyped: $0.asTyped,
-                           chosen: $0.asTyped, typedWordsKnown: $0.typedWordsKnown)
+                           chosen: $0.asTyped, typedWordsKnown: $0.typedWordsKnown, personal: $0.personal)
         }
     }
 }
@@ -169,6 +172,10 @@ struct RerankRule: Equatable {
     /// The apostrophe step after the margins, or nil without it. `apostrophe_step` of
     /// scripts/lm-rerank/rerank.py.
     let apostrophe: ApostropheStep?
+    /// The weight of the personal part in the combined score (docs/personal-word-counts-design.md,
+    /// "Ranking outside the engine"): `PersonalLearningSettings.english.personalWeight` in the
+    /// keyboard. The engine score already holds the personal part once.
+    var personalWeight: Double = 0
 
     /// The step that compares the choice with the readings of the same typed letters and other
     /// apostrophes, the twins, as "it's going" for the typed "its going".
@@ -227,9 +234,11 @@ struct RerankRule: Equatable {
         weight: 1.0, marginFromTyped: 24, marginToTyped: 0, marginOther: 2, usesSpaceAfter: true,
         apostrophe: ApostropheStep(scope: .firstWordOfSpan, score: .modelLessSlipCost, margin: 1))
 
-    /// Engine score plus the weighted model score.
+    /// Engine score plus the weighted model score, plus the weighted personal part when the
+    /// personal weight is not 0.
     func combined(_ reading: EnglishReading, _ score: CandidateScore) -> Double {
-        reading.score + weight * (score.logProbability + (usesSpaceAfter ? score.spaceAfter : 0.0))
+        let value = reading.score + weight * (score.logProbability + (usesSpaceAfter ? score.spaceAfter : 0.0))
+        return personalWeight == 0 ? value : value + personalWeight * reading.personal
     }
 
     /// The index of the reading to show. `scores` holds one score per reading, in the same

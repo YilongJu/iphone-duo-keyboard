@@ -1,0 +1,12 @@
+hn/dev 170d067ce1a1f10e: {"calls": 9025, "keys": 5651, "keys_with_previous_word": 5476, "keys_checked_against_precompute": 175, "old_keys": 270, "seconds": 3.5213549120235257}
+blogs/dev 33e932e9a44f2693: {"calls": 8424, "keys": 4200, "keys_with_previous_word": 4083, "keys_checked_against_precompute": 117, "old_keys": 221, "seconds": 2.6807373799965717}
+
+real	0m8.205s
+user	0m6.217s
+sys	0m0.467s
+hn/dev 170d067ce1a1f10e sim: 9025 strip calls, 7451 with a previous word, 5651 distinct keys
+hn/dev 170d067ce1a1f10e precompute: 270 strip keys, 0 with a previous word
+hn/dev 170d067ce1a1f10e repaired: 5651 strip keys, 5476 with a previous word
+blogs/dev 33e932e9a44f2693 sim: 8424 strip calls, 7288 with a previous word, 4200 distinct keys
+blogs/dev 33e932e9a44f2693 precompute: 221 strip keys, 0 with a previous word
+blogs/dev 33e932e9a44f2693 repaired: 4200 strip keys, 4083 with a previous word

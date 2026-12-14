@@ -1,0 +1,4 @@
+{"name": "baseline", "store": null}
+{"name": "mdi g1 mu100", "store": {"mode": "mdi", "gamma": 1.0, "mu": 100.0}, "personal_weight": 0.0, "prediction_weight": 1.0}
+{"name": "count g1 k1", "store": {"mode": "count", "gamma": 1.0, "kappa": 1.0}, "personal_weight": 0.0, "prediction_weight": 1.0}
+{"name": "count g0.5 k1", "store": {"mode": "count", "gamma": 0.5, "kappa": 1.0}, "personal_weight": 0.0, "prediction_weight": 1.0}

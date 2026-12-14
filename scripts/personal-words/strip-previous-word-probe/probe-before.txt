@@ -1,0 +1,6 @@
+hn/dev 170d067ce1a1f10e sim: 9025 strip calls, 0 with a previous word, 270 distinct keys
+hn/dev 170d067ce1a1f10e precompute: 270 strip keys, 0 with a previous word
+hn/dev 170d067ce1a1f10e repaired: no file /mnt/d/Github/iphone-duo-keyboard/build/personal-words/bench_en/strip/hn/dev/170d067ce1a1f10e.json
+blogs/dev 33e932e9a44f2693 sim: 8424 strip calls, 0 with a previous word, 221 distinct keys
+blogs/dev 33e932e9a44f2693 precompute: 221 strip keys, 0 with a previous word
+blogs/dev 33e932e9a44f2693 repaired: no file /mnt/d/Github/iphone-duo-keyboard/build/personal-words/bench_en/strip/blogs/dev/33e932e9a44f2693.json

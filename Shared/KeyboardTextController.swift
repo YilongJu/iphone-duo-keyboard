@@ -15,6 +15,10 @@ protocol KeyboardDocument: AnyObject {
     var documentIdentifier: UUID { get }
     /// False for a field that asks for no autocorrection, such as a web address field.
     var allowsAutocorrection: Bool { get }
+    /// False for a field whose words the personal word counts must not keep: a field without
+    /// autocorrection, and a field for a password, a user name or a code, also while it shows
+    /// its text.
+    var allowsLearning: Bool { get }
     /// Puts text at the cursor. Marked text that the field holds is replaced by it.
     func insertText(_ text: String)
     func deleteBackward()
@@ -233,6 +237,18 @@ final class EngineSpellChecker: SpellChecking {
         guard on != workAreaIsOn else { return }
         workAreaIsOn = on
         engine.setSupplement(on ? workArea.supplement : nil)
+        // The supplement took the personal table off and changed the numbers of its words.
+        personalLearner?.englishWordNumbersChanged()
+    }
+
+    /// The personal word counts whose English table the engine uses. The learner keeps the table
+    /// of the engine up to date, also after a change of the work area.
+    private(set) weak var personalLearner: PersonalLearner?
+
+    /// Lets `learner` set the personal table of this checker's engine.
+    func attach(_ learner: PersonalLearner) {
+        personalLearner = learner
+        learner.attachEnglish(engine)
     }
 
     func reading(previousWord: String, typed: String, textBefore: String) -> String? {
@@ -581,7 +597,100 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     }
     private let makePinyinEngine: @MainActor () -> PinyinEngine
     /// The dictionary loads on the first switch to Chinese, so English typing does not pay for the load.
-    private lazy var pinyinEngine: PinyinEngine = makePinyinEngine()
+    private lazy var pinyinEngine: PinyinEngine = loadPinyinEngine()
+    private var pinyinEngineLoaded = false
+
+    /// The personal word counts, which learn the words that the person commits in Chinese and
+    /// English (docs/personal-word-counts-design.md). Nil learns nothing, as in the unit tests and
+    /// the app's preview keyboard. The owner sets it before the first key press.
+    var personalLearner: PersonalLearner? {
+        didSet { precondition(!pinyinEngineLoaded, "set the personal learner before the Pinyin engine loads") }
+    }
+    /// The first candidate that the row showed for all the letters of the unit of picks that runs
+    /// now. The store compares it with the committed text to find the fixed words.
+    private var sessionFirstCandidate: String?
+    /// The text field of the last Chinese unit. A unit in another field has no word before it.
+    private var learnedDocument: UUID?
+    /// The picks of the last finished Chinese unit, its first candidate, and the
+    /// `PersonalLanguageLearner.pendingVersion` of its waiting unit (nil when it taught nothing).
+    /// A take-back of its last pick lets the picks before it run again.
+    private var lastFinishedUnit: (picks: [PinyinCandidate], first: String?, version: Int?)?
+
+    /// True when the picks of `finished` can run again without a count twice: the unit taught
+    /// nothing, or its unit still waits, so the take-back cancels it.
+    private func finishedUnitStillWaits(_ finished: (picks: [PinyinCandidate], first: String?, version: Int?)) -> Bool {
+        guard let version = finished.version else { return true }
+        guard let chinese = personalLearner?.chinese else { return false }
+        return chinese.pending != nil && chinese.pendingVersion == version
+    }
+
+    private func loadPinyinEngine() -> PinyinEngine {
+        let engine = makePinyinEngine()
+        pinyinEngineLoaded = true
+        if let personalLearner {
+            engine.usesLearnedWords = personalLearner.settings.keepsOldPinyinMemory
+            if let decoder = engine.decoder { personalLearner.attachChinese(decoder) }
+        }
+        return engine
+    }
+
+    /// The learner of the Chinese words in this field, or nil: a field without autocorrection, and
+    /// a field for a password, a user name or a code, teach nothing (`KeyboardDocument.allowsLearning`).
+    private var chineseLearner: PersonalLearner? {
+        guard let personalLearner, personalLearner.chinese != nil, document.allowsLearning else { return nil }
+        return personalLearner
+    }
+
+    /// The learner of the English words in this field, or nil.
+    private var englishLearner: PersonalLearner? {
+        guard let personalLearner, personalLearner.english != nil, document.allowsLearning else { return nil }
+        return personalLearner
+    }
+
+    /// The candidates picked since the buffer was last empty, as (spelling, text).
+    private var sessionPickTexts: [(spelling: String, word: String)] {
+        sessionPicks.map { ($0.spelling, $0.word) }
+    }
+
+    /// Ends the unit of picks: the store learns the picked candidates, when there are any
+    /// (`PersonalLearner.learnChineseUnit`). Call it before `sessionPicks` empties.
+    private func finishChineseUnit() {
+        defer { sessionFirstCandidate = nil }
+        guard !sessionPicks.isEmpty else { return }
+        lastFinishedUnit = (sessionPicks, sessionFirstCandidate, nil)
+        guard let personalLearner, personalLearner.chinese != nil else { return }
+        guard let learner = chineseLearner, let first = sessionFirstCandidate else {
+            personalLearner.breakChineseChain()
+            return
+        }
+        if learnedDocument != document.documentIdentifier {
+            learner.breakChineseChain()
+            learnedDocument = document.documentIdentifier
+        }
+        learner.learnChineseUnit(picks: sessionPickTexts, first: first)
+        if let chinese = learner.chinese, chinese.pending != nil {
+            lastFinishedUnit = (sessionPicks, first, chinese.pendingVersion)
+        }
+    }
+
+    /// Text that the store does not learn came between two Chinese units, as an English word, plain
+    /// letters or an emoji, so the next unit has no word before it.
+    private func breakChineseChain() {
+        personalLearner?.breakChineseChain()
+    }
+
+    /// Lets the Pinyin engine read after the word before the letters, when the settings ask for it
+    /// (`PersonalLearningSettings.readsAfterPreviousWord`).
+    private func updateWordBeforePinyin() {
+        guard let personalLearner, personalLearner.chinese != nil else { return }
+        pinyinEngine.wordBefore = personalLearner.chineseWordBefore(picks: sessionPickTexts)
+    }
+
+    /// The keys that end a sentence. They clear the word before the next Chinese unit, as in the
+    /// benchmark (`SENTENCE_END` of scripts/personal-words/bench_zh/common.py).
+    private static let sentenceEndKeys: Set<String> = [
+        ".", "!", "?", "\n", KeyboardTextLogic.lineSeparator, "\u{3002}", "\u{FF01}", "\u{FF1F}", "\u{2026}",
+    ]
 
     /// The emoji that the candidate row offers for a word.
     private let emojiSuggestions: EmojiSuggestions
@@ -648,8 +757,21 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         didSet {
             keyboardView.canUndo = history.canUndo
             keyboardView.showsRedo = history.canRedo
+            if !history.canRedo, !stepsTakenBack.isEmpty { stepsTakenBack = [:] }
         }
     }
+
+    /// What the Backward key changed beside the field, by the count of the Redo key's steps right
+    /// after the take-back: the waiting units of the personal word counts and the Chinese picks of
+    /// the unit that runs, as they stood before the take-back. The Redo key of that step brings
+    /// them back.
+    private struct StateBeforeTakeBack {
+        let learning: PersonalLearner.WaitingState?
+        let sessionPicks: [PinyinCandidate]
+        let sessionFirstCandidate: String?
+    }
+
+    private var stepsTakenBack: [Int: StateBeforeTakeBack] = [:]
 
     /// The edits of the action of the person that runs now.
     private struct OpenStep {
@@ -724,13 +846,50 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// Ends the step of an action of the person, and puts the step into the history.
     private func endHistoryAction() {
         openHistoryActions -= 1
-        guard openHistoryActions == 0, let open = openStep else { return }
+        guard openHistoryActions == 0 else { return }
+        // A unit that the action committed waits now: its place in the field lets a later delete
+        // or take-back of its text cancel it.
+        defer { personalLearner?.locateWaitingUnit(textBeforeCursor: committedTextBeforeCursor()) }
+        guard let open = openStep else { return }
         openStep = nil
         record(open)
     }
 
+    /// True while a delete into the text of the waiting unit of the personal word counts cancels
+    /// the unit: the delete key's plain delete and the Backward key's delete. A correction or a
+    /// space removal takes text out and puts it back, and cancels nothing.
+    private var deletesCancelWaitingUnit = false
+
+    /// Runs `body` with `deletesCancelWaitingUnit` true.
+    private func withDeletesCancellingWaitingUnit(_ body: () -> Void) {
+        let before = deletesCancelWaitingUnit
+        deletesCancelWaitingUnit = true
+        body()
+        deletesCancelWaitingUnit = before
+    }
+
+    /// Follows one edit for the place of the waiting unit of the personal word counts
+    /// (`PersonalLearner.charactersAfterWaitingUnit`).
+    private func noteEditForLearner(_ edit: DocumentEdit) {
+        guard let personalLearner else { return }
+        guard document.selectedText == nil else {
+            // The edit takes out the selection, whose place the keyboard does not know.
+            personalLearner.loseWaitingUnitPlace(cancels: false)
+            return
+        }
+        switch edit {
+        case .insert(let text):
+            personalLearner.noteInserted(text.count)
+        case .deleteBackward:
+            personalLearner.noteDeleted(cancels: deletesCancelWaitingUnit)
+        case .moveCursor, .unmark:
+            personalLearner.loseWaitingUnitPlace(cancels: false)
+        }
+    }
+
     /// Follows one edit of the document, right before the edit happens.
     private func noteEdit(_ edit: DocumentEdit) {
+        noteEditForLearner(edit)
         guard !appliesHistory else { return }
         guard var open = openStep else {
             // An edit outside an action of the person: a line of a test's report, the letters
@@ -870,6 +1029,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     private func clearHistory() {
         if !history.isEmpty { history.clear() }
         historyPlace = nil
+        // The cursor moved, or the text changed in a way the keyboard cannot follow.
+        personalLearner?.loseWaitingUnitPlace(cancels: false)
     }
 
     /// Takes the newest step of the history back (`back` true), or makes the step again that the
@@ -897,9 +1058,18 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             showNotice(back ? "Nothing to undo" : "Nothing to redo")
             return
         }
+        // The counts and the picks before the step changes them, for the Redo key of this step.
+        let stateBefore = StateBeforeTakeBack(
+            learning: personalLearner?.waitingState, sessionPicks: sessionPicks, sessionFirstCandidate: sessionFirstCandidate)
+        let redoState = back ? nil : stepsTakenBack[history.redoSteps.count]
         appliesHistory = true
         setAllText(nil)
-        sessionPicks = []
+        updateSessionPicks(back: back, takenOut: takenOut, putIn: putIn, lettersNow: lettersNow, lettersThen: lettersThen)
+        if back, !step.keeps.isEmpty {
+            // A take-back of a correction counts the typed words as the person's pick, when the
+            // correction's unit still waits.
+            personalLearner?.takeBackEnglish(typed: step.keeps, removing: takenOut.count)
+        }
         if !takenOut.isEmpty || !putIn.isEmpty {
             // The marked letters stand after the text of the step, so they leave the field first.
             if !markedPinyin.isEmpty {
@@ -907,8 +1077,13 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
                 document.setMarkedText("")
             }
             // Text that leaves the field leaves the typing speed, as with a delete. Text that
-            // comes back was not typed now, so it does not count.
-            deleteBackward(count: takenOut.count)
+            // comes back was not typed now, so it does not count. A take-back of a commit takes
+            // the text of the waiting unit out, which cancels the unit's counts.
+            if back, step.keeps.isEmpty {
+                withDeletesCancellingWaitingUnit { deleteBackward(count: takenOut.count) }
+            } else {
+                deleteBackward(count: takenOut.count)
+            }
             if !putIn.isEmpty {
                 withoutTypingCount { document.insertText(putIn) }
             }
@@ -923,6 +1098,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         appliesHistory = false
         if back {
             history.stepBack()
+            stepsTakenBack[history.redoSteps.count] = stateBefore
             // The person took a correction back, so the keyboard keeps the words as typed, as
             // after a delete right after a correction.
             for word in step.keeps { spellChecker.learn(word) }
@@ -932,8 +1108,39 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             }
         } else {
             history.stepForward()
+            // The step comes back with the counts and the picks that it had.
+            if let redoState {
+                if let learning = redoState.learning { personalLearner?.restore(learning) }
+                sessionPicks = redoState.sessionPicks
+                sessionFirstCandidate = redoState.sessionFirstCandidate
+            }
         }
         markHistoryPlace()
+    }
+
+    /// The Chinese picks of the unit that runs after a step of the Backward key (`back`) or of the
+    /// Redo key. A step that changes only the letters keeps the picks. A take-back of the last
+    /// pick, with letters left, takes that pick out, and when the pick ended the unit, the picks
+    /// before it run again. Any other step ends the unit without a count. The Redo key brings
+    /// back the picks of its step afterwards (`stepsTakenBack`).
+    private func updateSessionPicks(back: Bool, takenOut: String, putIn: String, lettersNow: String, lettersThen: String) {
+        if takenOut.isEmpty, putIn.isEmpty { return }
+        if back, putIn.isEmpty, !lettersThen.isEmpty {
+            if let last = sessionPicks.last, last.word == takenOut {
+                sessionPicks.removeLast()
+                if sessionPicks.isEmpty { sessionFirstCandidate = nil }
+                return
+            }
+            if lettersNow.isEmpty, sessionPicks.isEmpty, let finished = lastFinishedUnit,
+               let last = finished.picks.last, last.word == takenOut, finishedUnitStillWaits(finished) {
+                sessionPicks = Array(finished.picks.dropLast())
+                sessionFirstCandidate = sessionPicks.isEmpty ? nil : finished.first
+                lastFinishedUnit = nil
+                return
+            }
+        }
+        sessionPicks = []
+        sessionFirstCandidate = nil
     }
 
     private func setChineseMode(_ on: Bool) {
@@ -1038,6 +1245,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     private func abandonPinyinLetters() {
         markedPinyin = ""
         document.unmarkText()
+        finishChineseUnit()
+        breakChineseChain()
         sessionPicks = []
         pinyinBuffer = ""
         refreshCandidates()
@@ -1180,6 +1389,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     /// The caller passes a snapshot that `confirmedAllText()` just returned.
     private func replaceAllText(_ snapshot: AllText, typed: String? = nil, rawInsert: String? = nil) {
         openStep?.replacesAll = true
+        // All the text goes, also the text of the waiting unit of the personal word counts.
+        personalLearner?.loseWaitingUnitPlace(cancels: true)
         setAllText(nil)
         previousInsertWasSpace = false
         recentWord = nil
@@ -1241,6 +1452,9 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         clearSpaceRemoval()
         commitPinyinLetters()
         clearHistory()
+        // The keyboard goes away, so no take-back can follow: the waiting counts settle, and the
+        // stores go to their files.
+        personalLearner?.settleAndSave()
     }
 
     // MARK: Proofreading of a sentence
@@ -1412,6 +1626,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         if let modelLead, modelLead.letters == letters, modelLead.context == textBeforePinyinLetters {
             lead = (modelLead.engineFirst, modelLead.text)
         }
+        if !letters.isEmpty { updateWordBeforePinyin() }
         pinyinCandidates = letters.isEmpty ? [] : pinyinEngine.candidates(for: letters, modelLead: lead)
         englishWordLeads = !letters.isEmpty && openWordIsEnglish()
         if englishWordLeads {
@@ -1437,6 +1652,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         guard chineseMode, let chineseReranker, !letters.isEmpty else { return }
         let context = textBeforePinyinLetters
         if let last = lastModelRequest, last.letters == letters, last.context == context { return }
+        updateWordBeforePinyin()
         let readings = pinyinEngine.readingsForTheModel(of: letters)
         guard !readings.isEmpty else { return }
         lastModelRequest = (letters, context)
@@ -1601,6 +1817,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         previousInsertWasSpace = false
         lastCorrection = nil
         insertCommittedPinyin(characters)
+        // The store learns no prediction, because it has no letters. It stands between two units.
+        breakChineseChain()
         updateAutoShift()
     }
 
@@ -1622,8 +1840,14 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         clearProofreadSuggestion()
         clearSpaceRemoval()
         recentWord = nil
+        // Typed letters that are the waiting word, as after a delete of the space behind it, count
+        // once: the pick takes their place.
+        let replacesWaitingWord = !typed.isEmpty && (personalLearner?.waitingEnglishUnitEndsAtTheCursor ?? false)
         deleteBackward(count: typed.count)
         document.insertText(word + " ")
+        englishLearner?.learnEnglishPick(
+            word, previousWord: KeyboardTextLogic.wordBeforeSpace(at: String(before.dropLast(typed.count))),
+            replacesWaitingWord: replacesWaitingWord)
         lastCorrection = nil
         previousInsertWasSpace = true
         lastSpaceTime = ProcessInfo.processInfo.systemUptime
@@ -1640,6 +1864,9 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             guard let first = pinyinCandidates.first else { return }
             insertInPlaceOfMarkedPinyin(emoji)
             // The emoji ends the phrase of the picks before it, so the engine learns no phrase.
+            // The store learns the picks before it, and the emoji stands between two units.
+            finishChineseUnit()
+            breakChineseChain()
             sessionPicks = []
             pinyinBuffer.removeFirst(first.consumedLetters)
             refreshCandidates()
@@ -1663,10 +1890,15 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     private func selectCandidate(at index: Int) {
         guard pinyinCandidates.indices.contains(index) else { return }
         if index == 0, englishWordLeads {
-            commitEnglishWordInChineseSentence()
+            commitEnglishWordInChineseSentence(spaceBefore: false)
             return
         }
         let candidate = pinyinCandidates[index]
+        // The first pick of a unit sees the first candidate of all the letters: the first Chinese
+        // candidate, also when the typed letters lead the row as an English word.
+        if sessionPicks.isEmpty {
+            sessionFirstCandidate = (englishWordLeads ? pinyinCandidates.dropFirst().first : pinyinCandidates.first)?.word
+        }
         insertCommittedPinyin(candidate.word)
         pinyinEngine.learn(spelling: candidate.spelling, word: candidate.word)
         sessionPicks.append(candidate)
@@ -1679,6 +1911,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
                     spelling: sessionPicks.map { $0.spelling }.joined(separator: " "),
                     word: sessionPicks.map { $0.word }.joined())
             }
+            finishChineseUnit()
             sessionPicks = []
         }
         refreshCandidates()
@@ -1686,8 +1919,11 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
 
     /// Types the buffered letters as plain letters and empties the buffer.
     private func commitPinyinLetters() {
+        finishChineseUnit()
         sessionPicks = []
         guard !pinyinBuffer.isEmpty else { return }
+        // Plain letters are an English unit for the store: they teach nothing and stand between two units.
+        breakChineseChain()
         insertCommittedPinyin(pinyinBuffer)
         pinyinBuffer = ""
         refreshCandidates()
@@ -1741,7 +1977,7 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             if text == " " {
                 if englishWordLeads {
                     // The space ends the English word and goes in after it, as in English.
-                    commitEnglishWordInChineseSentence()
+                    commitEnglishWordInChineseSentence(spaceBefore: true)
                     insertWithSpaceRemoval(text, keepsSpace: keepsSpace)
                 } else if pinyinCandidates.isEmpty {
                     commitPinyinLetters()
@@ -1796,6 +2032,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     private func typeCharacter(_ text: String) {
         autoLanguageBeforeTyping(text)
         defer { autoLanguageAfterTyping(text) }
+        // The unit before the mark is learned first, as the mark commits it.
+        defer { if Self.sentenceEndKeys.contains(text) { breakChineseChain() } }
         let keepsSpace = takeKeptSpace()
         restoreSpace(beforeTyping: text)
         if chineseMode, handleChineseInput(text, keepsSpace: keepsSpace) {
@@ -1920,14 +2158,23 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             readsAsFirstLetters: pinyinEngine.readsAsFirstLetters(word))
     }
 
-    /// Types the waiting Pinyin letters as an English word and stays in Chinese mode. A space
-    /// goes in front of the word when it follows a Chinese character, as in "我用 python".
-    private func commitEnglishWordInChineseSentence() {
+    /// Types the waiting Pinyin letters as an English word and stays in Chinese mode. With
+    /// `spaceBefore`, a space goes in front of the word when it follows a Chinese character, as
+    /// in "我用 python ". The space key asks for that space, because it also puts a space after
+    /// the word. A tap on the candidate, a number key and a mark type the word with no space
+    /// before it, as in "我用python".
+    ///
+    /// The word teaches the personal word counts nothing: neither benchmark measured an English word
+    /// inside Chinese text. It stands between two Chinese units, as an English unit does in the
+    /// Chinese benchmark, so the next unit has no word before it.
+    private func commitEnglishWordInChineseSentence(spaceBefore: Bool) {
         let letters = pinyinBuffer
         let before = textBeforePinyinLetters
+        finishChineseUnit()
+        breakChineseChain()
         sessionPicks = []
         autoLanguageWord = nil
-        insertInPlaceOfMarkedPinyin(Self.followsChineseCharacter(before) ? " " + letters : letters)
+        insertInPlaceOfMarkedPinyin(spaceBefore && Self.followsChineseCharacter(before) ? " " + letters : letters)
         pinyinBuffer = ""
         refreshCandidates()
     }
@@ -2138,6 +2385,9 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     private func correctLastWord(beforeTyping terminator: String) {
         lastCorrection = nil
         guard KeyboardTextLogic.wordTerminators.contains(terminator) else { return }
+        // The word before the cursor is the waiting word read again, as after a delete of the
+        // space behind it, so it counts once (`PersonalLearner.learnEnglishWords`).
+        let rereads = personalLearner?.waitingEnglishUnitEndsAtTheCursor ?? false
         let earlier = recentWord
         let beforeSemicolon = wordBeforeSemicolon
         recentWord = nil
@@ -2166,6 +2416,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
                     openStep?.keeps = [cased]
                     showNotice("\(cased) \u{2192} \(form)")
                 }
+                learnEnglish(typed: [cased], shown: [cased], final: [form], before: String(before.dropLast(cased.count)),
+                             rereads: rereads)
             }
             return
         }
@@ -2180,6 +2432,11 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             // reading cannot change it either.
             if followedBySpace, !justBroughtBack {
                 recentWord = RecentWord(typed: word, shown: word, context: contextAfterSpace())
+            }
+            // A word brought back right now counts already, as the take-back's pick.
+            if !justBroughtBack {
+                learnEnglish(typed: [word], shown: [word], final: [word], before: String(before.dropLast(word.count)),
+                             rereads: rereads)
             }
             return
         }
@@ -2244,6 +2501,8 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
             openStep?.keeps = shownSpan.split(separator: " ").map(String.init)
             showNotice("\(shownSpan) \u{2192} \(final)")
         }
+        learnEnglish(typed: typedWords.map(String.init), shown: shownSpan.split(separator: " ").map(String.init),
+                     final: finalWords.map(String.init), before: span.textBefore, rereads: rereads)
         // After a correction that joined or split words, the last shown word counts as typed
         // that way, so the next correction does not take the same keys apart again.
         let sameCount = finalWords.count == typedWords.count
@@ -2257,6 +2516,18 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
                 typed: sameCount ? typedWord : String(last), shown: String(last),
                 context: String((document.textBeforeCursor + ";").suffix(Self.recentContextLength)))
         }
+    }
+
+    /// Teaches the personal word counts a finished English word (`PersonalLearner.learnEnglishWords`).
+    /// `before` is the field's text right before the span. A comma that the keyboard read in place
+    /// of a letter is no part of a word. `rereads` is true when the span's word is the waiting word.
+    private func learnEnglish(typed: [String], shown: [String], final: [String], before: String, rereads: Bool) {
+        guard let learner = englishLearner, !final.isEmpty, !shown.isEmpty else { return }
+        func withoutComma(_ words: [String]) -> [String] {
+            words.map { $0.count > 1 && $0.hasSuffix(",") ? String($0.dropLast()) : $0 }
+        }
+        learner.learnEnglishWords(typed: withoutComma(typed), shown: withoutComma(shown), final: withoutComma(final),
+                                  previousWord: KeyboardTextLogic.wordBeforeSpace(at: before), rereadsWaitingWord: rereads)
     }
 
     /// The keys the person pressed for `word`, the correctable word right before the cursor.
@@ -2352,9 +2623,11 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         recentWord = nil
         let typed = correction.corrected + correction.terminator
         guard document.textBeforeCursor.hasSuffix(typed) else { return false }
+        let words = correction.original.split(separator: " ").map(String.init)
+        // The typed words count as the person's pick, in place of the correction.
+        personalLearner?.takeBackEnglish(typed: words, removing: typed.count)
         deleteBackward(count: typed.count)
         document.insertText(correction.original)
-        let words = correction.original.split(separator: " ").map(String.init)
         for word in words { spellChecker.learn(word) }
         broughtBack = Set(words.map { $0.lowercased() })
         showNotice(takeBackNotice(words))
@@ -2463,6 +2736,12 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
                 autoLanguageWord = word.count > 1 ? String(word.dropLast()) : nil
             }
             pinyinBuffer.removeLast()
+            if pinyinBuffer.isEmpty {
+                // The picks before the deleted letters are the whole unit now, and a delete of
+                // their text can still cancel it.
+                finishChineseUnit()
+                sessionPicks = []
+            }
             refreshCandidates()
             return
         }
@@ -2472,12 +2751,71 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
         }
         previousInsertWasSpace = false
         // A mark that ended a word gives a correction and no space removal, so at most one of
-        // the two is there to bring back.
+        // the two is there to bring back. A plain delete into the text of the waiting unit of
+        // the personal word counts cancels its counts.
         if !undoSpaceRemoval(), !undoLastCorrection() {
-            document.deleteBackward()
+            withDeletesCancellingWaitingUnit { document.deleteBackward() }
         }
         recentWord = nil
         updateAutoShift()
+    }
+
+    /// Shift with the backspace. Pinyin letters that wait lose the letters of their last
+    /// character (`PinyinEngine.lettersOfLastCharacter`), or all of them while the first
+    /// candidate is the letters as an English word. With no letters waiting, the text before
+    /// the cursor loses its last word (`KeyboardTextLogic.wordDeleteLength`), in both languages.
+    /// The chord is a plain delete: it takes back no correction and brings back no space.
+    func keyboardViewDeleteWordBackward(_ keyboardView: KeyboardView) {
+        beginTypingAction(typing: true)
+        defer { endTypingAction() }
+        clearProofreadSuggestion()
+        defer { proofreadAfterAPause() }
+        guard pending == nil else { return }
+        openStep?.isDelete = true
+        keptSpaceContext = nil
+        if !pinyinBuffer.isEmpty {
+            let count = englishWordLeads ? pinyinBuffer.count : pinyinEngine.lettersOfLastCharacter(in: pinyinBuffer)
+            dropFromAutoLanguageSentence(count)
+            if let word = autoLanguageWord, pinyinBuffer.lowercased() == word {
+                autoLanguageWord = word.count > count ? String(word.dropLast(count)) : nil
+            }
+            pinyinBuffer.removeLast(count)
+            if pinyinBuffer.isEmpty {
+                // The picks before the deleted letters are the whole unit now, and a delete of
+                // their text can still cancel it.
+                finishChineseUnit()
+                sessionPicks = []
+            }
+            refreshCandidates()
+            return
+        }
+        if let snapshot = confirmedAllText() {
+            replaceAllText(snapshot)
+            return
+        }
+        previousInsertWasSpace = false
+        lastCorrection = nil
+        clearSpaceRemoval()
+        if let selected = document.selectedText, !selected.isEmpty {
+            // The field deletes the selection, as with the backspace alone.
+            dropFromAutoLanguageSentence(1)
+            withDeletesCancellingWaitingUnit { document.deleteBackward() }
+        } else {
+            let count = KeyboardTextLogic.wordDeleteLength(before: document.textBeforeCursor)
+            dropFromAutoLanguageSentence(count)
+            withDeletesCancellingWaitingUnit { deleteBackward(count: count) }
+        }
+        recentWord = nil
+        updateAutoShift()
+    }
+
+    /// Follows a delete of `count` characters in the open sentence of the auto language mode, as
+    /// that many presses of the backspace would.
+    private func dropFromAutoLanguageSentence(_ count: Int) {
+        guard case .open(let stream, let previousWasChinese) = autoLanguageSentence, count > 0 else { return }
+        // Each press drops one letter of the stream, and a press on an empty stream closes it.
+        autoLanguageSentence = count > stream.count
+            ? .idle : .open(stream: String(stream.dropLast(count)), previousWasChinese: previousWasChinese)
     }
 
     func keyboardViewReturn(_ keyboardView: KeyboardView) {
