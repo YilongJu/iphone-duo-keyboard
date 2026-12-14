@@ -36,7 +36,8 @@ enum Changelog {
 
     /// The entries of a changelog text in the form of docs/changelog.md. An entry starts with
     /// a line "## Build N". The text before the first entry describes the file and is left out.
-    /// - A line "Commit ..." is the entry's detail.
+    /// - A line "Commit `...`" after an empty line is the entry's detail, at the start or the end
+    ///   of the entry.
     /// - A line that is all bold, as "**What you notice**", is a heading.
     /// - A line that starts with "- " starts a bullet, and the lines after it belong to it.
     /// - Lines that start with "|" are the rows of a table. The row of dashes is left out.
@@ -56,7 +57,7 @@ enum Changelog {
             let last = entries.count - 1
             if line.isEmpty {
                 continues = false
-            } else if line.hasPrefix("Commit "), entries[last].detail == nil, entries[last].blocks.isEmpty {
+            } else if line.hasPrefix("Commit `"), !continues, entries[last].detail == nil {
                 entries[last].detail = line
             } else if line.hasPrefix("**"), line.hasSuffix("**"), line.count > 4, !line.dropFirst(2).dropLast(2).contains("**") {
                 entries[last].blocks.append(.heading(String(line.dropFirst(2).dropLast(2))))

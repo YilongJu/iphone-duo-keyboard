@@ -238,7 +238,7 @@ final class ProxyDocument: KeyboardDocument {
     ]
 
     var allowsLearning: Bool {
-        guard allowsAutocorrection, proxy.isSecureTextEntry != true else { return false }
+        guard proxy.isSecureTextEntry != true else { return false }
         guard let contentType = proxy.textContentType.flatMap({ $0 }) else { return true }
         return !Self.privateContentTypes.contains(contentType)
     }

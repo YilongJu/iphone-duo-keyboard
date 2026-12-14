@@ -15,9 +15,9 @@ protocol KeyboardDocument: AnyObject {
     var documentIdentifier: UUID { get }
     /// False for a field that asks for no autocorrection, such as a web address field.
     var allowsAutocorrection: Bool { get }
-    /// False for a field whose words the personal word counts must not keep: a field without
-    /// autocorrection, and a field for a password, a user name or a code, also while it shows
-    /// its text.
+    /// False for a field whose words the personal word counts must not keep: a field for a
+    /// password, a user name or a code, also while it shows its text. The controller also learns
+    /// nothing in a field without autocorrection.
     var allowsLearning: Bool { get }
     /// Puts text at the cursor. Marked text that the field holds is replaced by it.
     func insertText(_ text: String)
@@ -635,17 +635,20 @@ final class KeyboardTextController: NSObject, KeyboardViewDelegate {
     }
 
     /// The learner of the Chinese words in this field, or nil: a field without autocorrection, and
-    /// a field for a password, a user name or a code, teach nothing (`KeyboardDocument.allowsLearning`).
+    /// a field for a password, a user name or a code (`KeyboardDocument.allowsLearning`), teach
+    /// nothing.
     private var chineseLearner: PersonalLearner? {
-        guard let personalLearner, personalLearner.chinese != nil, document.allowsLearning else { return nil }
+        guard let personalLearner, personalLearner.chinese != nil, fieldTeaches else { return nil }
         return personalLearner
     }
 
     /// The learner of the English words in this field, or nil.
     private var englishLearner: PersonalLearner? {
-        guard let personalLearner, personalLearner.english != nil, document.allowsLearning else { return nil }
+        guard let personalLearner, personalLearner.english != nil, fieldTeaches else { return nil }
         return personalLearner
     }
+
+    private var fieldTeaches: Bool { document.allowsAutocorrection && document.allowsLearning }
 
     /// The candidates picked since the buffer was last empty, as (spelling, text).
     private var sessionPickTexts: [(spelling: String, word: String)] {
