@@ -22,8 +22,9 @@ build holds its own entry. The line with the commit and the upload time follows 
   with how common the word is in general. Build 93 added a fixed bonus for each word's uses. The
   real engine checked both methods on 8 development writers, and the blended formula ranks
   higher at every strip size from 1 to 5.
-- Every unit test now has a time limit of 5 minutes, and the language model test has 45
-  minutes. A test that hangs fails by name, and the run keeps the test result bundle.
+- Every unit test now has a time limit of 5 minutes. The typing evaluation tests have 30
+  minutes each, and the language model test has 45 minutes. A test that hangs fails by name,
+  and the run keeps the test result bundle.
 
 ## Build 93
 
