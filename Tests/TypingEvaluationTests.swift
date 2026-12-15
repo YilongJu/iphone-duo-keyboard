@@ -124,10 +124,11 @@ final class TypingEvaluationTests: XCTestCase {
         return model
     }
 
-    /// Every test of this class calls this first. A test types thousands of cases and takes
-    /// minutes, more than the 5 minutes the workflow gives other tests (.github/workflows/build.yml).
+    /// Every test of this class calls this first. A test types thousands of cases twice and took
+    /// more than 30 minutes on a GitHub simulator, far more than the 5 minutes the workflow gives
+    /// other tests. Each test runs in its own job of .github/workflows/build.yml, which stops at 120 minutes.
     private func folders() throws -> (cases: URL, output: URL) {
-        executionTimeAllowance = 30 * 60
+        executionTimeAllowance = 110 * 60
         let environment = ProcessInfo.processInfo.environment
         guard let cases = environment["TYPING_CASES_DIR"], let output = environment["TYPING_OUTPUT_DIR"] else {
             throw XCTSkip("TYPING_CASES_DIR and TYPING_OUTPUT_DIR are not set")

@@ -60,7 +60,7 @@ jobs:
   tests:
     name: Layout check and unit tests
     runs-on: xcode-27
-    # A run of every suite, the typing evaluation included, can pass 60 minutes.
+    # The language model test alone takes about 32 minutes. The typing evaluation runs in its own jobs.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -77,31 +77,28 @@ jobs:
       - name: Run the unit tests in a simulator
         env:
           # xcodebuild hands a variable to the test process when its name starts with TEST_RUNNER_.
-          # The typing evaluation reads its cases from the first folder and writes to the second.
-          TEST_RUNNER_TYPING_CASES_DIR: ${{ github.workspace }}/scripts/typing-evaluation/cases
-          TEST_RUNNER_TYPING_OUTPUT_DIR: ${{ github.workspace }}/build/typing-evaluation/shipping-keyboard
           # The language model test writes its result lines to this folder.
           TEST_RUNNER_LANGUAGE_MODEL_OUTPUT_DIR: ${{ github.workspace }}/build/language-model-test
           SUITES: ${{ inputs.suites }}
         run: |
           set -o pipefail
+          # The typing evaluation runs in the jobs "Typing evaluation", one job for each of its tests.
           only=()
-          for suite in $SUITES; do only+=("-only-testing:DuoKeyboardTests/$suite"); done
-          udid=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          devices = json.load(sys.stdin)["devices"]
-          for runtime in sorted(devices, reverse=True):
-              for device in devices[runtime]:
-                  if device["name"].startswith("iPhone 17"):
-                      print(device["udid"])
-                      sys.exit(0)
-          sys.exit("simulator not found: iPhone 17")
-          ')
+          for suite in $SUITES; do
+            if [ "$suite" != TypingEvaluationTests ]; then only+=("-only-testing:DuoKeyboardTests/$suite"); fi
+          done
+          if [ -n "$SUITES" ] && [ ${#only[@]} -eq 0 ]; then
+            echo "The chosen suites hold only TypingEvaluationTests, which runs in its own jobs."
+            exit 0
+          fi
+          skip=()
+          if [ -z "$SUITES" ]; then skip=(-skip-testing:DuoKeyboardTests/TypingEvaluationTests); fi
+          udid=$(python3 scripts/ci/simulator_udid.py)
           xcodebuild test \
             -project DuoKeyboard.xcodeproj \
             -scheme DuoKeyboard \
             -destination "platform=iOS Simulator,id=$udid" \
-            -derivedDataPath build-test "${only[@]}" \
+            -derivedDataPath build-test "${only[@]}" "${skip[@]}" \
             -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
             -resultBundlePath build-test/tests.xcresult | xcbeautify
       # A test past its time allowance fails by name, and the result bundle holds its spindump.
@@ -136,9 +133,83 @@ jobs:
           name: language-model-test-simulator
           path: build/language-model-test/simulator.txt
           if-no-files-found: error
-      - name: Score the shipping keyboard on the typing test cases
-        # A run of chosen suites without TypingEvaluationTests writes no typing outputs.
-        if: inputs.suites == '' || contains(inputs.suites, 'TypingEvaluationTests')
+
+  typing-evaluation:
+    name: Typing evaluation (${{ matrix.test }})
+    # A run of chosen suites without TypingEvaluationTests skips the typing evaluation.
+    if: inputs.suites == '' || contains(inputs.suites, 'TypingEvaluationTests')
+    runs-on: xcode-27
+    # Each test types thousands of cases twice, with the model and with the engine alone. The
+    # English cases took more than 30 minutes on 2026-12-15.
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - testEnglishCasesThroughTheTypingController
+          - testEnglishSymbolCasesThroughTheTypingController
+          - testEnglishCommaSlipCasesThroughTheTypingController
+          - testEnglishDomainCasesThroughTheTypingController
+          - testEnglishApostropheWordCasesThroughTheTypingController
+          - testPinyinCasesThroughThePinyinEngine
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Fetch the llama.cpp framework and the language model
+        run: bash scripts/ci/fetch_language_model.sh
+      - name: Generate the Xcode project
+        run: xcodegen generate
+      - name: Run the typing evaluation test in a simulator
+        env:
+          # xcodebuild hands a variable to the test process when its name starts with TEST_RUNNER_.
+          # The typing evaluation reads its cases from the first folder and writes to the second.
+          TEST_RUNNER_TYPING_CASES_DIR: ${{ github.workspace }}/scripts/typing-evaluation/cases
+          TEST_RUNNER_TYPING_OUTPUT_DIR: ${{ github.workspace }}/build/typing-evaluation/shipping-keyboard
+          TEST: ${{ matrix.test }}
+        run: |
+          set -o pipefail
+          udid=$(python3 scripts/ci/simulator_udid.py)
+          xcodebuild test \
+            -project DuoKeyboard.xcodeproj \
+            -scheme DuoKeyboard \
+            -destination "platform=iOS Simulator,id=$udid" \
+            -derivedDataPath build-test "-only-testing:DuoKeyboardTests/TypingEvaluationTests/$TEST" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+            -resultBundlePath build-test/tests.xcresult | xcbeautify
+      - name: Pack the test result bundle
+        if: failure() || cancelled()
+        run: |
+          if [ -d build-test/tests.xcresult ]; then
+            ditto -c -k --keepParent build-test/tests.xcresult tests-xcresult.zip
+          else
+            echo "xcodebuild wrote no result bundle."
+          fi
+      - uses: actions/upload-artifact@v7
+        if: failure() || cancelled()
+        with:
+          name: tests-xcresult-${{ matrix.test }}
+          path: tests-xcresult.zip
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        with:
+          name: typing-outputs-${{ matrix.test }}
+          path: build/typing-evaluation/shipping-keyboard
+          if-no-files-found: error
+
+  typing-score:
+    name: Score the shipping keyboard on the typing test cases
+    needs: typing-evaluation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: typing-outputs-*
+          merge-multiple: true
+          path: build/typing-evaluation/shipping-keyboard
+      - name: Score the outputs
         run: |
           set -euo pipefail
           cases=scripts/typing-evaluation/cases
@@ -163,7 +234,6 @@ jobs:
               --json "$outputs/english-comma-slip.$half.summary.json"
           done
       - uses: actions/upload-artifact@v7
-        if: always() && (inputs.suites == '' || contains(inputs.suites, 'TypingEvaluationTests'))
         with:
           name: typing-evaluation-shipping-keyboard
           path: build/typing-evaluation/shipping-keyboard
