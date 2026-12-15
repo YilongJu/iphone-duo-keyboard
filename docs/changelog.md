@@ -7,6 +7,24 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 94
+
+**What you notice**
+
+- In English, the words you use move up in the prediction strip a little more often. On 8 test
+  writers, the first strip word after one letter is right 31.5 percent of the time, up from
+  30.9 percent in build 93. The right word is among the first 5 strip words 56.8 percent of the
+  time, up from 55.8 percent.
+
+**Behind it**
+
+- The English word counts now use the blended formula that Chinese uses: a word's own uses mix
+  with how common the word is in general. Build 93 added a fixed bonus for each word's uses. The
+  real engine checked both methods on 8 development writers, and the blended formula ranks
+  higher at every strip size from 1 to 5.
+- Every unit test now has a time limit of 5 minutes, and the language model test has 45
+  minutes. A test that hangs fails by name, and the run keeps the test result bundle.
+
 ## Build 93
 
 **What you notice**

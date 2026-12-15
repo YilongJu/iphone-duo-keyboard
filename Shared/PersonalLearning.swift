@@ -103,7 +103,9 @@ struct PersonalLearningSettings: Equatable {
 
     /// The values of the keyboard: the leaders of the development sweeps of the benchmark
     /// (build/personal-words/bench_zh/results/dev-edge.md and
-    /// build/personal-words/bench_en/results/sweep-dev-capacity.md). The capacity of 2000 words
+    /// build/personal-words/bench_en/results/sweep-dev-capacity.md). In English the real engine
+    /// on 8 development persons puts mode mdi with gamma 0.5 ahead of mode count at every strip
+    /// size from 1 to 5 (scripts/personal-words/run_stage_b_mdi_en.sh). The capacity of 2000 words
     /// keeps the memory of both stores near 15 MB (scripts/store-memory) and loses at most 0.1
     /// percentage points of accuracy against 20000 words in either language.
     static let keyboard = PersonalLearningSettings(
@@ -121,7 +123,7 @@ struct PersonalLearningSettings: Equatable {
         keepsOldPinyinMemory: true,
         english: PersonalLanguageSettings(
             store: PersonalWordsSettings(
-                mode: .count, gamma: 0.75, mu: 100, kappa: 3, gammaPair: 1, kappaPair: 1, lambda: 0.1, beta: 0.5,
+                mode: .mdi, gamma: 0.5, mu: 100, kappa: 1, gammaPair: 1, kappaPair: 1, lambda: 0.1, beta: 0.5,
                 halfLife: 2000, minUses: 2, cap: 5, capacity: 2000, pickIncrement: 1, defaultIncrement: 0.5,
                 typedIncrement: 1, correctedIncrement: 0.5),
             // The English benchmark has no table rules, so these leave every value as the store gives it.

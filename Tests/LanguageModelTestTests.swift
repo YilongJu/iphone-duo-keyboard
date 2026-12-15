@@ -10,6 +10,9 @@ import XCTest
 @MainActor
 final class LanguageModelTestTests: XCTestCase {
     func testTheBundledModelLoadsAndEveryStepRuns() async throws {
+        // The run on a GitHub simulator takes about 32 minutes, more than the 5 minutes the
+        // workflow gives every other test (.github/workflows/build.yml).
+        executionTimeAllowance = 45 * 60
         var lines: [String] = []
         for await line in BundledLanguageModelTest().resultLines() {
             lines.append(line)

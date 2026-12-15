@@ -101,7 +101,24 @@ jobs:
             -project DuoKeyboard.xcodeproj \
             -scheme DuoKeyboard \
             -destination "platform=iOS Simulator,id=$udid" \
-            -derivedDataPath build-test "${only[@]}" | xcbeautify
+            -derivedDataPath build-test "${only[@]}" \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+            -resultBundlePath build-test/tests.xcresult | xcbeautify
+      # A test past its time allowance fails by name, and the result bundle holds its spindump.
+      - name: Pack the test result bundle
+        if: failure() || cancelled()
+        run: |
+          if [ -d build-test/tests.xcresult ]; then
+            ditto -c -k --keepParent build-test/tests.xcresult tests-xcresult.zip
+          else
+            echo "xcodebuild wrote no result bundle."
+          fi
+      - uses: actions/upload-artifact@v7
+        if: failure() || cancelled()
+        with:
+          name: tests-xcresult
+          path: tests-xcresult.zip
+          if-no-files-found: warn
       - name: Show the language model test of the simulator
         if: always()
         env:
