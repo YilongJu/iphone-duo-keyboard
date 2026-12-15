@@ -1,0 +1,124 @@
+{
+ "baseline": "baseline",
+ "defaults": {
+  "old_memory": true,
+  "personal_weight": 0.0,
+  "rebuild_every": 200,
+  "use_previous": false,
+  "count_first": true,
+  "increment_by": "unit",
+  "min_chars": 1,
+  "short_scale": 1.0,
+  "short_fixed_full": false,
+  "min_fixes": 0,
+  "pairs_across_units": false,
+  "store": {
+   "mode": "count",
+   "gamma": 1.0,
+   "mu": 100.0,
+   "kappa": 1.0,
+   "gamma_pair": 1.0,
+   "kappa_pair": 1.0,
+   "lambda_": 0.1,
+   "beta": 0.5,
+   "half_life": 2000.0,
+   "min_uses": 2,
+   "cap": 5.0,
+   "capacity": 20000,
+   "pick_increment": 1.0,
+   "default_increment": 0.5,
+   "typed_increment": 1.0,
+   "corrected_increment": 0.5
+  }
+ },
+ "settings": [
+  {
+   "name": "baseline",
+   "store": null
+  },
+  {
+   "name": "count-g0.5-cap1-minuses1",
+   "store": {
+    "gamma": 0.5,
+    "cap": 1.0,
+    "min_uses": 1
+   }
+  },
+  {
+   "name": "mdi-mu1000-cap2-minuses1",
+   "store": {
+    "mode": "mdi",
+    "mu": 1000.0,
+    "cap": 2.0,
+    "min_uses": 1
+   }
+  },
+  {
+   "name": "no-memory",
+   "store": null,
+   "old_memory": false
+  }
+ ],
+ "grids": [
+  {
+   "prefix": "count",
+   "base": {
+    "min_chars": 2,
+    "store": {}
+   },
+   "axes": {
+    "store.gamma": [
+     0.5,
+     1.0
+    ],
+    "store.cap": [
+     1.0,
+     2.0
+    ],
+    "short_scale": [
+     1.0,
+     0.5,
+     0.0
+    ],
+    "store.half_life": [
+     500.0,
+     2000.0
+    ],
+    "store.default_increment": [
+     0.25,
+     0.5
+    ]
+   }
+  },
+  {
+   "prefix": "mdi",
+   "base": {
+    "min_chars": 2,
+    "store": {
+     "mode": "mdi"
+    }
+   },
+   "axes": {
+    "store.mu": [
+     1000.0,
+     3000.0,
+     10000.0,
+     30000.0
+    ],
+    "store.cap": [
+     1.0,
+     2.0,
+     3.0
+    ],
+    "short_scale": [
+     1.0,
+     0.5
+    ],
+    "store.half_life": [
+     500.0,
+     2000.0
+    ]
+   }
+  }
+ ]
+}

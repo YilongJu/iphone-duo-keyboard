@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Top-k accuracy by ranking method</title>
+<meta name="claude:search" content="Line charts of top-1 to top-5 accuracy for several candidate ranking methods of a phone keyboard, in Chinese pinyin input and in the English prediction strip. Each chart has a second panel with the gain in percentage points over the method used before. Hover or tap a point to read the values; a table below each chart lists them.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+/* Layout: survey-map sheet. Title and findings on top, then one band per language: two chart panels side by side, the table under them. */
+:root{color-scheme:light;
+  --bg:#fbfbf2;--panel:#ffffff;--ink:#13242e;--soft:#4f5f68;--rule:#d9dccf;--grid:#e7e9de;
+  --sea:#bfe3ee;--base:#5d6b73;--ref:#9aa5ab;--a:#a8551b;--b:#0b6fa8;--ship:#d6127e;
+  --font:"Overpass",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+  --bg:#0d1c24;--panel:#12252f;--ink:#e6eef1;--soft:#a3b3bb;--rule:#24404d;--grid:#1c3441;
+  --sea:#163847;--base:#a3b0b7;--ref:#65767f;--a:#c9733a;--b:#3d8fd0;--ship:#e8458f}}
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#0d1c24;--panel:#12252f;--ink:#e6eef1;--soft:#a3b3bb;--rule:#24404d;--grid:#1c3441;
+  --sea:#163847;--base:#a3b0b7;--ref:#65767f;--a:#c9733a;--b:#3d8fd0;--ship:#e8458f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1180px;margin:0 auto;padding-block:28px 56px;display:grid;gap:36px}
+h1{font-weight:800;font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-weight:800;font-size:clamp(22px,2.6vw,28px);line-height:1.15;margin:0;text-wrap:balance}
+h3{font-weight:600;font-size:16px;margin:0}
+p{margin:0;max-width:70ch}
+.lead{display:grid;gap:14px}
+.lead p{font-size:17px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.fact{background:var(--sea);padding:14px 16px;border-radius:6px;display:grid;gap:2px}
+.fact b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.fact span{color:var(--ink);font-size:14px}
+section{display:grid;gap:16px;border-top:2px solid var(--ink);padding-top:20px}
+.note{color:var(--soft);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;margin:0;padding:0;font-size:14px}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend svg{flex:none}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+figure{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px;display:grid;gap:8px;position:relative}
+figcaption{font-size:14px;color:var(--soft)}
+.chart{width:100%;height:300px;display:block;touch-action:pan-y}
+.chart text{fill:var(--soft);font:13px var(--font);font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:8px 10px;border-radius:5px;display:none;z-index:5;max-width:260px;font-variant-numeric:tabular-nums}
+.tip b{font-weight:600}
+.seg{display:flex;gap:0;border:1px solid var(--rule);border-radius:6px;width:max-content;max-width:100%;overflow:hidden}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,.term:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:15em}
+thead th{position:sticky;top:0;background:var(--panel);font-weight:600}
+tbody tr:last-child td{border-bottom:0}
+.term{font:inherit;color:inherit;background:none;border:0;padding:0;border-bottom:1px dotted currentColor;cursor:help}
+.card{position:absolute;z-index:10;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:14px;line-height:1.45;max-width:min(320px,calc(100vw - 32px));box-shadow:0 6px 20px rgb(0 0 0 / .18);display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lead">
+    <h1>Word counts raise top&#8209;k accuracy at every k from 1 to 5</h1>
+    <p id="summary"></p>
+    <div class="facts" id="facts"></div>
+    <p class="note">All numbers come from the <button class="term" type="button" data-tip="The benchmark replays real text, typed person by person, through the ranking rules in Python. It reuses the engine's candidates, which were computed once, so it runs about a thousand times faster than the real engine. On 4 Chinese people the real engine gave about three quarters of the simulated first-place gain.">simulation</button> on the tuning people. A held-back group of test people is not in these numbers.</p>
+  </div>
+
+  <section>
+    <h2>Chinese: the right word is in the first k candidates</h2>
+    <p>The person types the pinyin of one word or phrase. <button class="term" type="button" data-tip="The share of typed words where the intended word is one of the first k candidates on the strip, before any pick. Top-1 is the first-candidate accuracy.">Top-k accuracy</button> counts the words where the whole intended text is among the first k candidates.</p>
+    <ul class="legend" id="zh-legend"></ul>
+    <div class="panels">
+      <figure><h3>Top-k accuracy</h3><svg class="chart" id="zh-acc" role="img" aria-label="Chinese top-k accuracy by method"></svg><figcaption id="zh-acc-cap"></figcaption><div class="tip"></div></figure>
+      <figure><h3>Gain over pinyin memory only</h3><svg class="chart" id="zh-gain" role="img" aria-label="Chinese gain in percentage points over the method before build 93"></svg><figcaption id="zh-gain-cap"></figcaption><div class="tip"></div></figure>
+    </div>
+    <p class="note" id="zh-note"></p>
+    <div class="scroll"><table id="zh-table"></table></div>
+  </section>
+
+  <section>
+    <h2>English: the next word is in the first k slots of the prediction strip</h2>
+    <p>The strip guesses the word being typed after its first letter, or after its first two letters. Top-k accuracy counts the words that appear in the first k slots.</p>
+    <div class="seg" role="group" aria-label="Letters typed">
+      <button type="button" id="en-j1" aria-pressed="true">After 1 letter</button>
+      <button type="button" id="en-j2" aria-pressed="false">After 2 letters</button>
+    </div>
+    <ul class="legend" id="en-legend"></ul>
+    <div class="panels">
+      <figure><h3>Top-k accuracy</h3><svg class="chart" id="en-acc" role="img" aria-label="English top-k accuracy by method"></svg><figcaption id="en-acc-cap"></figcaption><div class="tip"></div></figure>
+      <figure><h3>Gain over no word counts</h3><svg class="chart" id="en-gain" role="img" aria-label="English gain in percentage points over the method before build 93"></svg><figcaption id="en-gain-cap"></figcaption><div class="tip"></div></figure>
+    </div>
+    <p class="note" id="en-note"></p>
+    <div class="scroll"><table id="en-table"></table></div>
+  </section>
+
+  <section>
+    <h2>Methods</h2>
+    <p><b>Pinyin memory</b> is the keyboard's older rule: it moves a word you picked for a pinyin to the front the next time you type that pinyin. All Chinese methods except "Engine only" keep it.</p>
+    <p><b>Word counts</b> keep how often each person uses each word and each pair of words, 2,000 words per language in build 93. The <button class="term" type="button" data-tip="Score = γ · ln(1 + uses / κ). γ sets the strength and κ sets how many uses it takes to reach it.">count formula</button> adds a bonus that grows with the log of the uses. The <button class="term" type="button" data-tip="The person's own word frequency blended with the general frequency of the word: (uses + μ · general share) / (all uses + μ). A small μ trusts the person's counts sooner. The cap limits the score change, in log units.">blended formula</button> mixes the person's own word frequency with the general one.</p>
+    <p class="note">The Chinese count formula and the μ 1000 blended formula kept 20,000 words. Capacity changed Chinese first-place accuracy by at most 0.07 points between 2,000 and 20,000 words.</p>
+  </section>
+</main>
+<div class="card" id="card" role="tooltip"></div>
+<script>
+{
+const DATA = /*DATA*/null;
+const ROLE = {ref:{c:'--ref',d:'2 4'}, base:{c:'--base',d:'6 4'}, a:{c:'--a',d:''}, b:{c:'--b',d:''}, ship:{c:'--ship',d:''}};
+const K = [1,2,3,4,5];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct = v => (100*v).toFixed(1) + '%';
+const pt = v => (v >= 0 ? '+' : '−') + Math.abs(100*v).toFixed(2) + ' pt';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const baseOf = set => set.lines.find(l => l.role === 'base');
+
+function legend(id, set) {
+  document.getElementById(id).innerHTML = set.lines.map(l => {
+    const r = ROLE[l.role];
+    return `<li><svg width="28" height="10" aria-hidden="true"><line x1="1" y1="5" x2="27" y2="5" stroke="var(${r.c})" stroke-width="${l.role==='ship'?3:2}" stroke-dasharray="${r.d}"/><circle cx="14" cy="5" r="3.5" fill="var(${r.c})"/></svg>${esc(l.label)}${l.unsure > 0.01 ? ' *' : ''}</li>`;
+  }).join('');
+}
+
+function niceTicks(lo, hi, n) {
+  const span = hi - lo, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1,2,2.5,5,10].map(m => m*mag).find(s => span / s <= n);
+  const t = [];
+  for (let v = Math.floor(lo/step)*step; v <= hi + step*1e-9; v += step) t.push(+v.toFixed(10));
+  return t;
+}
+
+function draw(svg, set, mode) {
+  const w = svg.clientWidth, h = svg.clientHeight;
+  if (!w) return;
+  const m = {l:52, r:26, t:12, b:34};
+  const base = baseOf(set);
+  const series = set.lines.map(l => ({l, y: mode === 'acc' ? l.y : l.y.map((v,i) => v - base.y[i])}));
+  const all = series.flatMap(s => s.y);
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (mode === 'gain') { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  const pad = (hi - lo) * 0.08 || 0.01; lo -= pad; hi += pad;
+  const ticks = niceTicks(lo, hi, 5);
+  lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length-1]);
+  const X = k => m.l + (k-1) * (w - m.l - m.r) / 4;
+  const Y = v => m.t + (hi - v) * (h - m.t - m.b) / (hi - lo);
+  const fmt = mode === 'acc' ? (v => (100*v).toFixed(Math.abs(ticks[1]-ticks[0]) < 0.01 ? 1 : 0) + '%') : (v => (v>0?'+':v<0?'−':'') + Math.abs(100*v).toFixed(1));
+  let s = '';
+  for (const t of ticks) s += `<line x1="${m.l}" x2="${w-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(${t===0&&mode==='gain'?'--soft':'--grid'})" stroke-width="1"/><text x="${m.l-8}" y="${Y(t)+4}" text-anchor="end">${fmt(t)}</text>`;
+  for (const k of K) s += `<text x="${X(k)}" y="${h-12}" text-anchor="middle">top-${k}</text>`;
+  for (const {l, y} of series) {
+    const r = ROLE[l.role], wdt = l.role === 'ship' ? 3 : 2;
+    s += `<polyline fill="none" stroke="var(${r.c})" stroke-width="${wdt}" stroke-dasharray="${r.d}" stroke-linejoin="round" points="${y.map((v,i)=>X(K[i])+','+Y(v)).join(' ')}"/>`;
+    s += y.map((v,i) => `<circle cx="${X(K[i])}" cy="${Y(v)}" r="${l.role==='ship'?4.5:4}" fill="var(${r.c})" stroke="var(--panel)" stroke-width="2"/>`).join('');
+  }
+  s += `<line class="cross" x1="0" x2="0" y1="${m.t}" y2="${h-m.b}" stroke="var(--soft)" stroke-width="1" visibility="hidden"/>`;
+  svg.innerHTML = s;
+  svg._geo = {X, m, w, series, mode};
+}
+
+function tipAt(svg, clientX) {
+  const g = svg._geo; if (!g) return;
+  const box = svg.getBoundingClientRect(), x = clientX - box.left;
+  const k = Math.max(1, Math.min(5, Math.round((x - g.m.l) / ((g.w - g.m.l - g.m.r) / 4)) + 1));
+  const cross = svg.querySelector('.cross');
+  cross.setAttribute('x1', g.X(k)); cross.setAttribute('x2', g.X(k)); cross.setAttribute('visibility', 'visible');
+  const tip = svg.parentElement.querySelector('.tip');
+  const rows = g.series.map(({l, y}) => `<div><span style="color:var(${ROLE[l.role].c})">●</span> ${esc(l.label)}: <b>${g.mode==='acc'?pct(y[k-1]):pt(y[k-1])}</b></div>`).join('');
+  tip.innerHTML = `<div><b>Top-${k}</b></div>${rows}`;
+  tip.style.display = 'block';
+  const fig = svg.parentElement.getBoundingClientRect();
+  const left = box.left - fig.left + g.X(k);
+  const tw = tip.offsetWidth;
+  tip.style.left = Math.max(4, Math.min(fig.width - tw - 4, left + (left + tw + 16 > fig.width ? -tw - 12 : 12))) + 'px';
+  tip.style.top = (box.top - fig.top + 8) + 'px';
+}
+function tipOff(svg) {
+  const c = svg.querySelector('.cross'); if (c) c.setAttribute('visibility', 'hidden');
+  svg.parentElement.querySelector('.tip').style.display = 'none';
+}
+
+function table(id, set, persons) {
+  const base = baseOf(set);
+  const head = `<thead><tr><th>Method</th>${K.map(k=>`<th>Top-${k}</th>`).join('')}<th>Top-3 gain</th><th>People better / worse at top-3</th></tr></thead>`;
+  const body = set.lines.map(l => `<tr><td>${esc(l.label)}${l.unsure > 0.01 ? ' *' : ''}</td>${l.y.map(v=>`<td>${pct(v)}</td>`).join('')}<td>${l===base?'–':pt(l.y[2]-base.y[2])}</td><td>${l===base?'–':`${l.better[2]} / ${l.worse[2]} of ${persons}`}</td></tr>`).join('');
+  document.getElementById(id).innerHTML = head + '<tbody>' + body + '</tbody>';
+}
+
+const charts = [];
+function chart(id, get, mode) {
+  const svg = document.getElementById(id);
+  charts.push(() => draw(svg, get(), mode));
+  svg.addEventListener('pointermove', e => tipAt(svg, e.clientX));
+  svg.addEventListener('pointerdown', e => tipAt(svg, e.clientX));
+  svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') tipOff(svg); });
+  document.addEventListener('pointerdown', e => { if (!svg.contains(e.target)) tipOff(svg); });
+}
+
+let en = 'en1';
+const zh = DATA.zh;
+const shipZ = zh.lines.find(l => l.role === 'ship'), baseZ = baseOf(zh);
+const enSet = () => DATA[en];
+
+function captions() {
+  const set = enSet(), ship = set.lines.find(l => l.role === 'ship'), base = baseOf(set);
+  const gains = K.map((k,i) => ship.y[i] - base.y[i]);
+  document.getElementById('en-acc-cap').textContent = `The higher k, the higher the accuracy. Build 93 reaches ${pct(ship.y[0])} at top-1 and ${pct(ship.y[4])} at top-5.`;
+  document.getElementById('en-gain-cap').textContent = `Build 93 gains ${pt(gains[0])} at top-1 and ${pt(gains[4])} at top-5 over no word counts.`;
+  const b = set.lines.find(l => l.role === 'b');
+  document.getElementById('en-note').textContent = `* The simulation is unsure for the blended formula: on ${(100*b.unsure).toFixed(0)}% of strip guesses a stored word outside the engine's first 50 predictions could reach the first places, and the simulation cannot see those. Its strip numbers may be too high or too low. Build 93 uses the count formula, which is sure on ${(100-100*set.lines.find(l=>l.role==='ship').unsure).toFixed(1)}% of guesses and ties the blended formula on word error rate. ${set.persons} people, ${set.words.toLocaleString('en-US')} words.`;
+  table('en-table', set, set.persons);
+  legend('en-legend', set);
+}
+
+chart('zh-acc', () => zh, 'acc');
+chart('zh-gain', () => zh, 'gain');
+chart('en-acc', enSet, 'acc');
+chart('en-gain', enSet, 'gain');
+legend('zh-legend', zh);
+table('zh-table', zh, zh.persons);
+const gZ = K.map((k,i) => shipZ.y[i] - baseZ.y[i]);
+document.getElementById('zh-acc-cap').textContent = `The higher k, the higher the accuracy. Build 93 reaches ${pct(shipZ.y[0])} at top-1 and ${pct(shipZ.y[4])} at top-5.`;
+document.getElementById('zh-gain-cap').textContent = `The higher k, the smaller the gain: build 93 gains ${pt(gZ[0])} at top-1 and ${pt(gZ[4])} at top-5.`;
+document.getElementById('zh-note').textContent = `${zh.persons} people, ${zh.units.toLocaleString('en-US')} typed words. Build 93 is better than pinyin memory only for ${shipZ.better[0]} of ${zh.persons} people at top-1 and ${shipZ.better[4]} of ${zh.persons} at top-5.`;
+const shipE = DATA.en1.lines.find(l => l.role === 'ship'), baseE = baseOf(DATA.en1);
+document.getElementById('summary').textContent = `Build 93 keeps a count of the words each person uses and ranks candidates with it. In Chinese the gain is ${pt(gZ[0])} at top-1 and falls to ${pt(gZ[4])} at top-5, because most right words were already in the first five. In English the strip gains about one point at every k.`;
+document.getElementById('facts').innerHTML = [
+  [pt(gZ[0]), 'Chinese top-1, build 93 against pinyin memory only'],
+  [pt(gZ[4]), 'Chinese top-5, same comparison'],
+  [pt(shipE.y[2]-baseE.y[2]), 'English strip top-3 after 1 letter, against no word counts'],
+].map(([b, s]) => `<div class="fact"><b>${b}</b><span>${s}</span></div>`).join('');
+captions();
+
+for (const [id, val] of [['en-j1','en1'],['en-j2','en2']]) {
+  document.getElementById(id).addEventListener('click', () => {
+    en = val;
+    for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', String(b.id === id));
+    captions(); charts.forEach(f => f());
+  });
+}
+const ro = new ResizeObserver(() => charts.forEach(f => f()));
+document.querySelectorAll('.chart').forEach(s => ro.observe(s));
+new MutationObserver(() => charts.forEach(f => f())).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+
+const card = document.getElementById('card');
+let open = null;
+function show(t) {
+  card.textContent = t.dataset.tip; card.style.display = 'block'; open = t;
+  const r = t.getBoundingClientRect();
+  const left = Math.max(16, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - card.offsetWidth - 16));
+  card.style.left = left + 'px'; card.style.top = (window.scrollY + r.bottom + 6) + 'px';
+}
+function hide() { card.style.display = 'none'; open = null; }
+for (const t of document.querySelectorAll('.term')) {
+  t.addEventListener('click', e => { e.stopPropagation(); open === t ? hide() : show(t); });
+  t.addEventListener('blur', () => { if (open === t) hide(); });
+  if (matchMedia('(hover:hover)').matches) {
+    t.addEventListener('mouseenter', () => show(t));
+    t.addEventListener('mouseleave', () => { if (open === t) hide(); });
+  }
+}
+document.addEventListener('click', e => { if (open && !card.contains(e.target)) hide(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+}
+</script>
+</body>
+</html>

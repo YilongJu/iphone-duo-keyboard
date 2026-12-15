@@ -48,7 +48,7 @@ READING_POOL = 64 * 8   # READING_POOL of duo_engine.c (MAX_BEAM * 8)
 LIST_SIZE = 8           # EnglishReranker.readingCount
 LM_EXTRA = 4            # model numbers for the 4 pool readings after the first 8 as well
 PREDICTION_DEPTH = 50   # predicted words kept per call in the precompute
-STRIP_SIZES = (3, 6)
+STRIP_SIZES = (1, 2, 3, 4, 5, 6)
 STRIP_LETTERS = (1, 2)
 
 

@@ -325,6 +325,7 @@ class UnitResult:
     char_right: int
     chars: int
     first: str
+    rank: int | None = None   # 1-based place of the whole intended text in the first list; None when absent
 
 
 @dataclass
@@ -345,6 +346,7 @@ def type_unit(letters: str, text: str, syllables: list[str], step_at, old: OldMe
     picks = 0
     first_text = None
     first_right = False
+    rank = None
     session: list[tuple[str, str]] = []
     failure = False
     missing = False
@@ -363,6 +365,11 @@ def type_unit(letters: str, text: str, syllables: list[str], step_at, old: OldMe
         first = learned[0] if learned else keyboard_first
         if first_text is None:
             first_text = first
+            texts = [w for w, _ in listing]
+            if first in texts:
+                texts.remove(first)
+            texts.insert(0, first)
+            rank = texts.index(rest_text) + 1 if rest_text in texts else None
         if first == rest_text:
             if offset == 0:
                 first_right = True
@@ -390,7 +397,7 @@ def type_unit(letters: str, text: str, syllables: list[str], step_at, old: OldMe
     if old is not None and len(session) > 1 and not failure and not missing:
         old.learn(" ".join(s for s, _ in session), "".join(w for _, w in session))
     right, chars = first_character_accuracy(first_text or "", text)
-    return UnitResult(first_right, picks, failure, missing, right, chars, first_text or "")
+    return UnitResult(first_right, picks, failure, missing, right, chars, first_text or "", rank)
 
 
 def fixed_words(words: list[tuple[int, str]], first: str, text: str) -> list[bool]:
@@ -435,6 +442,7 @@ def summarize(results: list[PersonResult], baseline: list[PersonResult] | None) 
     out = {
         "units": n,
         "first_accuracy": sum(u.first_right for u in units) / n,
+        "top_k_accuracy": {str(k): sum(u.rank is not None and u.rank <= k for u in units) / n for k in range(1, 9)},
         "picks_per_unit": sum(u.picks for u in units) / n,
         "char_accuracy": sum(u.char_right for u in units) / sum(u.chars for u in units),
         "failures": sum(u.failure for u in units) / n,
