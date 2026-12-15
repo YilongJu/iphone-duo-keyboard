@@ -642,6 +642,23 @@ final class PredictionStripTests: XCTestCase {
         XCTAssertEqual(document.text, "See you tox")
         XCTAssertEqual(strip(), ["toxic"])
     }
+
+    func testNewWordsKeepTheEntryControlsAndATapSelectsTheNewWord() throws {
+        // A key press changes the words, and the strip shows them in the controls it has, so a
+        // key press builds no new control. A tap after the change selects the new word.
+        makeKeyboard(before: "See you ")
+        spellChecker.words["you|to"] = ["tomorrow", "today"]
+        spellChecker.words["you|ton"] = ["tonight", "tons"]
+        type("to")
+        let before = keyboardView.predictionStrip.entries
+        type("n")
+        XCTAssertEqual(strip(), ["tonight", "tons"])
+        let after = keyboardView.predictionStrip.entries
+        XCTAssertEqual(after.count, before.count)
+        XCTAssertTrue(zip(before, after).allSatisfy { $0 === $1 })
+        tapEntry(1)
+        XCTAssertEqual(document.text, "See you tons ")
+    }
 }
 
 /// The predicted words of the keyboard's own spell checker, from the lexicon that ships.

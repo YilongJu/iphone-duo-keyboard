@@ -242,7 +242,8 @@ jobs:
   screenshots:
     name: Simulator screenshots of the keyboard
     runs-on: xcode-27
-    timeout-minutes: 40
+    # The capture took 37 minutes on 2026-12-15, on a simulator with 3 cores.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Install XcodeGen

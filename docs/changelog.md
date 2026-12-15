@@ -7,6 +7,20 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 95
+
+**What you notice**
+
+- The prediction strip keeps its word buttons and changes only their words as you type. Each
+  key press does less work, so typing in English can feel a little quicker.
+
+**Behind it**
+
+- The strip used to build a new button and label for every word at every key press. On the
+  GitHub simulator that work took about a third of the typing time of the typing evaluation.
+  A tap still selects nothing when the words changed after the finger came down.
+- The screenshot job in CI now has 60 minutes instead of 40.
+
 ## Build 94
 
 **What you notice**

@@ -33,7 +33,7 @@ enum TapRipple {
 /// One entry of the prediction strip: an emoji or a predicted word. The entry is a control, so a
 /// lift of the finger inside it selects it, and a drag hands the touch to the strip's scroll view.
 final class PredictionStripEntry: UIControl {
-    let item: PredictionStrip.Item
+    private(set) var item: PredictionStrip.Item
     /// The text of the entry.
     let label = UILabel()
     /// The part at the top of the entry that takes touches and holds no text, in points. The
@@ -41,6 +41,9 @@ final class PredictionStripEntry: UIControl {
     var labelTopInset: CGFloat = 0 {
         didSet { if oldValue != labelTopInset { setNeedsLayout() } }
     }
+    /// The strip's `changes` when a finger last came down on the entry. A lift selects the entry
+    /// only when the strip has not changed since then.
+    var changesAtPress = -1
 
     /// The font sizes of a predicted word and of an emoji, in points.
     static let wordFontSize: CGFloat = 17
@@ -54,18 +57,25 @@ final class PredictionStripEntry: UIControl {
     init(item: PredictionStrip.Item) {
         self.item = item
         super.init(frame: .zero)
-        label.text = item.text
         label.textAlignment = .center
         label.textColor = KeyColors.text
         label.isUserInteractionEnabled = false
+        addSubview(label)
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        show(item)
+    }
+
+    /// Shows `item` in this entry. The strip keeps its entries and changes their items, because
+    /// a new control and label at every key press cost more time than the typing itself.
+    func show(_ item: PredictionStrip.Item) {
+        self.item = item
+        label.text = item.text
         switch item {
         case .emoji: label.font = .systemFont(ofSize: Self.emojiFontSize)
         case .word: label.font = .systemFont(ofSize: Self.wordFontSize)
         }
-        addSubview(label)
-        isAccessibilityElement = true
         accessibilityLabel = item.text
-        accessibilityTraits = .button
     }
 
     @available(*, unavailable)
@@ -149,6 +159,8 @@ final class PredictionStrip: UIView {
     private(set) var entries: [PredictionStripEntry] = []
     /// The thin lines between two neighbor entries.
     private var separators: [UIView] = []
+    /// Counts the changes of `items`. A finger that came down before a change selects nothing.
+    private var changes = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -174,27 +186,34 @@ final class PredictionStrip: UIView {
     func show(_ newItems: [Item]) {
         guard newItems != items else { return }
         items = newItems
-        for entry in entries {
-            // A finger can rest on an entry that leaves. That entry must not select anything.
+        // A finger can rest on an entry whose item changes or that leaves. That entry must not
+        // select anything (`entryTapped`).
+        changes += 1
+        while entries.count > newItems.count {
+            let entry = entries.removeLast()
             entry.removeTarget(nil, action: nil, for: .allEvents)
             entry.removeFromSuperview()
         }
-        for separator in separators {
-            separator.removeFromSuperview()
+        for (entry, item) in zip(entries, newItems) where entry.item != item {
+            entry.show(item)
         }
-        entries = newItems.map { item in
+        for item in newItems.dropFirst(entries.count) {
             let entry = PredictionStripEntry(item: item)
             entry.addTarget(self, action: #selector(entryPressed(_:event:)), for: .touchDown)
             entry.addTarget(self, action: #selector(entryTapped(_:)), for: .touchUpInside)
             scrollView.addSubview(entry)
-            return entry
+            entries.append(entry)
         }
-        separators = newItems.dropFirst().map { _ in
+        let separatorCount = max(newItems.count - 1, 0)
+        while separators.count > separatorCount {
+            separators.removeLast().removeFromSuperview()
+        }
+        while separators.count < separatorCount {
             let separator = UIView()
             separator.backgroundColor = .separator
             separator.isUserInteractionEnabled = false
             scrollView.addSubview(separator)
-            return separator
+            separators.append(separator)
         }
         scrollView.contentOffset = .zero
         // The entries get their places at once, because a touch can arrive before the next
@@ -203,6 +222,7 @@ final class PredictionStrip: UIView {
     }
 
     @objc private func entryPressed(_ sender: PredictionStripEntry, event: UIEvent?) {
+        sender.changesAtPress = changes
         showRipple(for: sender, event: event)
         onPress?()
     }
@@ -221,9 +241,9 @@ final class PredictionStrip: UIView {
 
     @objc private func entryTapped(_ sender: PredictionStripEntry) {
         // `onPress` can change the entries under the finger: it types the letter of a finger
-        // that still rests on a key. The entry of the touch is then gone, and the tap selects
-        // nothing.
-        guard entries.contains(where: { $0 === sender }) else { return }
+        // that still rests on a key. The entry of the touch then shows another item or is gone,
+        // and the tap selects nothing.
+        guard sender.changesAtPress == changes, entries.contains(where: { $0 === sender }) else { return }
         onSelect?(sender.item)
     }
 
