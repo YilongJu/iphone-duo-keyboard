@@ -135,23 +135,26 @@ jobs:
           if-no-files-found: error
 
   typing-evaluation:
-    name: Typing evaluation (${{ matrix.test }})
+    name: Typing evaluation (${{ matrix.test }}, ${{ matrix.halves }})
     # A run of chosen suites without TypingEvaluationTests skips the typing evaluation.
     if: inputs.suites == '' || contains(inputs.suites, 'TypingEvaluationTests')
     runs-on: xcode-27
     # Each test types thousands of cases twice, with the model and with the engine alone. The
-    # English cases took more than 30 minutes on 2026-12-15.
+    # English and domain cases took more than 120 minutes for both halves on 2026-12-15, so each
+    # of their halves (dev and test) runs in its own job.
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        test:
-          - testEnglishCasesThroughTheTypingController
-          - testEnglishSymbolCasesThroughTheTypingController
-          - testEnglishCommaSlipCasesThroughTheTypingController
-          - testEnglishDomainCasesThroughTheTypingController
-          - testEnglishApostropheWordCasesThroughTheTypingController
-          - testPinyinCasesThroughThePinyinEngine
+        include:
+          - { test: testEnglishCasesThroughTheTypingController, halves: dev }
+          - { test: testEnglishCasesThroughTheTypingController, halves: test }
+          - { test: testEnglishDomainCasesThroughTheTypingController, halves: dev }
+          - { test: testEnglishDomainCasesThroughTheTypingController, halves: test }
+          - { test: testEnglishSymbolCasesThroughTheTypingController, halves: dev test }
+          - { test: testEnglishCommaSlipCasesThroughTheTypingController, halves: dev test }
+          - { test: testEnglishApostropheWordCasesThroughTheTypingController, halves: dev test }
+          - { test: testPinyinCasesThroughThePinyinEngine, halves: dev test }
     steps:
       - uses: actions/checkout@v7
       - name: Install XcodeGen
@@ -166,6 +169,8 @@ jobs:
           # The typing evaluation reads its cases from the first folder and writes to the second.
           TEST_RUNNER_TYPING_CASES_DIR: ${{ github.workspace }}/scripts/typing-evaluation/cases
           TEST_RUNNER_TYPING_OUTPUT_DIR: ${{ github.workspace }}/build/typing-evaluation/shipping-keyboard
+          # The test types only the halves named here.
+          TEST_RUNNER_TYPING_HALVES: ${{ matrix.halves }}
           TEST: ${{ matrix.test }}
         run: |
           set -o pipefail
@@ -188,12 +193,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
         with:
-          name: tests-xcresult-${{ matrix.test }}
+          name: tests-xcresult-${{ matrix.test }}-${{ matrix.halves == 'dev test' && 'both' || matrix.halves }}
           path: tests-xcresult.zip
           if-no-files-found: warn
       - uses: actions/upload-artifact@v7
         with:
-          name: typing-outputs-${{ matrix.test }}
+          name: typing-outputs-${{ matrix.test }}-${{ matrix.halves == 'dev test' && 'both' || matrix.halves }}
           path: build/typing-evaluation/shipping-keyboard
           if-no-files-found: error
 

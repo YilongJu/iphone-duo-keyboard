@@ -126,7 +126,8 @@ final class TypingEvaluationTests: XCTestCase {
 
     /// Every test of this class calls this first. A test types thousands of cases twice and took
     /// more than 30 minutes on a GitHub simulator, far more than the 5 minutes the workflow gives
-    /// other tests. Each test runs in its own job of .github/workflows/build.yml, which stops at 120 minutes.
+    /// other tests. Each test, or each half of a large test, runs in its own job of
+    /// .github/workflows/build.yml, which stops at 120 minutes.
     private func folders() throws -> (cases: URL, output: URL) {
         executionTimeAllowance = 110 * 60
         let environment = ProcessInfo.processInfo.environment
