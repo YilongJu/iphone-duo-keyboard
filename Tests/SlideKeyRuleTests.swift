@@ -47,17 +47,17 @@ final class SlideKeyFormTests: XCTestCase {
         XCTAssertNil(KeyKind.space.alternateCharacter)
     }
 
-    /// The slide characters of the compact letters, as the layout file holds them now. They are
-    /// those of the iPad keyboard of iOS.
+    /// The slide characters of the compact letters, as the layout file holds them now. None of
+    /// them is on the number row (! @ # $ % ^ & * ( )), where a slide on a digit key types it.
     func testTheCompactLettersHoldTheirSlideCharacters() {
         let rows = KeyboardLayout.make(style: .compact, layer: .letters, showsGlobe: true).rows
         XCTAssertEqual(rows[2].map(\.kind), "qwertyuiop".map { KeyKind.character(String($0)) })
         XCTAssertEqual(
             rows[3].map(\.kind),
-            zip("asdfghjkl", "@#$&*()'\"").map { KeyKind.slide(String($0), String($1)) })
+            zip("asdfghjkl", "~\\<>`[]'\"").map { KeyKind.slide(String($0), String($1)) })
         XCTAssertEqual(
             rows[4].map(\.kind),
-            [KeyKind.shift] + zip("zxcvbnm", "%-+=/;:").map { KeyKind.slide(String($0), String($1)) } + [KeyKind.backspace])
+            [KeyKind.shift] + zip("zxcvbnm", "_-+=/;:").map { KeyKind.slide(String($0), String($1)) } + [KeyKind.backspace])
     }
 
     func testOnlyTheCompactLettersHaveSlideCharacters() {
@@ -138,15 +138,15 @@ final class SlideKeyDrawingTests: XCTestCase {
     func testALetterKeyShowsItsSlideCharacterAndShiftChangesTheLetterOnly() throws {
         let view = makeView(width: 466)
         XCTAssertEqual(view.style, .compact)
-        var shown = try keyView(.slide("a", "@"), of: view).shownTexts
+        var shown = try keyView(.slide("a", "~"), of: view).shownTexts
         XCTAssertEqual(shown.primary, "a")
-        XCTAssertEqual(shown.slideCharacter, "@")
+        XCTAssertEqual(shown.slideCharacter, "~")
         XCTAssertNil(shown.secondary)
 
         view.shiftState = .on
-        shown = try keyView(.slide("a", "@"), of: view).shownTexts
+        shown = try keyView(.slide("a", "~"), of: view).shownTexts
         XCTAssertEqual(shown.primary, "A")
-        XCTAssertEqual(shown.slideCharacter, "@")
+        XCTAssertEqual(shown.slideCharacter, "~")
     }
 
     func testTheSlideCharacterIsSmallAndAboveTheLetter() throws {

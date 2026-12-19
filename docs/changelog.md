@@ -7,6 +7,23 @@ on the phone first, and then what changed behind it.
 The app shows this file on its page "What's new". An entry is written before its build, so the
 build holds its own entry. The line with the commit and the upload time follows after the upload.
 
+## Build 96
+
+**What you notice**
+
+- On the iPhone keyboard, a slide up or down on A to J and on Z types a new symbol. The old
+  symbols repeated the number row, where a slide on a digit key already types them.
+- The new symbols: A `~`, S `\`, D `<`, F `>`, G the backtick, H `[`, J `]` and Z `_`. K, L and
+  the keys from X to M keep their symbols.
+- In Chinese mode, a slide on S types the list comma 、, and D and F type the title marks 《 and 》.
+
+**Behind it**
+
+- The layout check (scripts/keyboard-preview/check_layout.py) now fails when a slide symbol
+  repeats the upper symbol of a two-character key in the same layer.
+- In CI, each half of the English and the domain typing evaluation cases runs in its own job, so
+  every job ends within its 120 minutes.
+
 ## Build 95
 
 **What you notice**

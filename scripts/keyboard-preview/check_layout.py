@@ -15,10 +15,11 @@ The script exits with an error and lists every broken rule. The rules:
 7. A slide character (the "a" of a key such as {"c": "a", "a": "@"}) sits only on a letter key
    of the letters layer, and that key has no upper character. A slide character is one
    character, and it is not a letter, a digit or a space.
-8. A character is the slide character of at most one key in a layer, and it is not the main
-   character of a key in that layer, because a tap on that key already types it. A slide
-   character can repeat the upper character of a two-character key: the slide characters of the
-   compact letters repeat those of the number row on purpose.
+8. A character is the slide character of at most one key in a layer. It is not the main
+   character of a key in that layer, because a tap on that key already types it. It is not the
+   upper character of a two-character key in that layer either, because a slide on that key
+   already types it. The compact number row holds ! @ # $ % ^ & * ( ), so the slide
+   characters of the compact letters are other characters.
 9. The first row of every layer holds exactly one prediction strip, and no other row holds one.
    The strip is a place for the emoji and the predicted words, and no key. A wide first row
    names the strip as its split point, because the strip crosses the empty middle of the split
@@ -105,6 +106,7 @@ def check(layout):
             where = f"{style_name}/{layer_name}"
             functions = []
             main_characters = []
+            upper_characters = []
             slide_characters = []
             for row_index, row in enumerate(style[layer_name]):
                 width = 0
@@ -124,6 +126,10 @@ def check(layout):
                         problems.append(f"{where} row {row_index}: the '{function}' key sits outside the first row")
                     if main is not None:
                         main_characters.append(main)
+                    if isinstance(key, dict) and "s" in key:
+                        upper_characters.append(key["s"])
+                    elif isinstance(key, list) and len(key) > 1:
+                        upper_characters.extend(key[1:])
                     reachable.update(typed)
                 if row_index == 0:
                     strips = [index for index, key in enumerate(row["keys"]) if key_parts(key)[0] == STRIP]
@@ -179,6 +185,9 @@ def check(layout):
             tapped_slides = sorted(set(slide_characters) & set(main_characters))
             if tapped_slides:
                 problems.append(f"{where}: slide characters that a tap on another key already types: {' '.join(tapped_slides)}")
+            upper_slides = sorted(set(slide_characters) & set(upper_characters))
+            if upper_slides:
+                problems.append(f"{where}: slide characters that a two-character key already types: {' '.join(upper_slides)}")
         missing = sorted(set(string.punctuation + string.digits) - reachable)
         if missing:
             problems.append(f"{style_name}: characters out of reach: {' '.join(missing)}")

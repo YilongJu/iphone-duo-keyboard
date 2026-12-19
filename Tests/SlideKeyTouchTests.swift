@@ -210,12 +210,12 @@ final class SlideKeyTouchTests: XCTestCase {
         makeKeyboard()
         slide(try cell("a"), rows: -0.5)
         slide(try cell("a"), rows: 0.5)
-        XCTAssertEqual(document.text, "@@")
+        XCTAssertEqual(document.text, "~~")
         // Each letter of the rows A to L and Z to M has its own slide character.
         for letter in "sdfghjklzxcvbnm" {
             slide(try cell(letter), rows: -0.5)
         }
-        XCTAssertEqual(document.text, "@@#$&*()'\"%-+=/;:")
+        XCTAssertEqual(document.text, "~~\\<>`[]'\"_-+=/;:")
     }
 
     func testASlideInChineseModeShowsAndTypesTheChineseMark() throws {
@@ -249,13 +249,13 @@ final class SlideKeyTouchTests: XCTestCase {
     func testASlideBackToTheStartTypesTheLetter() throws {
         makeKeyboard()
         let key = try cell("d")
-        XCTAssertEqual(try shownTexts(at: key), ["$", "d"])
+        XCTAssertEqual(try shownTexts(at: key), ["<", "d"])
         let touch = press(key)
         drag(touch, rows: -0.6, from: key)
         // The key shows the selected slide character alone.
-        XCTAssertEqual(try shownTexts(at: key), ["$"])
+        XCTAssertEqual(try shownTexts(at: key), ["<"])
         drag(touch, rows: 0.5, from: key)
-        XCTAssertEqual(try shownTexts(at: key), ["$", "d"])
+        XCTAssertEqual(try shownTexts(at: key), ["<", "d"])
         lift(touch)
         XCTAssertEqual(document.text, "d")
     }
@@ -295,14 +295,14 @@ final class SlideKeyTouchTests: XCTestCase {
         touch = press(nearTopEdge)
         drag(touch, rows: -0.5, from: key)
         lift(touch)
-        XCTAssertEqual(document.text, "a@")
+        XCTAssertEqual(document.text, "a~")
 
         // A move down from the bottom row of letters does not go to the space bar.
         let bottomKey = try cell("b")
         touch = press(CGPoint(x: bottomKey.midX, y: bottomKey.maxY - 2))
         drag(touch, rows: 0.3, from: bottomKey)
         lift(touch)
-        XCTAssertEqual(document.text, "a@b")
+        XCTAssertEqual(document.text, "a~b")
     }
 
     func testAMoveToTheSideStillGoesToTheKeyUnderTheFinger() throws {
@@ -319,7 +319,7 @@ final class SlideKeyTouchTests: XCTestCase {
         drag(touch, keys: 0.6, from: key)
         drag(touch, rows: -0.5, from: key)
         lift(touch)
-        XCTAssertEqual(document.text, "s#")
+        XCTAssertEqual(document.text, "s\\")
     }
 
     // MARK: Shift
@@ -352,18 +352,18 @@ final class SlideKeyTouchTests: XCTestCase {
         makeKeyboard()
         tap(try shiftKey)
         slide(try cell("a"), rows: -0.5)
-        XCTAssertEqual(document.text, "@")
+        XCTAssertEqual(document.text, "~")
 
         makeKeyboard()
         tap(try shiftKey)
         tap(try shiftKey)
         slide(try cell("s"), rows: -0.5)
         try tap("s")
-        XCTAssertEqual(document.text, "#S")
+        XCTAssertEqual(document.text, "\\S")
 
         makeKeyboard(autocapitalization: .sentences)
         slide(try cell("h"), rows: -0.5)
-        XCTAssertEqual(document.text, "(")
+        XCTAssertEqual(document.text, "[")
     }
 
     /// The keyboard view leaves the shift state alone when a slide types a character. The owner
@@ -379,7 +379,7 @@ final class SlideKeyTouchTests: XCTestCase {
         var touch = press(key, on: view)
         drag(touch, rows: -0.5, from: key, on: view)
         lift(touch, from: view)
-        XCTAssertEqual(delegate.inserted, ["@"])
+        XCTAssertEqual(delegate.inserted, ["~"])
         XCTAssertEqual(view.shiftState, .on)
         XCTAssertTrue(view.shiftIsAutomatic)
 
@@ -388,11 +388,11 @@ final class SlideKeyTouchTests: XCTestCase {
         touch = press(digit, on: view)
         drag(touch, rows: 0.5, from: digit, on: view)
         lift(touch, from: view)
-        XCTAssertEqual(delegate.inserted, ["@", "!"])
+        XCTAssertEqual(delegate.inserted, ["~", "!"])
         XCTAssertEqual(view.shiftState, .on)
 
         lift(press(key, on: view), from: view)
-        XCTAssertEqual(delegate.inserted, ["@", "!", "A"])
+        XCTAssertEqual(delegate.inserted, ["~", "!", "A"])
         XCTAssertEqual(view.shiftState, .off)
     }
 
@@ -404,10 +404,10 @@ final class SlideKeyTouchTests: XCTestCase {
         let first = press(key)
         drag(first, rows: -0.6, from: key)
         let second = press(try cell("s"))
-        XCTAssertEqual(document.text, "@")
+        XCTAssertEqual(document.text, "~")
         lift(second)
         lift(first)
-        XCTAssertEqual(document.text, "@s")
+        XCTAssertEqual(document.text, "~s")
     }
 
     func testASecondFingerTypesTheLetterOfAFirstFingerThatDidNotSlide() throws {
@@ -428,7 +428,7 @@ final class SlideKeyTouchTests: XCTestCase {
         keyboardView.touchesCancelled([touch], with: nil)
         touch = press(key)
         keyboardView.touchesCancelled([touch], with: nil)
-        XCTAssertEqual(document.text, "@a")
+        XCTAssertEqual(document.text, "~a")
     }
 
     // MARK: The typing rules behind the keys
@@ -436,15 +436,17 @@ final class SlideKeyTouchTests: XCTestCase {
     func testChineseModeTypesTheChineseFormOfASlideCharacter() throws {
         makeKeyboard()
         controller.keyboardView(keyboardView, edit: .toggleLanguage)
-        slide(try cell("h"), rows: -0.5)
-        slide(try cell("j"), rows: -0.5)
+        // The backslash key types the list comma, and the angle brackets type the title marks.
+        slide(try cell("s"), rows: -0.5)
+        slide(try cell("d"), rows: -0.5)
+        slide(try cell("f"), rows: -0.5)
         slide(try cell("n"), rows: -0.5)
         slide(try cell("m"), rows: -0.5)
-        XCTAssertEqual(document.text, "\u{FF08}\u{FF09}\u{FF1B}\u{FF1A}")
+        XCTAssertEqual(document.text, "\u{3001}\u{300A}\u{300B}\u{FF1B}\u{FF1A}")
         // The quotation mark opens and then closes.
         slide(try cell("l"), rows: -0.5)
         slide(try cell("l"), rows: -0.5)
-        XCTAssertEqual(document.text, "\u{FF08}\u{FF09}\u{FF1B}\u{FF1A}\u{201C}\u{201D}")
+        XCTAssertEqual(document.text, "\u{3001}\u{300A}\u{300B}\u{FF1B}\u{FF1A}\u{201C}\u{201D}")
     }
 
     func testASlideQuoteThatClosesAQuotationLosesTheSpace() throws {
@@ -497,11 +499,11 @@ final class SlideKeyTouchTests: XCTestCase {
         XCTAssertEqual(bySlide, document.text)
         XCTAssertEqual(requestsBySlide, spellChecker.requests)
 
-        // The at sign does not end a word, so the typed word stays, by a slide and by a tap.
+        // The tilde does not end a word, so the typed word stays.
         makeKeyboard()
         try tap("teh")
         slide(try cell("a"), rows: -0.5)
-        XCTAssertEqual(document.text, "teh@")
+        XCTAssertEqual(document.text, "teh~")
         XCTAssertEqual(spellChecker.requests, [])
     }
 
